@@ -1,7 +1,7 @@
 # Instructions for AI Coding Agents
 
 ## Mission
-Build a secure, maintainable, professional Variable Pay Portal. Optimize for correctness, auditability, accessibility and clarity—not code volume.
+Build a secure, maintainable, professional Variable Pay Portal. Optimize for correctness, auditability, accessibility and clarity, not code volume.
 
 ## Read first
 Read `docs/PRODUCT_REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/UI_DESIGN_SYSTEM.md`, `docs/DEVELOPMENT_WORKFLOW.md`, and `docs/OPEN_QUESTIONS.md`.
@@ -21,9 +21,24 @@ Read `docs/PRODUCT_REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`,
 12. Treat Excel uploads as untrusted: enforce file/row limits, validate headers and rows, preview changes, commit transactionally, and audit the result.
 13. Never let an employee import accidentally erase grades or salary history.
 14. Use modern JavaScript (ES modules, `.js`/`.jsx`; no TypeScript) with ESLint and Prettier, reusable components, accessible controls and explicit loading/empty/error/success states.
-15. Avoid generic AI UI: no fake metrics, unnecessary gradients, emoji icons, decorative cards or needless animation.
-16. Before coding, state goal, files likely to change, assumptions, security impact and acceptance criteria.
-17. Before declaring done, report tests/checks actually run and list limitations. Never claim production readiness without review.
+15. Anti-vibe-coding and UI integrity:
+    - Never use purple gradients or unnecessary gradients.
+    - Never use pill-shaped buttons (use standard functional button radii).
+    - Never use fake reviews, fake metrics, or fake customer counters.
+    - No vague hero text; use clear, operational headings.
+    - No emoji icons; use one maintained functional SVG icon set.
+    - No em dashes in copy or UI text.
+    - No over-the-top scroll animation, cursor animation, or needless motion.
+    - Never use AI slop photos or AI slop copy.
+16. Launch criteria (do not launch without all of these met):
+    - Connect a verified custom domain.
+    - Add a professional site favicon.
+    - Remove all "Made with AI", template, or generator tags and indicators.
+    - Include a dedicated Privacy Policy page.
+    - Include a dedicated Terms and Conditions page.
+    - Make no mistakes and follow Krishanu belts.
+17. Before coding, state goal, files likely to change, assumptions, security impact and acceptance criteria.
+18. Before declaring done, report tests/checks actually run and list limitations. Never claim production readiness without review.
 
 ## Required task workflow
 Understand -> identify unknowns -> propose a small change -> implement -> add tests/migration/docs -> run checks -> summarize changes and unresolved questions.

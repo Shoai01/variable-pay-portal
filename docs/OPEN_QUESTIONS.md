@@ -32,3 +32,16 @@
 - [ ] Hosting environment and deployment standards?
 - [ ] Backup, audit and logging requirements?
 - [ ] Who can view salary details, policies, calculations and exports?
+
+## Authentication and sessions (see AUTH_PLAN.md)
+- [ ] Which IdP/protocol (OIDC or SAML)? If none, is local-password login acceptable?
+- [ ] Are users provisioned manually, by import, or just-in-time from the IdP?
+- [ ] Idle and absolute session timeouts? (proposed 30 min / 8 h)
+- [ ] Allow several concurrent sessions per user?
+- [ ] Is MFA mandatory, and for which roles? Does the IdP enforce it?
+- [ ] Lockout/rate-limit thresholds and how locked accounts are unlocked?
+- [ ] Is IdP single logout required, or only local logout?
+- [ ] Will frontend and API be served from the same site (domain)?
+- [ ] Retention for sessions and login audit records?
+- [ ] How does a portal user map to an employee record (for manager scope)?
+- [ ] Role-to-permission matrix (blocks permission wiring)?
