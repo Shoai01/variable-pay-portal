@@ -15,6 +15,10 @@ EXPECTED_TABLES = {
     "company_performance",
     "payout_calculations",
     "audit_logs",
+    "auth_sessions",
+    "user_credentials",
+    "user_action_tokens",
+    "login_failures",
 }
 
 

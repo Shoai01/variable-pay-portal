@@ -1,6 +1,7 @@
 """Import every model module here so Alembic autogenerate sees it in Base.metadata."""
 
 from app.db.models.audit_log import AuditLog
+from app.db.models.auth import AuthSession, LoginFailure, UserActionToken, UserCredential
 from app.db.models.calculation import PayoutCalculation
 from app.db.models.company_performance import CompanyPerformance
 from app.db.models.employee import Employee
@@ -12,9 +13,11 @@ from app.db.models.user import User
 
 __all__ = [
     "AuditLog",
+    "AuthSession",
     "CompanyPerformance",
     "Employee",
     "GradeRule",
+    "LoginFailure",
     "PayoutCalculation",
     "PolicyVersion",
     "Quarter",
@@ -22,4 +25,6 @@ __all__ = [
     "QuarterlyGradeHistory",
     "SalaryHistory",
     "User",
+    "UserActionToken",
+    "UserCredential",
 ]

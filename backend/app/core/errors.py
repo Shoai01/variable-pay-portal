@@ -23,6 +23,12 @@ class AppError(Exception):
         self.message = message or self.message
 
 
+class BadRequestError(AppError):
+    status_code = HTTPStatus.BAD_REQUEST
+    code = "bad_request"
+    message = "The request could not be processed."
+
+
 class UnauthorizedError(AppError):
     status_code = HTTPStatus.UNAUTHORIZED
     code = "unauthorized"
@@ -45,6 +51,12 @@ class ConflictError(AppError):
     status_code = HTTPStatus.CONFLICT
     code = "conflict"
     message = "The request conflicts with the current state of the resource."
+
+
+class RateLimitedError(AppError):
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
+    code = "rate_limited"
+    message = "Too many requests. Please try again later."
 
 
 def error_body(

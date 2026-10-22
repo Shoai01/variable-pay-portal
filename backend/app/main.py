@@ -11,6 +11,8 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from app.db.migrate import upgrade_to_head
+from app.db.session import create_db_engine, create_session_factory
+from app.services.auth_service import seed_initial_admin
 
 logger = logging.getLogger("app.startup")
 
@@ -28,6 +30,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 # Development convenience only: applies versioned Alembic migrations (never
                 # create_all). Staging/production are rejected by Settings validation.
                 upgrade_to_head(settings)
+
+        if (
+            settings.database_url is not None
+            and settings.seed_admin_username
+            and settings.seed_admin_password
+            and settings.seed_admin_email
+        ):
+            try:
+                engine = create_db_engine(settings)
+                factory = create_session_factory(engine)
+                with factory() as session:
+                    seeded = seed_initial_admin(session, settings)
+                    if seeded:
+                        logger.info("initial_admin_seeded", extra={"username": seeded.username})
+            except Exception as exc:
+                logger.warning("initial_admin_seed_failed", extra={"error": type(exc).__name__})
+
         yield
 
     app = FastAPI(

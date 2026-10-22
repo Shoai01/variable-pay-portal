@@ -38,6 +38,19 @@ class Settings(BaseSettings):
     # Apply Alembic migrations on startup. Unset = on in development only; setting it to true
     # in staging/production is rejected (schema changes there are deliberate deployment steps).
     auto_migrate_on_startup: bool | None = None
+    # Sessions (proposed defaults, pending confirmation in docs/OPEN_QUESTIONS.md).
+    session_idle_minutes: int = Field(default=30, ge=1, le=24 * 60)
+    session_absolute_hours: int = Field(default=8, ge=1, le=7 * 24)
+    activation_token_hours: int = Field(default=72, ge=1, le=14 * 24)
+    # Login throttling: failures counted inside the window before further attempts are refused.
+    login_failure_window_minutes: int = Field(default=15, ge=1, le=24 * 60)
+    login_max_failures_per_user: int = Field(default=5, ge=1, le=100)
+    login_max_failures_per_ip: int = Field(default=20, ge=1, le=1000)
+    # Seed Admin (Optional: automatically created on startup if no Admin exists).
+    seed_admin_username: str | None = None
+    seed_admin_email: str | None = None
+    seed_admin_password: SecretStr | None = None
+    seed_admin_name: str = "System Administrator"
 
     @field_validator("api_prefix")
     @classmethod
@@ -104,6 +117,16 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [origin for origin in self.allowed_origins.split(",") if origin]
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Session cookies are Secure everywhere except local development and tests."""
+        return self.app_env not in {"development", "test"}
+
+    @property
+    def session_cookie_name(self) -> str:
+        # The __Host- prefix makes browsers require Secure, Path=/ and no Domain.
+        return "__Host-vp_session" if self.cookie_secure else "vp_session"
 
     @property
     def is_production(self) -> bool:
