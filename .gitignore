@@ -1,20 +1,103 @@
+# ---------------------------------------------------------------
+# Secrets and environment (never commit; keep .env.example only)
+# ---------------------------------------------------------------
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+secrets/
+
+# ---------------------------------------------------------------
+# Real / private data (employee data, uploads, exports, DB files)
+# ---------------------------------------------------------------
+private-data/
+uploads/
+exports/
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+!**/fixtures/**/*.csv
+!**/fixtures/**/*.xlsx
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+
+# ---------------------------------------------------------------
+# Python / backend
+# ---------------------------------------------------------------
 __pycache__/
 *.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+.eggs/
+build/
+.python-version
+
+# Test, coverage and tooling caches
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.venv/
-venv/
+.hypothesis/
+.tox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ---------------------------------------------------------------
+# JavaScript / frontend
+# ---------------------------------------------------------------
 node_modules/
 dist/
+.vite/
+.eslintcache
+.prettiercache
+.npm/
+.pnpm-store/
+.yarn/
 coverage/
-.coverage
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------------------------------------------------------------
+# Logs and temp files
+# ---------------------------------------------------------------
 *.log
-.DS_Store
+logs/
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------
+# Editors, IDEs and OS files
+# ---------------------------------------------------------------
 .idea/
 .vscode/
-uploads/
-private-data/
+*.code-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------
+# AI tooling (generated output and local-only settings)
+# ---------------------------------------------------------------
+graphify-out/
+.claude/settings.local.json
+.claude/scratch/
