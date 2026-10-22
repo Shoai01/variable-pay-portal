@@ -1,0 +1,67 @@
+/**
+ * Variable Pay Portal - Centralized Color Tokens
+ * Light mode active by default as requested.
+ * Dark mode tokens preserved for future theme activation.
+ */
+
+:root,
+[data-theme="light"] {
+  /* Brand Orange (Primary Accents & Actions) */
+  --color-brand-orange: #f26522;
+  --color-brand-orange-hover: #ff7d35;
+  --color-brand-orange-active: #e8581a;
+  --color-brand-orange-tint: rgba(242, 101, 34, 0.12);
+
+  /* Light Mode Surfaces */
+  --color-bg-app: #f8fafc;
+  --color-bg-panel: #ffffff;
+  --color-bg-panel-translucent: rgba(255, 255, 255, 0.85);
+  --color-bg-input: #ffffff;
+
+  /* Light Mode Typography */
+  --color-text-primary: #0a1628;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94a3b8;
+
+  /* Light Mode Borders & Dividers */
+  --color-border: #e2e8f0;
+  --color-border-subtle: rgba(0, 0, 0, 0.08);
+
+  /* Status Indicators */
+  --color-status-success: #16a34a;
+  --color-status-success-bg: rgba(22, 163, 74, 0.1);
+  --color-status-warning: #f59e0b;
+  --color-status-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-status-error: #e53935;
+  --color-status-error-bg: rgba(229, 57, 53, 0.1);
+  --color-status-info: #38bdf8;
+  --color-status-info-bg: rgba(56, 189, 248, 0.1);
+}
+
+[data-theme="dark"] {
+  --color-brand-orange: #f26522;
+  --color-brand-orange-hover: #ff7d35;
+  --color-brand-orange-active: #e8581a;
+  --color-brand-orange-tint: rgba(242, 101, 34, 0.15);
+
+  --color-bg-app: #0a1628;
+  --color-bg-panel: #112240;
+  --color-bg-panel-translucent: rgba(17, 34, 64, 0.72);
+  --color-bg-input: rgba(255, 255, 255, 0.03);
+
+  --color-text-primary: #e8edf5;
+  --color-text-secondary: #8fa3c0;
+  --color-text-muted: #64748b;
+
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-subtle: rgba(255, 255, 255, 0.04);
+
+  --color-status-success: #16a34a;
+  --color-status-success-bg: rgba(22, 163, 74, 0.1);
+  --color-status-warning: #f59e0b;
+  --color-status-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-status-error: #e53935;
+  --color-status-error-bg: rgba(229, 57, 53, 0.1);
+  --color-status-info: #38bdf8;
+  --color-status-info-bg: rgba(56, 189, 248, 0.1);
+}
