@@ -2,7 +2,7 @@
 
 This is a project guardrails/documentation pack, not a production-ready application.
 
-Proposed stack: React + Vite + TypeScript; FastAPI; PostgreSQL; SQLAlchemy 2.x; Alembic; Pydantic; pytest; Vitest/React Testing Library.
+Proposed stack: React + Vite + JavaScript; FastAPI; PostgreSQL; SQLAlchemy 2.x; Alembic; Pydantic; pytest; Vitest/React Testing Library.
 
 Start with `AGENTS.md`, then read the documents in `docs/`. Build one small vertical slice at a time.
 

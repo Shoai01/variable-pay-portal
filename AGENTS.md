@@ -20,7 +20,7 @@ Read `docs/PRODUCT_REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`,
 11. Do not expose stack traces, internal exception messages or sensitive data to clients/logs.
 12. Treat Excel uploads as untrusted: enforce file/row limits, validate headers and rows, preview changes, commit transactionally, and audit the result.
 13. Never let an employee import accidentally erase grades or salary history.
-14. Use TypeScript strict mode, reusable components, accessible controls and explicit loading/empty/error/success states.
+14. Use modern JavaScript (ES modules, `.js`/`.jsx`; no TypeScript) with ESLint and Prettier, reusable components, accessible controls and explicit loading/empty/error/success states.
 15. Avoid generic AI UI: no fake metrics, unnecessary gradients, emoji icons, decorative cards or needless animation.
 16. Before coding, state goal, files likely to change, assumptions, security impact and acceptance criteria.
 17. Before declaring done, report tests/checks actually run and list limitations. Never claim production readiness without review.

@@ -1,6 +1,6 @@
 ﻿# Frontend
 
-React + Vite + TypeScript (strict). See `../docs/ARCHITECTURE.md` and `../docs/UI_DESIGN_SYSTEM.md`.
+React + Vite + JavaScript (ES modules, `.js`/`.jsx`; ESLint + Prettier). See `../docs/ARCHITECTURE.md` and `../docs/UI_DESIGN_SYSTEM.md`.
 
 - `src/features/<name>/{components,hooks,api}` one folder per feature
 - `src/components/ui` and `src/components/data-table` shared, accessible components
