@@ -1,0 +1,7 @@
+# Direct runtime dependencies, pinned. Full resolved set: requirements.lock
+fastapi==0.156.8
+uvicorn[standard]==0.54.0
+pydantic-settings==2.16.1
+SQLAlchemy==2.1.5
+alembic==1.20.0
+psycopg[binary]==3.3.6
