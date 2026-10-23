@@ -52,6 +52,16 @@ class Settings(BaseSettings):
     seed_admin_password: SecretStr | None = None
     seed_admin_name: str = "System Administrator"
 
+    # SMTP / Email Configuration (Disabled by default during development)
+    smtp_enabled: bool = False
+    smtp_host: str = "smtp.example.com"
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str = ""
+    smtp_password: SecretStr | None = None
+    smtp_from_email: str = "noreply@variablepay.example.com"
+    smtp_tls: bool = True
+    frontend_base_url: str = "http://localhost:5173"
+
     @field_validator("api_prefix")
     @classmethod
     def _validate_api_prefix(cls, value: str) -> str:

@@ -1,0 +1,61 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db
+from app.api.v1.auth import get_current_user, require_csrf
+from app.db.models.user import User
+from app.schemas.grading import (
+    GradeSaveRequest,
+    GradeSaveResponse,
+    GradingSheetResponse,
+    QuarterResponse,
+)
+from app.services.grading_service import (
+    get_grading_sheet,
+    list_quarters,
+    save_employee_grades,
+)
+
+router = APIRouter(prefix="/grading", tags=["grading"])
+
+
+@router.get("/quarters", response_model=list[QuarterResponse])
+def get_quarters(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> list[QuarterResponse]:
+    """Retrieve all financial quarters with grading window status."""
+    return list_quarters(db=db)
+
+
+@router.get("/sheet", response_model=GradingSheetResponse)
+def get_sheet(
+    quarter_id: int | None = Query(default=None, description="Quarter ID filter"),
+    manager_id: int | None = Query(
+        default=None, description="Filter by manager ID (Admin/Payroll only)"
+    ),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> GradingSheetResponse:
+    """Retrieve grading sheet with manager scoping and 4-quarter history."""
+    return get_grading_sheet(
+        db=db,
+        user=user,
+        quarter_id=quarter_id,
+        manager_id=manager_id,
+    )
+
+
+@router.post("/save", response_model=GradeSaveResponse)
+def save_grades(
+    req: GradeSaveRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: None = Depends(require_csrf),
+) -> GradeSaveResponse:
+    """Save employee performance grades as Draft or Submitted with audit history."""
+    return save_employee_grades(
+        db=db,
+        user=user,
+        request=req,
+    )

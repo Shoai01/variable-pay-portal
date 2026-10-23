@@ -1,4 +1,8 @@
-import { apiFetch } from "../../../lib/api/client.js";
+import {
+  apiFetch,
+  apiDownload,
+  triggerBlobDownload,
+} from "../../../lib/api/client.js";
 
 export const userApi = {
   /**
@@ -50,5 +54,50 @@ export const userApi = {
       method: "POST",
       body: JSON.stringify({ new_password: newPassword }),
     });
+  },
+
+  /**
+   * Download a sample spreadsheet template for bulk manager onboarding
+   */
+  async downloadManagerTemplate() {
+    const blob = await apiDownload("/api/v1/users/import-managers/template");
+    triggerBlobDownload(blob, "manager_import_template.xlsx");
+  },
+
+  /**
+   * Parse and validate an uploaded manager spreadsheet file
+   */
+  async previewManagerImport(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiFetch("/api/v1/users/import-managers/preview", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  /**
+   * Commit verified manager rows to DB and generate credentials
+   */
+  async commitManagerImport(rows) {
+    return apiFetch("/api/v1/users/import-managers/commit", {
+      method: "POST",
+      body: JSON.stringify({ rows }),
+    });
+  },
+
+  /**
+   * Generate and download an Excel workbook containing newly provisioned manager credentials
+   */
+  async exportManagerCredentials(managers) {
+    const blob = await apiDownload(
+      "/api/v1/users/import-managers/export-credentials",
+      {
+        method: "POST",
+        body: JSON.stringify({ managers }),
+      },
+    );
+    const filename = `manager_credentials_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    triggerBlobDownload(blob, filename);
   },
 };

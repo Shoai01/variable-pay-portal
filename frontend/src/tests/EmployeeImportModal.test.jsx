@@ -82,4 +82,60 @@ describe("EmployeeImportModal Component", () => {
       screen.getByRole("button", { name: /commit 2 valid records/i }),
     ).toBeInTheDocument();
   });
+
+  it("paginates a large preview but still commits every valid row", async () => {
+    const rows = Array.from({ length: 25 }, (_, i) => {
+      const n = String(i + 1).padStart(3, "0");
+      return {
+        row_number: i + 2,
+        eid: `AE${n}`,
+        employee_name: `Import Person ${n}`,
+        joining_date: "2024-01-01",
+        manager: null,
+        is_valid: true,
+        errors: [],
+        action: "create",
+      };
+    });
+    employeeApi.previewImport.mockResolvedValueOnce({
+      filename: "big.xlsx",
+      total_rows: 25,
+      valid_rows: 25,
+      invalid_rows: 0,
+      creates_count: 25,
+      updates_count: 0,
+      rows,
+    });
+    employeeApi.commitImport.mockResolvedValueOnce({
+      status: "ok",
+      total_processed: 25,
+      inserted_count: 25,
+      updated_count: 0,
+      audit_log_id: 1,
+      message: "done",
+    });
+
+    render(<EmployeeImportModal isOpen={true} onClose={vi.fn()} />);
+    const file = new File(["dummy"], "big.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    fireEvent.change(document.querySelector('input[type="file"]'), {
+      target: { files: [file] },
+    });
+
+    expect(await screen.findByText("Import Person 001")).toBeInTheDocument();
+    expect(screen.getByText("Import Person 010")).toBeInTheDocument();
+    expect(screen.queryByText("Import Person 011")).not.toBeInTheDocument();
+    expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Next page"));
+    expect(await screen.findByText("Import Person 011")).toBeInTheDocument();
+    expect(screen.queryByText("Import Person 001")).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /commit 25 valid records/i }),
+    );
+    await waitFor(() => expect(employeeApi.commitImport).toHaveBeenCalled());
+    expect(employeeApi.commitImport.mock.calls[0][0]).toHaveLength(25);
+  });
 });

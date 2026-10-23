@@ -1,10 +1,10 @@
-import math
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
+from app.core.pagination import escape_like, resolve_page
 from app.core.security import hash_password
 from app.db.models.audit_log import AuditLog
 from app.db.models.auth import AuthSession, UserCredential
@@ -26,60 +26,51 @@ def list_users(
     page: int = 1,
     page_size: int = 20,
 ) -> UserListResponse:
-    page = max(1, page)
-    page_size = max(1, min(page_size, 100))
-
-    query = select(User)
-
-    if search:
-        search_term = f"%{search.strip()}%"
-        query = query.where(
-            (User.username.ilike(search_term))
-            | (User.full_name.ilike(search_term))
-            | (User.email.ilike(search_term))
-        )
-
-    if role:
-        query = query.where(User.role == role)
-
-    if is_active is not None:
-        query = query.where(User.is_active.is_(is_active))
-
-    # Count matching records
-    count_query = select(func.count(User.id))
-    if search:
-        search_term = f"%{search.strip()}%"
-        count_query = count_query.where(
-            (User.username.ilike(search_term))
-            | (User.full_name.ilike(search_term))
-            | (User.email.ilike(search_term))
+    conditions = []
+    if search and search.strip():
+        term = f"%{escape_like(search.strip())}%"
+        conditions.append(
+            or_(
+                User.username.ilike(term, escape="\\"),
+                User.full_name.ilike(term, escape="\\"),
+                User.email.ilike(term, escape="\\"),
+            )
         )
     if role:
-        count_query = count_query.where(User.role == role)
+        conditions.append(User.role == role)
     if is_active is not None:
-        count_query = count_query.where(User.is_active.is_(is_active))
+        conditions.append(User.is_active.is_(is_active))
 
-    total = db.scalar(count_query) or 0
-    total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 1
+    total = db.scalar(select(func.count(User.id)).where(*conditions)) or 0
+    window = resolve_page(total, page, page_size)
 
-    # Paginated results
-    offset = (page - 1) * page_size
-    users = db.scalars(query.order_by(User.id.asc()).offset(offset).limit(page_size)).all()
+    users = db.scalars(
+        select(User)
+        .where(*conditions)
+        .order_by(User.id.asc())
+        .offset(window.offset)
+        .limit(window.page_size)
+    ).all()
 
-    # Overall system counters
-    total_users = db.scalar(select(func.count(User.id))) or 0
-    admins_count = db.scalar(select(func.count(User.id)).where(User.role == "Admin")) or 0
-    payroll_count = db.scalar(select(func.count(User.id)).where(User.role == "Payroll")) or 0
-    managers_count = db.scalar(select(func.count(User.id)).where(User.role == "Manager")) or 0
-    active_count = db.scalar(select(func.count(User.id)).where(User.is_active.is_(True))) or 0
+    # Overall (unfiltered) system counters in a single query.
+    total_users, admins_count, payroll_count, managers_count, active_count = db.execute(
+        select(
+            func.count(User.id),
+            *(
+                func.coalesce(func.sum(case((User.role == r, 1), else_=0)), 0)
+                for r in ("Admin", "Payroll", "Manager")
+            ),
+            func.coalesce(func.sum(case((User.is_active.is_(True), 1), else_=0)), 0),
+        )
+    ).one()
     inactive_count = total_users - active_count
 
     return UserListResponse(
         items=[UserResponse.model_validate(u) for u in users],
         total=total,
-        page=page,
-        page_size=page_size,
-        total_pages=total_pages,
+        page=window.page,
+        page_size=window.page_size,
+        total_pages=window.total_pages,
         summary=UserSummaryCounters(
             total=total_users,
             admins=admins_count,
@@ -137,6 +128,11 @@ def create_user(db: Session, req: UserCreate, actor_id: int | None) -> User:
             },
         )
         db.add(audit)
+
+        if new_user.role == "Manager":
+            from app.services.manager_import_service import link_unassigned_employees_for_manager
+
+            link_unassigned_employees_for_manager(db, new_user)
 
     db.commit()
     db.refresh(new_user)

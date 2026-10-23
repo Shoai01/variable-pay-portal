@@ -1,13 +1,6 @@
 import React from "react";
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  ChevronLeft,
-  ChevronRight,
-  Inbox,
-} from "lucide-react";
-import { Button } from "../ui/Button.jsx";
+import { ArrowUpDown, ArrowUp, ArrowDown, Inbox } from "lucide-react";
+import { Pagination } from "./Pagination.jsx";
 import { cn } from "../../lib/utils.js";
 
 /**
@@ -19,6 +12,7 @@ export function DataTable({
   data = [],
   isLoading = false,
   emptyState,
+  emptyMessage,
   pagination,
   sort,
   caption,
@@ -31,15 +25,6 @@ export function DataTable({
       isCurrent && sort.direction === "asc" ? "desc" : "asc";
     sort.onSort(columnKey, nextDirection);
   };
-
-  const startEntry =
-    pagination && pagination.total > 0
-      ? (pagination.page - 1) * pagination.pageSize + 1
-      : 0;
-  const endEntry =
-    pagination && pagination.total > 0
-      ? Math.min(pagination.page * pagination.pageSize, pagination.total)
-      : 0;
 
   return (
     <div className={cn("w-full space-y-3", className)}>
@@ -91,7 +76,9 @@ export function DataTable({
           <tbody className="divide-y divide-[var(--color-border)]">
             {isLoading ? (
               // Loading Skeleton Rows
-              Array.from({ length: 5 }).map((_, rIdx) => (
+              Array.from({
+                length: Math.min(pagination?.pageSize || 5, 10),
+              }).map((_, rIdx) => (
                 <tr key={`skeleton-${rIdx}`} className="animate-pulse">
                   {columns.map((col, cIdx) => (
                     <td key={`cell-${rIdx}-${cIdx}`} className="px-4 py-4">
@@ -123,6 +110,7 @@ export function DataTable({
                     </p>
                     <p className="text-xs text-[var(--color-text-muted)]">
                       {emptyState?.description ||
+                        emptyMessage ||
                         "There are no entries matching your selection."}
                     </p>
                     {emptyState?.action && (
@@ -159,57 +147,7 @@ export function DataTable({
       </div>
 
       {/* Pagination Footer */}
-      {pagination && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2 py-1 text-xs text-[var(--color-text-muted)]">
-          <div>
-            {pagination.total > 0 ? (
-              <span>
-                Showing{" "}
-                <strong className="text-[var(--color-text-primary)]">
-                  {startEntry}
-                </strong>{" "}
-                to{" "}
-                <strong className="text-[var(--color-text-primary)]">
-                  {endEntry}
-                </strong>{" "}
-                of{" "}
-                <strong className="text-[var(--color-text-primary)]">
-                  {pagination.total}
-                </strong>{" "}
-                results
-              </span>
-            ) : (
-              <span>0 results</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px]">
-              Page {pagination.page} of {pagination.totalPages || 1}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => pagination.onPageChange(pagination.page - 1)}
-                disabled={pagination.page <= 1 || isLoading}
-                aria-label="Previous page"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => pagination.onPageChange(pagination.page + 1)}
-                disabled={pagination.page >= pagination.totalPages || isLoading}
-                aria-label="Next page"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {pagination && <Pagination {...pagination} isLoading={isLoading} />}
     </div>
   );
 }

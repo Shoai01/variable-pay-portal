@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { LogOut } from "lucide-react";
 import {
   Card,
@@ -12,6 +12,7 @@ import { Alert } from "../components/ui/Alert.jsx";
 import { BrandLogo } from "../components/ui/BrandLogo.jsx";
 import { LoginForm } from "../features/auth/components/LoginForm.jsx";
 import { useAuth } from "../lib/auth/AuthContext.jsx";
+import { apiFetch } from "../lib/api/client.js";
 import { PrivacyPolicyPage } from "./PrivacyPolicyPage.jsx";
 import { TermsPage } from "./TermsPage.jsx";
 
@@ -19,6 +20,21 @@ export function LoginPage() {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [activeView, setActiveView] = useState("login"); // 'login' | 'privacy' | 'terms'
   const [loginSuccessMessage, setLoginSuccessMessage] = useState(false);
+  const [isEngineActive, setIsEngineActive] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    apiFetch("/api/v1/health")
+      .then((res) => {
+        if (isMounted) setIsEngineActive(res?.status === "ok");
+      })
+      .catch(() => {
+        if (isMounted) setIsEngineActive(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   if (activeView === "privacy") {
     return <PrivacyPolicyPage onBack={() => setActiveView("login")} />;
@@ -46,12 +62,27 @@ export function LoginPage() {
             Variable Pay Portal
           </span>
         </div>
-        <div className="inline-flex items-center gap-1.5 rounded border border-[#F26522]/30 bg-[#F26522]/5 px-2.5 py-1 text-[11px] font-mono font-medium tracking-wider text-[#E8581A]">
+        <div
+          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-mono font-medium tracking-wider transition-colors ${
+            isEngineActive
+              ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-600"
+              : "border-rose-500/30 bg-rose-500/5 text-rose-600"
+          }`}
+          title={
+            isEngineActive
+              ? "Backend Engine Connected and Running"
+              : "Backend Engine Disconnected"
+          }
+        >
           <span
-            className="h-1.5 w-1.5 rounded-full bg-[#F26522]"
+            className={`h-1.5 w-1.5 rounded-full ${
+              isEngineActive
+                ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
+                : "bg-rose-500"
+            }`}
             aria-hidden="true"
           />
-          <span>INTERNAL TOOL</span>
+          <span>{isEngineActive ? "Engine Active" : "Backend Offline"}</span>
         </div>
       </header>
 

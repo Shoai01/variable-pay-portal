@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import {
   Users,
   ShieldCheck,
@@ -10,180 +10,100 @@ import {
   CheckCircle2,
   XCircle,
   Edit2,
+  FileSpreadsheet,
 } from "lucide-react";
-import { Card } from "../../../components/ui/Card.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Input } from "../../../components/ui/Input.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
+import { Badge } from "../../../components/ui/Badge.jsx";
+import { StatCard } from "../../../components/ui/StatCard.jsx";
 import { DataTable } from "../../../components/data-table/DataTable.jsx";
 import { CreateUserModal } from "./CreateUserModal.jsx";
 import { EditUserModal } from "./EditUserModal.jsx";
-import { userApi } from "../api/userApi.js";
+import { ManagerImportModal } from "./ManagerImportModal.jsx";
+import { formatDate } from "../../../lib/formatters.js";
+import { useUsers } from "../hooks/useUsers.js";
 
-function formatDate(dateStr) {
-  if (!dateStr) return "-";
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
+function getRoleBadgeVariant(role) {
+  switch (role) {
+    case "Admin":
+      return "orange";
+    case "Payroll":
+      return "info";
+    case "Manager":
+      return "success";
+    default:
+      return "neutral";
   }
 }
 
 export function UserListView() {
-  const [users, setUsers] = useState([]);
-  const [summary, setSummary] = useState({
-    total: 0,
-    admins: 0,
-    payroll: 0,
-    managers: 0,
-    active: 0,
-    inactive: 0,
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [page, setPage] = useState(1);
-  const [pageSize] = useState(20);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const {
+    users,
+    summary,
+    isLoading,
+    errorMsg,
+    search,
+    roleFilter,
+    statusFilter,
+    page,
+    pageSize,
+    totalPages,
+    totalCount,
+    isCreateOpen,
+    setIsCreateOpen,
+    editingUser,
+    setEditingUser,
+    setPage,
+    setPageSize,
+    handleSearchChange,
+    handleRoleFilterChange,
+    handleStatusFilterChange,
+    refetch,
+  } = useUsers(20);
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState(null);
-
-  const fetchUsers = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMsg("");
-    try {
-      const isActive =
-        statusFilter === "active"
-          ? true
-          : statusFilter === "inactive"
-            ? false
-            : null;
-
-      const data = await userApi.getUsers({
-        search,
-        role: roleFilter,
-        isActive,
-        page,
-        pageSize,
-      });
-
-      setUsers(data.items || []);
-      setTotalCount(data.total || 0);
-      setTotalPages(data.total_pages || 1);
-      if (data.summary) {
-        setSummary(data.summary);
-      }
-    } catch (err) {
-      setErrorMsg(err.message || "Failed to load user accounts.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [search, roleFilter, statusFilter, page, pageSize]);
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
-
-  const handleSearchChange = (e) => {
-    setSearch(e.target.value);
-    setPage(1);
-  };
-
-  const handleRoleFilterChange = (e) => {
-    setRoleFilter(e.target.value);
-    setPage(1);
-  };
-
-  const handleStatusFilterChange = (e) => {
-    setStatusFilter(e.target.value);
-    setPage(1);
-  };
-
-  const getRoleBadge = (role) => {
-    switch (role) {
-      case "Admin":
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800 border border-purple-200">
-            Admin
-          </span>
-        );
-      case "Payroll":
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">
-            Payroll
-          </span>
-        );
-      case "Manager":
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-            Manager
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
-            {role}
-          </span>
-        );
-    }
-  };
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const columns = [
     {
       key: "username",
       label: "Username",
       sortable: true,
-      className: "font-mono font-semibold text-slate-900 w-32",
+      className:
+        "font-mono font-semibold text-slate-900 dark:text-slate-100 w-32",
     },
     {
       key: "full_name",
       label: "Full Name",
       sortable: true,
-      className: "font-medium text-slate-900",
+      className: "font-medium text-slate-900 dark:text-slate-100",
     },
     {
       key: "email",
       label: "Email",
-      className: "text-slate-600 font-mono text-xs",
+      className: "text-slate-600 dark:text-slate-400 font-mono text-xs",
     },
     {
       key: "role",
       label: "Role",
-      render: (val) => getRoleBadge(val),
+      render: (val) => (
+        <Badge variant={getRoleBadgeVariant(val)} size="sm">
+          {val}
+        </Badge>
+      ),
       className: "w-28",
     },
     {
       key: "is_active",
       label: "Status",
       render: (val) => (
-        <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-semibold ${
-            val
-              ? "bg-green-100/80 text-green-800 border border-green-200"
-              : "bg-slate-100 text-slate-600 border border-slate-200"
-          }`}
+        <Badge
+          variant={val ? "success" : "neutral"}
+          size="sm"
+          icon={val ? CheckCircle2 : XCircle}
         >
-          {val ? (
-            <>
-              <CheckCircle2 className="w-3 h-3 text-green-600" />
-              <span>Active</span>
-            </>
-          ) : (
-            <>
-              <XCircle className="w-3 h-3 text-slate-400" />
-              <span>Inactive</span>
-            </>
-          )}
-        </span>
+          {val ? "Active" : "Inactive"}
+        </Badge>
       ),
       className: "w-28",
     },
@@ -231,11 +151,19 @@ export function UserListView() {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchUsers}
+            onClick={refetch}
             disabled={isLoading}
             icon={RefreshCw}
           >
             Refresh
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsImportOpen(true)}
+            icon={FileSpreadsheet}
+          >
+            Import Managers
           </Button>
           <Button
             variant="primary"
@@ -248,96 +176,66 @@ export function UserListView() {
         </div>
       </div>
 
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <Card className="p-4 flex items-center gap-3.5">
-          <div className="w-9 h-9 rounded-md bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)] flex items-center justify-center shrink-0">
-            <Users className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              Total Users
-            </p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">
-              {summary.total}
-            </p>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3.5">
-          <div className="w-9 h-9 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 border border-purple-100">
-            <ShieldCheck className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              Admins
-            </p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">
-              {summary.admins}
-            </p>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3.5">
-          <div className="w-9 h-9 rounded-md bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
-            <Calculator className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              Payroll
-            </p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">
-              {summary.payroll}
-            </p>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3.5">
-          <div className="w-9 h-9 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
-            <UserCheck className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              Managers
-            </p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">
-              {summary.managers}
-            </p>
-          </div>
-        </Card>
+      {/* Summary KPI Badges using StatCard */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Users"
+          value={summary.total}
+          icon={Users}
+          variant="slate"
+        />
+        <StatCard
+          title="Admins"
+          value={summary.admins}
+          icon={ShieldCheck}
+          variant="orange"
+        />
+        <StatCard
+          title="Payroll Specialists"
+          value={summary.payroll}
+          icon={Calculator}
+          variant="blue"
+        />
+        <StatCard
+          title="Managers"
+          value={summary.managers}
+          icon={UserCheck}
+          variant="green"
+        />
       </div>
 
+      {/* Error alert */}
       {errorMsg && (
-        <Alert variant="error" title="Failed to load users">
+        <Alert variant="error" title="User Management Error">
           {errorMsg}
         </Alert>
       )}
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-sm">
-        <div className="w-full sm:w-80">
+      {/* Search and Filters */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
           <Input
-            placeholder="Search by username, name, or email..."
+            icon={Search}
+            placeholder="Search by name, username or email..."
             value={search}
-            onChange={handleSearchChange}
-            leftIcon={Search}
-            className="h-10 text-xs"
+            onChange={(e) => handleSearchChange(e.target.value)}
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Role Filter */}
+          <div className="flex items-center gap-1.5">
             <label
               htmlFor="user-role-filter"
-              className="text-xs font-medium text-slate-600 shrink-0"
+              className="text-xs font-medium text-slate-500 whitespace-nowrap"
             >
               Role:
             </label>
             <select
               id="user-role-filter"
               value={roleFilter}
-              onChange={handleRoleFilterChange}
-              className="h-10 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-800 focus-ring"
+              onChange={(e) => handleRoleFilterChange(e.target.value)}
+              className="h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm text-[var(--color-text-primary)] focus-ring"
             >
               <option value="">All Roles</option>
               <option value="Admin">Admin</option>
@@ -346,20 +244,21 @@ export function UserListView() {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Status Filter */}
+          <div className="flex items-center gap-1.5">
             <label
               htmlFor="user-status-filter"
-              className="text-xs font-medium text-slate-600 shrink-0"
+              className="text-xs font-medium text-slate-500 whitespace-nowrap"
             >
               Status:
             </label>
             <select
               id="user-status-filter"
               value={statusFilter}
-              onChange={handleStatusFilterChange}
-              className="h-10 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-800 focus-ring"
+              onChange={(e) => handleStatusFilterChange(e.target.value)}
+              className="h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm text-[var(--color-text-primary)] focus-ring"
             >
-              <option value="all">All Statuses</option>
+              <option value="all">All</option>
               <option value="active">Active Only</option>
               <option value="inactive">Inactive Only</option>
             </select>
@@ -367,35 +266,19 @@ export function UserListView() {
         </div>
       </div>
 
-      {/* Users DataTable */}
+      {/* DataTable */}
       <DataTable
         columns={columns}
         data={users}
         isLoading={isLoading}
-        caption="Authorized Portal Users Directory"
+        emptyMessage="No users found matching the specified criteria."
         pagination={{
           page,
           pageSize,
           total: totalCount,
           totalPages,
-          onPageChange: (newPage) => setPage(newPage),
-        }}
-        emptyState={{
-          icon: Users,
-          title: "No users found",
-          description: search
-            ? "No user accounts matched your search criteria."
-            : "No user accounts have been registered yet.",
-          action: (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setIsCreateOpen(true)}
-              icon={UserPlus}
-            >
-              Add User Account
-            </Button>
-          ),
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
         }}
       />
 
@@ -403,20 +286,33 @@ export function UserListView() {
       <CreateUserModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => {
-          fetchUsers();
+        onCreated={() => {
+          setIsCreateOpen(false);
+          refetch();
+        }}
+      />
+
+      {/* Bulk Manager Import Modal */}
+      <ManagerImportModal
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onImportSuccess={() => {
+          refetch();
         }}
       />
 
       {/* Edit User Modal */}
-      <EditUserModal
-        isOpen={Boolean(editingUser)}
-        onClose={() => setEditingUser(null)}
-        user={editingUser}
-        onSuccess={() => {
-          fetchUsers();
-        }}
-      />
+      {editingUser && (
+        <EditUserModal
+          isOpen={Boolean(editingUser)}
+          user={editingUser}
+          onClose={() => setEditingUser(null)}
+          onUpdated={() => {
+            setEditingUser(null);
+            refetch();
+          }}
+        />
+      )}
     </div>
   );
 }

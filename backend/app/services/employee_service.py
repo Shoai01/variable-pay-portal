@@ -1,8 +1,7 @@
-import math
-
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.pagination import escape_like, resolve_page
 from app.db.models.employee import Employee
 from app.db.models.user import User
 from app.schemas.employee import (
@@ -14,46 +13,39 @@ from app.schemas.employee import (
 
 def list_employees(
     db: Session,
+    user: User,
     search: str | None = None,
     is_active: bool | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> EmployeeListResponse:
-    page = max(1, page)
-    page_size = max(1, min(page_size, 100))
+    # Managers are strictly scoped to their own direct reports.
+    scope = [Employee.manager_id == user.id] if user.role == "Manager" else []
 
-    # Base query joined with manager user
-    query = select(
-        Employee,
-        User.full_name.label("manager_name"),
-    ).outerjoin(User, Employee.manager_id == User.id)
-
-    if search:
-        search_term = f"%{search.strip()}%"
-        query = query.where(
-            (Employee.eid.ilike(search_term)) | (Employee.employee_name.ilike(search_term))
-        )
-
-    if is_active is not None:
-        query = query.where(Employee.is_active.is_(is_active))
-
-    # Total matching records
-    count_query = select(func.count(Employee.id))
-    if search:
-        search_term = f"%{search.strip()}%"
-        count_query = count_query.where(
-            (Employee.eid.ilike(search_term)) | (Employee.employee_name.ilike(search_term))
+    # Filters are built once and shared by the count and page queries.
+    conditions = list(scope)
+    if search and search.strip():
+        term = f"%{escape_like(search.strip())}%"
+        conditions.append(
+            or_(
+                Employee.eid.ilike(term, escape="\\"),
+                Employee.employee_name.ilike(term, escape="\\"),
+            )
         )
     if is_active is not None:
-        count_query = count_query.where(Employee.is_active.is_(is_active))
+        conditions.append(Employee.is_active.is_(is_active))
 
-    total = db.scalar(count_query) or 0
-    total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 1
+    total = db.scalar(select(func.count(Employee.id)).where(*conditions)) or 0
+    window = resolve_page(total, page, page_size)
 
-    # Execute pagination
-    offset = (page - 1) * page_size
-    query = query.order_by(Employee.eid.asc()).offset(offset).limit(page_size)
-    rows = db.execute(query).all()
+    rows = db.execute(
+        select(Employee, User.full_name.label("manager_name"))
+        .outerjoin(User, Employee.manager_id == User.id)
+        .where(*conditions)
+        .order_by(Employee.eid.asc())
+        .offset(window.offset)
+        .limit(window.page_size)
+    ).all()
 
     items = []
     for emp, manager_name in rows:
@@ -67,25 +59,28 @@ def list_employees(
                 exit_date=emp.exit_date,
                 manager_id=emp.manager_id,
                 manager_name=manager_name,
+                raw_manager_name=emp.raw_manager_name,
                 is_active=emp.is_active,
                 created_at=emp.created_at,
                 updated_at=emp.updated_at,
             )
         )
 
-    # Compute overall summary counters
-    total_count = db.scalar(select(func.count(Employee.id))) or 0
-    active_count = (
-        db.scalar(select(func.count(Employee.id)).where(Employee.is_active.is_(True))) or 0
-    )
+    # Overall counters (unaffected by search/status filters, but within the user's scope).
+    total_count, active_count = db.execute(
+        select(
+            func.count(Employee.id),
+            func.coalesce(func.sum(case((Employee.is_active.is_(True), 1), else_=0)), 0),
+        ).where(*scope)
+    ).one()
     inactive_count = total_count - active_count
 
     return EmployeeListResponse(
         items=items,
         total=total,
-        page=page,
-        page_size=page_size,
-        total_pages=total_pages,
+        page=window.page,
+        page_size=window.page_size,
+        total_pages=window.total_pages,
         summary=EmployeeSummaryCounters(
             total=total_count,
             active=active_count,

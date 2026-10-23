@@ -99,5 +99,5 @@ desktop.ini
 # AI tooling (generated output and local-only settings)
 # ---------------------------------------------------------------
 graphify-out/
-.claude/settings.local.json
-.claude/scratch/
+.claude/
+CLAUDE.md

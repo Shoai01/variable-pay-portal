@@ -11,6 +11,8 @@ import {
 import { Modal } from "../../../components/ui/Modal.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
+import { Pagination } from "../../../components/data-table/Pagination.jsx";
+import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { employeeApi } from "../api/employeeApi.js";
 
 export function EmployeeImportModal({ isOpen, onClose, onSuccess }) {
@@ -22,6 +24,12 @@ export function EmployeeImportModal({ isOpen, onClose, onSuccess }) {
   const [errorMsg, setErrorMsg] = useState("");
   const [commitResult, setCommitResult] = useState(null);
   const fileInputRef = useRef(null);
+
+  const { pageItems: previewRows, paginationProps: previewPagination } =
+    useClientPagination(previewData?.rows || [], {
+      initialPageSize: 10,
+      resetKey: file?.name || "",
+    });
 
   const resetState = () => {
     setStep("upload");
@@ -251,7 +259,7 @@ export function EmployeeImportModal({ isOpen, onClose, onSuccess }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {previewData.rows.map((row) => (
+                  {previewRows.map((row) => (
                     <tr
                       key={`preview-${row.row_number}`}
                       className={
@@ -297,6 +305,12 @@ export function EmployeeImportModal({ isOpen, onClose, onSuccess }) {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              {...previewPagination}
+              pageSizeOptions={[10, 25, 50, 100]}
+              hideIfSinglePage
+              compact
+            />
 
             {/* Actions */}
             <div className="flex items-center justify-between pt-2 border-t border-slate-200">

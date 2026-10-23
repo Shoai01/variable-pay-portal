@@ -124,6 +124,94 @@ def test_list_employees_with_data_and_search(
     assert res_eid.json()["items"][0]["employee_name"] == "Bob Jones"
 
 
+def test_manager_strictly_scoped_to_direct_reports(test_app: FastAPI, db_session: Session) -> None:
+    # 1. Create two managers
+    mgr1 = User(
+        username="rajesh_m",
+        full_name="Rajesh Malhotra",
+        email="rajesh@example.com",
+        role="Manager",
+        is_active=True,
+    )
+    mgr2 = User(
+        username="sunita_r",
+        full_name="Sunita Reddy",
+        email="sunita@example.com",
+        role="Manager",
+        is_active=True,
+    )
+    db_session.add_all([mgr1, mgr2])
+    db_session.flush()
+
+    db_session.add(UserCredential(user_id=mgr1.id, password_hash=hash_password("Pass123!")))
+    db_session.add(UserCredential(user_id=mgr2.id, password_hash=hash_password("Pass123!")))
+
+    # 2. Seed employees across managers and unassigned
+    e1 = Employee(
+        eid="AE101",
+        employee_name="Report One",
+        joining_date=date(2024, 1, 1),
+        manager_id=mgr1.id,
+        is_active=True,
+    )
+    e2 = Employee(
+        eid="AE102",
+        employee_name="Report Two",
+        joining_date=date(2024, 2, 1),
+        manager_id=mgr1.id,
+        is_active=False,
+    )
+    e3 = Employee(
+        eid="AE103",
+        employee_name="Other Report",
+        joining_date=date(2024, 3, 1),
+        manager_id=mgr2.id,
+        is_active=True,
+    )
+    e4 = Employee(
+        eid="AE001",
+        employee_name="Unassigned Emp",
+        joining_date=date(2024, 4, 1),
+        manager_id=None,
+        is_active=True,
+    )
+    db_session.add_all([e1, e2, e3, e4])
+    db_session.commit()
+
+    # 3. Log in as Rajesh Malhotra (mgr1)
+    client = TestClient(test_app)
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"username": "rajesh_m", "password": "Pass123!"},
+    )
+    assert login_res.status_code == 200
+    csrf_token = login_res.json()["csrf_token"]
+    client.headers.update({"X-CSRF-Token": csrf_token})
+
+    # 4. Query employees as manager
+    res = client.get("/api/v1/employees")
+    assert res.status_code == 200
+    body = res.json()
+
+    # Strictly 2 direct reports (AE101 and AE102)
+    assert body["total"] == 2
+    assert body["summary"]["total"] == 2
+    assert body["summary"]["active"] == 1
+    assert body["summary"]["inactive"] == 1
+
+    eids = [item["eid"] for item in body["items"]]
+    assert eids == ["AE101", "AE102"]
+    assert "AE103" not in eids
+    assert "AE001" not in eids
+
+    # 5. Manager is forbidden from employee import endpoints
+    preview_res = client.post(
+        "/api/v1/imports/preview",
+        files={"file": ("test.csv", b"dummy", "text/csv")},
+    )
+    assert preview_res.status_code == 403
+
+
 def test_import_preview_csv(authenticated_client: TestClient) -> None:
     csv_content = (
         "EID,Employee Name,Joined on,Resigned on,Exit on,Manager\n"
@@ -183,3 +271,69 @@ def test_unauthenticated_request_rejected(test_app: FastAPI) -> None:
     client = TestClient(test_app)
     res = client.get("/api/v1/employees")
     assert res.status_code == 401
+
+
+def _seed_employees(db_session: Session, count: int) -> None:
+    db_session.add_all(
+        Employee(
+            eid=f"PG{i:03d}",
+            employee_name=f"Paged Person {i}",
+            joining_date=date(2024, 1, 1),
+            is_active=True,
+        )
+        for i in range(1, count + 1)
+    )
+    db_session.commit()
+
+
+def test_employee_pages_do_not_overlap_and_cover_all_rows(
+    authenticated_client: TestClient, db_session: Session
+) -> None:
+    _seed_employees(db_session, 25)
+
+    seen: list[str] = []
+    for page in (1, 2, 3):
+        body = authenticated_client.get(f"/api/v1/employees?page={page}&page_size=10").json()
+        assert body["total"] == 25
+        assert body["total_pages"] == 3
+        assert body["page"] == page
+        seen.extend(item["eid"] for item in body["items"])
+
+    assert len(seen) == 25
+    assert seen == sorted(seen)
+    assert len(set(seen)) == 25
+
+
+def test_employee_page_past_the_end_returns_last_page(
+    authenticated_client: TestClient, db_session: Session
+) -> None:
+    _seed_employees(db_session, 25)
+
+    body = authenticated_client.get("/api/v1/employees?page=50&page_size=10").json()
+    assert body["page"] == 3
+    assert [item["eid"] for item in body["items"]] == [f"PG{i:03d}" for i in range(21, 26)]
+
+
+def test_employee_search_treats_wildcards_literally(
+    authenticated_client: TestClient, db_session: Session
+) -> None:
+    _seed_employees(db_session, 3)
+    db_session.add(
+        Employee(
+            eid="SP100",
+            employee_name="100% Effort_Person",
+            joining_date=date(2024, 1, 1),
+            is_active=True,
+        )
+    )
+    db_session.commit()
+
+    for term, expected in (("%", 1), ("_", 1), ("100%", 1), ("Effort_P", 1)):
+        body = authenticated_client.get("/api/v1/employees", params={"search": term}).json()
+        assert body["total"] == expected, term
+        assert body["items"][0]["eid"] == "SP100"
+
+
+def test_employee_page_size_is_capped_by_the_api(authenticated_client: TestClient) -> None:
+    assert authenticated_client.get("/api/v1/employees?page_size=101").status_code == 422
+    assert authenticated_client.get("/api/v1/employees?page=0").status_code == 422

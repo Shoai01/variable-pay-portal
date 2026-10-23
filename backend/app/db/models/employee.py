@@ -24,4 +24,5 @@ class Employee(TimestampMixin, Base):
     manager_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), index=True
     )
+    raw_manager_name: Mapped[str | None] = mapped_column(String(100), index=True, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=true())

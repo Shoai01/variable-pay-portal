@@ -1,16 +1,43 @@
 import React, { useState } from "react";
 import { AuthProvider, useAuth } from "../lib/auth/AuthContext.jsx";
+import { ErrorBoundary } from "../components/ui/ErrorBoundary.jsx";
 import { LoginPage } from "../routes/LoginPage.jsx";
 import { AppLayout } from "../components/layout/AppLayout.jsx";
 import { DashboardView } from "../features/dashboard/components/DashboardView.jsx";
 import { EmployeeListView } from "../features/employees/components/EmployeeListView.jsx";
+import { GradingView } from "../features/grading/components/GradingView.jsx";
+import { SalaryHistoryView } from "../features/salary-history/components/SalaryHistoryView.jsx";
+import { CompanyPerformanceView } from "../features/company-performance/components/CompanyPerformanceView.jsx";
 import { UserListView } from "../features/users/components/UserListView.jsx";
 import { PrivacyPolicyPage } from "../routes/PrivacyPolicyPage.jsx";
 import { TermsPage } from "../routes/TermsPage.jsx";
+import { ResetPasswordPage } from "../routes/ResetPasswordPage.jsx";
 
 function AppContent() {
   const { isAuthenticated, isLoading } = useAuth();
   const [currentView, setCurrentView] = useState("dashboard");
+
+  // Check if browser is on password reset / activation route or has token param
+  const searchParams =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : null;
+  const resetTokenFromUrl = searchParams?.get("token");
+  const isResetPath =
+    typeof window !== "undefined" &&
+    (window.location.pathname === "/reset-password" ||
+      Boolean(resetTokenFromUrl));
+
+  if (isResetPath) {
+    return (
+      <ResetPasswordPage
+        initialToken={resetTokenFromUrl}
+        onDone={() => {
+          window.location.href = "/";
+        }}
+      />
+    );
+  }
 
   if (isLoading) {
     return (
@@ -39,6 +66,9 @@ function AppContent() {
         <DashboardView onNavigate={setCurrentView} />
       )}
       {currentView === "employees" && <EmployeeListView />}
+      {currentView === "grading" && <GradingView />}
+      {currentView === "salary" && <SalaryHistoryView />}
+      {currentView === "company-performance" && <CompanyPerformanceView />}
       {currentView === "users" && <UserListView />}
       {currentView === "privacy" && (
         <PrivacyPolicyPage onBack={() => setCurrentView("dashboard")} />
@@ -52,8 +82,10 @@ function AppContent() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

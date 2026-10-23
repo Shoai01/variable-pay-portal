@@ -4,6 +4,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { EmployeeListView } from "../features/employees/components/EmployeeListView.jsx";
 import { employeeApi } from "../features/employees/api/employeeApi.js";
 
+vi.mock("../lib/auth/AuthContext.jsx", () => ({
+  useAuth: () => ({
+    user: { id: 1, username: "admin", role: "Admin" },
+  }),
+}));
+
 vi.mock("../features/employees/api/employeeApi.js", () => ({
   employeeApi: {
     getEmployees: vi.fn(),

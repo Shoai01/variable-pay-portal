@@ -1,16 +1,31 @@
-from fastapi import APIRouter, Depends, Query
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.api.v1.auth import get_current_user, require_csrf
+from app.core.config import Settings, get_settings
 from app.core.errors import ForbiddenError
 from app.db.models.user import User
+from app.schemas.manager_import import (
+    ExportCredentialsRequest,
+    ManagerCommitRequest,
+    ManagerCommitResponse,
+    ManagerImportPreviewResponse,
+)
 from app.schemas.user import (
     ResetPasswordRequest,
     UserCreate,
     UserListResponse,
     UserResponse,
     UserUpdate,
+)
+from app.services.manager_import_service import (
+    commit_manager_import,
+    generate_credentials_workbook_bytes,
+    generate_manager_template_bytes,
+    parse_and_validate_manager_import,
 )
 from app.services.user_service import (
     create_user,
@@ -27,6 +42,63 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != "Admin":
         raise ForbiddenError("Administrator access is required to manage users.")
     return user
+
+
+@router.get("/import-managers/template")
+def get_manager_template(
+    admin: User = Depends(require_admin),
+) -> Response:
+    """Download a standardized Excel template for bulk manager provisioning."""
+    excel_bytes = generate_manager_template_bytes()
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": 'attachment; filename="manager_import_template.xlsx"',
+        },
+    )
+
+
+@router.post("/import-managers/preview", response_model=ManagerImportPreviewResponse)
+async def preview_manager_import(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+    _: None = Depends(require_csrf),
+) -> ManagerImportPreviewResponse:
+    """Parse and validate an uploaded manager spreadsheet (.xlsx, .csv)."""
+    file_bytes = await file.read()
+    return parse_and_validate_manager_import(file_bytes, file.filename or "upload.xlsx", db)
+
+
+@router.post("/import-managers/commit", response_model=ManagerCommitResponse)
+def commit_manager_bulk_import(
+    req: ManagerCommitRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+    settings: Settings = Depends(get_settings),
+    _: None = Depends(require_csrf),
+) -> ManagerCommitResponse:
+    """Provision manager accounts, generate initial credentials, and link assigned employees."""
+    return commit_manager_import(db, req.rows, admin.id, settings)
+
+
+@router.post("/import-managers/export-credentials")
+def export_manager_credentials(
+    req: ExportCredentialsRequest,
+    admin: User = Depends(require_admin),
+    _: None = Depends(require_csrf),
+) -> Response:
+    """Generate and stream a styled Excel workbook containing manager login credentials."""
+    excel_bytes = generate_credentials_workbook_bytes(req.managers)
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="manager_credentials_{timestamp}.xlsx"',
+        },
+    )
 
 
 @router.get("", response_model=UserListResponse)

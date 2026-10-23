@@ -19,9 +19,12 @@ def get_employees(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> EmployeeListResponse:
-    """List employees with search, active status filter, and pagination."""
+    """List employees with search, active status filter, and pagination.
+    Managers are strictly scoped to their own direct reports on the backend.
+    """
     return list_employees(
         db=db,
+        user=user,
         search=search,
         is_active=is_active,
         page=page,

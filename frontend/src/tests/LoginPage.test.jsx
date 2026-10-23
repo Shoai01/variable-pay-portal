@@ -11,6 +11,7 @@ vi.mock("../lib/api/client.js", () => ({
     getSession: vi.fn(),
     logout: vi.fn().mockResolvedValue({ status: "ok" }),
   },
+  apiFetch: vi.fn().mockResolvedValue({ status: "ok" }),
   setCsrfToken: vi.fn(),
   getCsrfToken: vi.fn(),
 }));

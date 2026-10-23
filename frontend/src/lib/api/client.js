@@ -23,6 +23,12 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE_URL =
+  (typeof import.meta !== "undefined" &&
+    import.meta.env &&
+    import.meta.env.VITE_API_BASE_URL) ||
+  "";
+
 /**
  * Universal API fetch wrapper
  * @param {string} path - URL path (e.g., '/api/v1/auth/login')
@@ -50,7 +56,12 @@ export async function apiFetch(path, options = {}) {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(path, {
+  const targetUrl =
+    path.startsWith("http://") || path.startsWith("https://")
+      ? path
+      : `${API_BASE_URL}${path}`;
+
+  const response = await fetch(targetUrl, {
     ...options,
     headers,
     credentials: "include", // Required for HttpOnly session cookies
@@ -74,7 +85,9 @@ export async function apiFetch(path, options = {}) {
   if (!response.ok) {
     let errorMessage = "An unexpected error occurred. Please try again.";
     if (data && typeof data === "object") {
-      if (typeof data.detail === "string") {
+      if (data.error && typeof data.error.message === "string") {
+        errorMessage = data.error.message;
+      } else if (typeof data.detail === "string") {
         errorMessage = data.detail;
       } else if (Array.isArray(data.detail) && data.detail.length > 0) {
         // FastAPI validation error list
@@ -91,6 +104,68 @@ export async function apiFetch(path, options = {}) {
   return data;
 }
 
+/**
+ * Download a binary file (e.g. .xlsx) with authentication and CSRF headers
+ */
+export async function apiDownload(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const headers = new Headers(options.headers || {});
+
+  if (!["GET", "HEAD", "OPTIONS"].includes(method) && inMemoryCsrfToken) {
+    headers.set("X-CSRF-Token", inMemoryCsrfToken);
+  }
+  if (
+    options.body &&
+    typeof options.body === "string" &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const targetUrl =
+    path.startsWith("http://") || path.startsWith("https://")
+      ? path
+      : `${API_BASE_URL}${path}`;
+
+  const response = await fetch(targetUrl, {
+    ...options,
+    headers,
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    let errMsg = "Download failed.";
+    try {
+      const errJson = await response.json();
+      errMsg = errJson.detail || errJson.message || errMsg;
+    } catch {
+      // Fallback
+    }
+    throw new ApiError(errMsg, response.status);
+  }
+
+  return response.blob();
+}
+
+/**
+ * Trigger browser file download from a Blob
+ */
+export function triggerBlobDownload(blob, filename) {
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.style.display = "none";
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    window.URL.revokeObjectURL(url);
+    if (document.body.contains(a)) {
+      document.body.removeChild(a);
+    }
+  }, 100);
+}
+
 export const authApi = {
   /**
    * Submit credentials to authenticate and establish cookie session
@@ -104,6 +179,28 @@ export const authApi = {
       setCsrfToken(data.csrf_token);
     }
     return data;
+  },
+
+  /**
+   * Verify token validity for password reset / account activation
+   */
+  async verifyResetToken(token) {
+    return apiFetch(
+      `/api/v1/auth/verify-reset-token?token=${encodeURIComponent(token)}`,
+      {
+        method: "GET",
+      },
+    );
+  },
+
+  /**
+   * Complete password reset or account activation with one-time action token
+   */
+  async resetPassword(token, newPassword) {
+    return apiFetch("/api/v1/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password: newPassword }),
+    });
   },
 
   /**

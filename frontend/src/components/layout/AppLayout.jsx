@@ -4,6 +4,7 @@ import {
   Users,
   Award,
   TrendingUp,
+  Layers,
   FileText,
   Calculator,
   FileBarChart,
@@ -19,15 +20,38 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "../ui/BrandLogo.jsx";
 import { useAuth } from "../../lib/auth/AuthContext.jsx";
+import { apiFetch } from "../../lib/api/client.js";
+import { useNotifications } from "../../features/notifications/hooks/useNotifications.js";
 
 export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
   const { user, logout } = useAuth();
+  const { alerts } = useNotifications();
   const [theme, setTheme] = useState(
     () => localStorage.getItem("vp_theme") || "dark",
   );
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [isBackendHealthy, setIsBackendHealthy] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const checkHealth = async () => {
+      try {
+        const res = await apiFetch("/api/v1/health");
+        if (isMounted) setIsBackendHealthy(res?.status === "ok");
+      } catch {
+        if (isMounted) setIsBackendHealthy(false);
+      }
+    };
+    checkHealth();
+    const interval = setInterval(checkHealth, 30000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -65,15 +89,21 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       id: "grading",
       label: "Quarterly Grading",
       icon: Award,
-      disabled: true,
-      stage: "Stage 3",
+      active: true,
     },
     {
       id: "salary",
       label: "Salary Increment",
       icon: TrendingUp,
-      disabled: true,
-      stage: "Stage 4",
+      active: true,
+      roles: ["Admin", "Payroll"],
+    },
+    {
+      id: "company-performance",
+      label: "Company Performance",
+      icon: Layers,
+      active: true,
+      roles: ["Admin", "Payroll"],
     },
     {
       id: "policies",
@@ -95,12 +125,6 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       icon: FileBarChart,
       disabled: true,
       stage: "Stage 6",
-    },
-    {
-      id: "users",
-      label: "Users & Roles",
-      icon: UserCheck,
-      active: true,
     },
   ];
 
@@ -153,7 +177,21 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
           </div>
 
           <div className="px-5 py-2.5 border-b border-[var(--color-border)]/50 bg-[var(--color-bg-app)]/30 flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-[var(--color-brand-orange)]" />
+            <div
+              className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                isBackendHealthy
+                  ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
+                  : "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]"
+              }`}
+              title={
+                isBackendHealthy
+                  ? "Engine Active (Backend Connected)"
+                  : "Backend Disconnected"
+              }
+              aria-label={
+                isBackendHealthy ? "Engine Active" : "Backend Disconnected"
+              }
+            />
             <span className="text-[11px] font-semibold tracking-wide uppercase text-[var(--color-text-muted)]">
               Variable Pay Portal
             </span>
@@ -161,53 +199,55 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
 
           {/* Navigation Links */}
           <nav className="p-3 space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
+            {navItems
+              .filter((item) => !item.roles || item.roles.includes(user?.role))
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
 
-              if (item.disabled) {
+                if (item.disabled) {
+                  return (
+                    <div
+                      key={item.id}
+                      title={`${item.label} (${item.stage})`}
+                      className="flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-medium text-[var(--color-text-muted)] opacity-50 cursor-not-allowed select-none"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon className="w-4 h-4" />
+                        <span>{item.label}</span>
+                      </div>
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-border)] text-[var(--color-text-muted)]">
+                        {item.stage}
+                      </span>
+                    </div>
+                  );
+                }
+
                 return (
-                  <div
+                  <button
                     key={item.id}
-                    title={`${item.label} (${item.stage})`}
-                    className="flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-medium text-[var(--color-text-muted)] opacity-50 cursor-not-allowed select-none"
+                    type="button"
+                    onClick={() => handleNavClick(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-semibold relative transition-colors focus-ring ${
+                      isActive
+                        ? "bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)] shadow-sm"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)]"
+                    }`}
                   >
                     <div className="flex items-center gap-3">
                       <Icon className="w-4 h-4" />
                       <span>{item.label}</span>
                     </div>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-border)] text-[var(--color-text-muted)]">
-                      {item.stage}
-                    </span>
-                  </div>
+
+                    {isActive && (
+                      <div
+                        className="absolute right-0 top-1.5 bottom-1.5 w-[3px] rounded-l-full bg-[var(--color-brand-orange)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
                 );
-              }
-
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-semibold relative transition-colors focus-ring ${
-                    isActive
-                      ? "bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)] shadow-sm"
-                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </div>
-
-                  {isActive && (
-                    <div
-                      className="absolute right-0 top-1.5 bottom-1.5 w-[3px] rounded-l-full bg-[var(--color-brand-orange)]"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
+              })}
           </nav>
         </div>
 
@@ -277,15 +317,90 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
               )}
             </button>
 
-            {/* Notification Bell Icon */}
-            <button
-              type="button"
-              className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-ring transition-colors relative"
-              aria-label="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--color-brand-orange)]" />
-            </button>
+            {/* Notification Bell Icon & Popover */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsNotificationOpen((prev) => !prev);
+                  setIsUserMenuOpen(false);
+                }}
+                className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-ring transition-colors relative"
+                aria-label="Notifications"
+                title={
+                  alerts.length > 0
+                    ? `${alerts.length} pending grading alerts`
+                    : "No pending alerts"
+                }
+              >
+                <Bell className="w-4 h-4" />
+                {alerts.length > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                    {alerts.length}
+                  </span>
+                )}
+              </button>
+
+              {/* Notification Popover Dropdown */}
+              {isNotificationOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-xl z-50 overflow-hidden text-xs animate-in fade-in duration-150"
+                  role="region"
+                  aria-label="Grading Notifications"
+                >
+                  <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between">
+                    <span className="font-bold text-[var(--color-text-primary)]">
+                      Grading Window Alerts
+                    </span>
+                    <span className="text-[11px] text-[var(--color-text-muted)] font-medium">
+                      {alerts.length} active
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-[var(--color-border)]/60 max-h-72 overflow-y-auto">
+                    {alerts.length === 0 ? (
+                      <div className="p-6 text-center text-[var(--color-text-muted)]">
+                        No pending grading alerts.
+                      </div>
+                    ) : (
+                      alerts.map((alert) => (
+                        <div
+                          key={alert.quarter_id}
+                          className="p-3.5 hover:bg-[var(--color-bg-panel-hover)] transition-colors cursor-pointer"
+                          onClick={() => {
+                            setIsNotificationOpen(false);
+                            if (onNavigate)
+                              onNavigate(alert.action_url.replace("/", ""));
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[var(--color-text-primary)]">
+                              {alert.financial_year} {alert.quarter}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                alert.is_urgent
+                                  ? "bg-rose-500/20 text-rose-600 dark:text-rose-400"
+                                  : "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                              }`}
+                            >
+                              {alert.days_remaining}{" "}
+                              {alert.days_remaining === 1 ? "day" : "days"} left
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[var(--color-text-secondary)] mt-1">
+                            {alert.message}
+                          </p>
+                          <div className="mt-2 text-[11px] font-semibold text-[#F26522] hover:underline">
+                            Open grading sheet →
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* User Avatar Circle & Dropdown Header */}
             <div className="relative">
@@ -319,6 +434,19 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                       {user?.email}
                     </p>
                   </div>
+                  {user?.role === "Admin" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        onNavigate && onNavigate("users");
+                      }}
+                      className="w-full text-left px-3 py-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] flex items-center gap-2 border-b border-[var(--color-border)] transition-colors font-medium"
+                    >
+                      <UserCheck className="w-3.5 h-3.5 text-[#F26522]" />
+                      <span>User Management</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {

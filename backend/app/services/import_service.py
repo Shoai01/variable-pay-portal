@@ -249,14 +249,16 @@ def commit_employee_import(
     if not rows:
         raise BadRequestError("No valid employee rows provided for import.")
 
-    # Cache users for manager lookup
-    all_users = db.execute(select(User.id, User.username, User.full_name)).all()
+    # Cache users for manager lookup (match by username, full name, or email)
+    all_users = db.execute(select(User.id, User.username, User.full_name, User.email)).all()
     user_by_name = {}
-    for uid, u_name, f_name in all_users:
+    for uid, u_name, f_name, u_email in all_users:
         if u_name:
             user_by_name[u_name.strip().lower()] = uid
         if f_name:
             user_by_name[f_name.strip().lower()] = uid
+        if u_email:
+            user_by_name[u_email.strip().lower()] = uid
 
     inserted_count = 0
     updated_count = 0
@@ -273,6 +275,7 @@ def commit_employee_import(
                 manager_key = row.manager.strip().lower()
                 manager_id = user_by_name.get(manager_key)
 
+            raw_mgr = row.manager.strip() if row.manager else None
             is_active = exit_d is None
 
             existing = db.scalar(select(Employee).where(Employee.eid == row.eid))
@@ -281,6 +284,8 @@ def commit_employee_import(
                 existing.joining_date = joining
                 existing.resignation_date = resignation
                 existing.exit_date = exit_d
+                if raw_mgr:
+                    existing.raw_manager_name = raw_mgr
                 if manager_id is not None:
                     existing.manager_id = manager_id
                 existing.is_active = is_active
@@ -293,6 +298,7 @@ def commit_employee_import(
                     resignation_date=resignation,
                     exit_date=exit_d,
                     manager_id=manager_id,
+                    raw_manager_name=raw_mgr,
                     is_active=is_active,
                 )
                 db.add(new_emp)

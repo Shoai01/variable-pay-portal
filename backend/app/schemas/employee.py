@@ -14,6 +14,7 @@ class EmployeeResponse(BaseModel):
     exit_date: date | None = None
     manager_id: int | None = None
     manager_name: str | None = None
+    raw_manager_name: str | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime

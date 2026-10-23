@@ -7,6 +7,9 @@ import {
   RefreshCw,
   ArrowRight,
   AlertCircle,
+  Bell,
+  Send,
+  X,
 } from "lucide-react";
 import {
   Card,
@@ -16,37 +19,16 @@ import {
 } from "../../../components/ui/Card.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
-import { dashboardApi } from "../api/dashboardApi.js";
+import { Pagination } from "../../../components/data-table/Pagination.jsx";
+import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { useAuth } from "../../../lib/auth/AuthContext.jsx";
+import { formatDate } from "../../../lib/formatters.js";
+import { useDashboard } from "../hooks/useDashboard.js";
+import { useNotifications } from "../../notifications/hooks/useNotifications.js";
+import { GradingReminderBanner } from "./GradingReminderBanner.jsx";
 
 function formatDisplayDate(dateStr) {
-  if (!dateStr) return "N/A";
-  if (typeof dateStr === "string" && dateStr.includes("-")) {
-    const parts = dateStr.split("-");
-    if (parts.length === 3) {
-      const year = parts[0];
-      const monthIdx = parseInt(parts[1], 10) - 1;
-      const day = parts[2].padStart(2, "0");
-      const months = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-      if (monthIdx >= 0 && monthIdx < 12) {
-        return `${day} ${months[monthIdx]} ${year}`;
-      }
-    }
-  }
-  return dateStr;
+  return formatDate(dateStr, "N/A");
 }
 
 function DonutProgressChart({
@@ -257,26 +239,20 @@ function GradeDistributionChart({ distribution }) {
 
 export function DashboardView({ onNavigate }) {
   const { user } = useAuth();
-  const [summary, setSummary] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { summary, isLoading, error, refetch: fetchSummary } = useDashboard();
+  const {
+    alerts,
+    pendingManagers,
+    dispatchReminder,
+    feedbackMessage,
+    clearFeedback,
+    isSending,
+  } = useNotifications();
 
-  const fetchSummary = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await dashboardApi.getSummary();
-      setSummary(data);
-    } catch (err) {
-      setError(err.message || "Failed to load dashboard metrics.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchSummary();
-  }, [fetchSummary]);
+  const { pageItems: pagedManagers, paginationProps: managerPagination } =
+    useClientPagination(summary?.manager_progress || [], {
+      initialPageSize: 5,
+    });
 
   if (isLoading) {
     return (
@@ -339,6 +315,27 @@ export function DashboardView({ onNavigate }) {
           </Button>
         </div>
       </div>
+
+      {/* Reminder Dispatch Feedback Message */}
+      {feedbackMessage && (
+        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{feedbackMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={clearFeedback}
+            className="text-emerald-700 dark:text-emerald-300 hover:opacity-75 focus-ring"
+            aria-label="Dismiss feedback"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Active 20-Day Grading Window In-Portal Banner */}
+      <GradingReminderBanner alerts={alerts} onNavigate={onNavigate} />
 
       {/* No Active Quarter Alert banner if not configured */}
       {!activeQuarter && (
@@ -553,10 +550,24 @@ export function DashboardView({ onNavigate }) {
         {/* Left: Manager-wise Grading Status Table */}
         <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] flex flex-col justify-between">
           <div>
-            <CardHeader className="pb-3 border-b border-[var(--color-border)]/50">
+            <CardHeader className="pb-3 border-b border-[var(--color-border)]/50 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-bold text-[var(--color-text-primary)]">
                 Manager-wise Grading Status
               </CardTitle>
+              {!isManager && pendingManagers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatchReminder({ quarterId: activeQuarter?.id })
+                  }
+                  disabled={isSending}
+                  className="px-2.5 py-1 text-[11px] font-semibold bg-[#F26522] hover:bg-[#d95314] text-white rounded-md shadow-sm transition-colors flex items-center gap-1 focus-ring disabled:opacity-50"
+                  title="Send in-portal reminder to all pending managers"
+                >
+                  <Send className="w-3 h-3" />
+                  <span>Remind All Pending</span>
+                </button>
+              )}
             </CardHeader>
             <CardContent className="pt-0 p-0 overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
@@ -575,12 +586,17 @@ export function DashboardView({ onNavigate }) {
                     <th className="py-2.5 px-4 font-semibold text-center">
                       Completion %
                     </th>
+                    {!isManager && (
+                      <th className="py-2.5 px-3 font-semibold text-right">
+                        Action
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--color-border)]">
                   {summary?.manager_progress &&
                   summary.manager_progress.length > 0 ? (
-                    summary.manager_progress.map((mgr) => {
+                    pagedManagers.map((mgr) => {
                       const isHigh = mgr.completion_percentage >= 80;
                       const isMid =
                         mgr.completion_percentage >= 40 &&
@@ -590,6 +606,11 @@ export function DashboardView({ onNavigate }) {
                         : isMid
                           ? "bg-[var(--color-status-warning)]"
                           : "bg-[var(--color-brand-orange)]";
+
+                      const pm = pendingManagers.find(
+                        (p) => p.manager_name === mgr.manager_name,
+                      );
+                      const canRemind = !isManager && mgr.pending > 0 && pm;
 
                       return (
                         <tr
@@ -623,13 +644,38 @@ export function DashboardView({ onNavigate }) {
                               </span>
                             </div>
                           </td>
+                          {!isManager && (
+                            <td className="py-2.5 px-3 text-right">
+                              {canRemind ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    dispatchReminder({
+                                      quarterId: activeQuarter?.id,
+                                      managerId: pm.manager_id,
+                                    })
+                                  }
+                                  disabled={isSending}
+                                  className="px-2 py-0.5 text-[11px] font-semibold text-[#F26522] hover:bg-[#F26522]/10 border border-[#F26522]/30 rounded transition-colors focus-ring inline-flex items-center gap-1 disabled:opacity-50"
+                                  title={`Send reminder to ${mgr.manager_name}`}
+                                >
+                                  <Bell className="w-3 h-3" />
+                                  <span>Remind</span>
+                                </button>
+                              ) : (
+                                <span className="text-[11px] text-[var(--color-text-muted)]">
+                                  -
+                                </span>
+                              )}
+                            </td>
+                          )}
                         </tr>
                       );
                     })
                   ) : (
                     <tr>
                       <td
-                        colSpan={5}
+                        colSpan={isManager ? 5 : 6}
                         className="py-6 px-4 text-center text-[var(--color-text-muted)]"
                       >
                         No manager grading records available.
@@ -639,6 +685,13 @@ export function DashboardView({ onNavigate }) {
                 </tbody>
               </table>
             </CardContent>
+            <Pagination
+              {...managerPagination}
+              pageSizeOptions={[5, 10, 25]}
+              hideIfSinglePage
+              compact
+              className="border-t border-[var(--color-border)]/50"
+            />
           </div>
         </Card>
 
