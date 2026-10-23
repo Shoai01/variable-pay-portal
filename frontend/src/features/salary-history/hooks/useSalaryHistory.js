@@ -14,7 +14,7 @@ const DEFAULT_YEARS = ["FY24", "FY25", "FY26"];
  * Custom hook encapsulating Salary Increment History data fetching and state.
  */
 export function useSalaryHistory({
-  initialPageSize = 20,
+  initialPageSize = 10,
   enabled = true,
 } = {}) {
   const [search, setSearch] = useState("");

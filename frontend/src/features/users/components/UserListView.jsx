@@ -60,7 +60,7 @@ export function UserListView() {
     handleRoleFilterChange,
     handleStatusFilterChange,
     refetch,
-  } = useUsers(20);
+  } = useUsers(10);
 
   const [isImportOpen, setIsImportOpen] = useState(false);
 

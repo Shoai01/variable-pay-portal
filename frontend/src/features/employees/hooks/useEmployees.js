@@ -7,7 +7,7 @@ const EMPTY_SUMMARY = { total: 0, active: 0, inactive: 0 };
 /**
  * Custom hook encapsulating Employee Directory data fetching, pagination, and filter state.
  */
-export function useEmployees(initialPageSize = 20) {
+export function useEmployees(initialPageSize = 10) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'active' | 'inactive'
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);

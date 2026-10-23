@@ -10,6 +10,8 @@ import {
   Bell,
   Send,
   X,
+  Award,
+  Eye,
 } from "lucide-react";
 import {
   Card,
@@ -26,9 +28,19 @@ import { formatDate } from "../../../lib/formatters.js";
 import { useDashboard } from "../hooks/useDashboard.js";
 import { useNotifications } from "../../notifications/hooks/useNotifications.js";
 import { GradingReminderBanner } from "./GradingReminderBanner.jsx";
+import { GradeDistributionChart } from "./GradeDistributionChart.jsx";
+import { ManagerDashboardView } from "./ManagerDashboardView.jsx";
+import { ManagerDrillDownModal } from "./ManagerDrillDownModal.jsx";
 
 function formatDisplayDate(dateStr) {
   return formatDate(dateStr, "N/A");
+}
+
+function getInitials(name) {
+  if (!name) return "??";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 function DonutProgressChart({
@@ -92,7 +104,7 @@ function DonutProgressChart({
 
   return (
     <div
-      className="relative w-40 h-40 flex items-center justify-center"
+      className="relative w-40 h-40 flex items-center justify-center shrink-0"
       role="img"
       aria-label={`Grading progress: ${completionPercentage}% completed`}
     >
@@ -121,6 +133,7 @@ function DonutProgressChart({
             strokeWidth={strokeWidth}
             strokeDasharray={`${gradedLength} ${circumference}`}
             strokeDashoffset={gradedOffset}
+            className="transition-all duration-500 ease-out"
           />
         )}
         {pendingLength > 0 && (
@@ -133,6 +146,7 @@ function DonutProgressChart({
             strokeWidth={strokeWidth}
             strokeDasharray={`${pendingLength} ${circumference}`}
             strokeDashoffset={pendingOffset}
+            className="transition-all duration-500 ease-out"
           />
         )}
         {notPayableLength > 0 && (
@@ -145,6 +159,7 @@ function DonutProgressChart({
             strokeWidth={strokeWidth}
             strokeDasharray={`${notPayableLength} ${circumference}`}
             strokeDashoffset={notPayableOffset}
+            className="transition-all duration-500 ease-out"
           />
         )}
       </svg>
@@ -160,84 +175,7 @@ function DonutProgressChart({
   );
 }
 
-function GradeDistributionChart({ distribution }) {
-  const categories = [
-    {
-      key: "grade_a",
-      label: "A",
-      count: distribution?.grade_a ?? 0,
-      color: "var(--color-status-success)",
-    },
-    {
-      key: "grade_b",
-      label: "B",
-      count: distribution?.grade_b ?? 0,
-      color: "var(--color-status-info)",
-    },
-    {
-      key: "grade_c",
-      label: "C",
-      count: distribution?.grade_c ?? 0,
-      color: "var(--color-status-warning)",
-    },
-    {
-      key: "grade_d",
-      label: "D",
-      count: distribution?.grade_d ?? 0,
-      color: "var(--color-brand-orange)",
-    },
-    {
-      key: "not_payable",
-      label: "Not Payable",
-      count: distribution?.not_payable ?? 0,
-      color: "var(--color-status-error)",
-    },
-  ];
-
-  const maxVal = Math.max(...categories.map((c) => c.count), 1);
-
-  return (
-    <div
-      className="h-44 flex items-end justify-between gap-2 sm:gap-4 pt-4 pb-1 px-1 sm:px-2"
-      role="img"
-      aria-label="Grade distribution bar chart"
-    >
-      {categories.map((cat) => {
-        const heightPct = Math.max(
-          Math.round((cat.count / maxVal) * 100),
-          cat.count > 0 ? 10 : 3,
-        );
-        return (
-          <div
-            key={cat.key}
-            className="flex-1 flex flex-col items-center justify-end h-full"
-          >
-            <span className="text-xs font-semibold text-[var(--color-text-primary)] mb-1">
-              {cat.count}
-            </span>
-            <div className="w-full max-w-[44px] bg-[var(--color-border)]/20 rounded-t flex items-end h-28 overflow-hidden">
-              <div
-                style={{
-                  height: `${heightPct}%`,
-                  backgroundColor: cat.color,
-                }}
-                className="w-full transition-all duration-300 rounded-t"
-              />
-            </div>
-            <span
-              className="text-[11px] font-medium text-[var(--color-text-secondary)] mt-2 text-center truncate max-w-[68px]"
-              title={cat.label}
-            >
-              {cat.label}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-export function DashboardView({ onNavigate }) {
+function OrgDashboardView({ onNavigate }) {
   const { user } = useAuth();
   const { summary, isLoading, error, refetch: fetchSummary } = useDashboard();
   const {
@@ -251,12 +189,14 @@ export function DashboardView({ onNavigate }) {
 
   const { pageItems: pagedManagers, paginationProps: managerPagination } =
     useClientPagination(summary?.manager_progress || [], {
-      initialPageSize: 5,
+      initialPageSize: 10,
     });
+
+  const [selectedDrillDownManager, setSelectedDrillDownManager] = useState(null);
 
   if (isLoading) {
     return (
-      <div className="py-20 flex flex-col items-center justify-center gap-3 text-[var(--color-text-secondary)]">
+      <div className="py-24 flex flex-col items-center justify-center gap-3 text-[var(--color-text-secondary)]">
         <div className="w-8 h-8 border-2 border-[var(--color-border)] border-t-[var(--color-brand-orange)] rounded-full animate-spin" />
         <span className="text-sm font-medium">
           Loading operational metrics...
@@ -267,7 +207,7 @@ export function DashboardView({ onNavigate }) {
 
   if (error) {
     return (
-      <div className="py-8 max-w-xl mx-auto space-y-4">
+      <div className="py-12 max-w-xl mx-auto space-y-4">
         <Alert variant="error" title="Dashboard Error">
           {error}
         </Alert>
@@ -292,24 +232,41 @@ export function DashboardView({ onNavigate }) {
     : "Current Quarter";
 
   return (
-    <div className="space-y-6">
-      {/* Top Header Row / Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-[var(--color-border)]">
+    <div className="space-y-6 pb-12">
+      {/* Top Header Row / Operational Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Dashboard
-          </h1>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-            Operational status for {user?.full_name || user?.username} (
-            {user?.role})
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
+              Dashboard
+            </h1>
+            {activeQuarter ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border border-[var(--color-status-success)]/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)] animate-pulse" />
+                {activeQuarter.financial_year} {activeQuarter.quarter} · Active Window
+              </span>
+            ) : (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
+                No Active Quarter
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-[var(--color-text-secondary)] mt-1">
+            Operational status and evaluation telemetry for{" "}
+            <strong className="text-[var(--color-text-primary)]">
+              {user?.full_name || user?.username}
+            </strong>{" "}
+            ({user?.role})
           </p>
         </div>
+
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={fetchSummary}
             icon={RefreshCw}
+            className="text-xs font-medium border-[var(--color-border)] hover:bg-[var(--color-bg-panel)] text-[var(--color-text-secondary)]"
           >
             Refresh
           </Button>
@@ -339,15 +296,14 @@ export function DashboardView({ onNavigate }) {
 
       {/* No Active Quarter Alert banner if not configured */}
       {!activeQuarter && (
-        <div className="p-3.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm flex items-start gap-3">
+        <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-[var(--color-status-warning)] shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-xs text-[var(--color-text-primary)]">
               No Active Financial Quarter Configured
             </p>
             <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-              Financial quarters have not been activated. Contact an
-              administrator to initialize quarter windows.
+              Financial quarters have not been activated. Contact an administrator to initialize quarter windows.
             </p>
           </div>
         </div>
@@ -356,124 +312,152 @@ export function DashboardView({ onNavigate }) {
       {/* SECTION 1: Top 4 Metric Cards (Wireframe Screen 1) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Employees */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] flex flex-col justify-between">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-                <Users className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)] leading-tight">
-                  {summary?.total_employees ?? 0}
-                </div>
-                <div className="text-xs font-medium text-[var(--color-text-secondary)] mt-0.5">
-                  {isManager ? "Assigned Team" : "Total Employees"}
-                </div>
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] hover:border-[var(--color-border)]/80 transition-all p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                {isManager ? "Assigned Team" : "Total Employees"}
+              </span>
+              <div className="p-2 rounded-md bg-[var(--color-status-info-bg)] text-[var(--color-status-info)]">
+                <Users className="w-4 h-4" />
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50">
-              <button
-                type="button"
-                onClick={() =>
-                  onNavigate && onNavigate(isManager ? "grading" : "employees")
-                }
-                className="text-xs font-semibold text-[var(--color-status-info)] hover:underline inline-flex items-center gap-1 focus-ring"
-              >
-                <span>{isManager ? "View Team" : "View Details"}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+            <div className="mt-3">
+              <div className="text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)]">
+                {summary?.total_employees ?? 0}
+              </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">
+                Active in company directory
+              </div>
             </div>
-          </CardContent>
+          </div>
+          <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate && onNavigate(isManager ? "grading" : "employees")
+              }
+              className="text-xs font-semibold text-[var(--color-status-info)] hover:underline inline-flex items-center gap-1 focus-ring"
+            >
+              <span>{isManager ? "View Team" : "View Details"}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Live</span>
+          </div>
         </Card>
 
         {/* Card 2: Graded */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] flex flex-col justify-between">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)] leading-tight">
-                  {summary?.graded_count ?? 0}
-                </div>
-                <div className="text-xs font-medium text-[var(--color-text-secondary)] mt-0.5">
-                  Graded
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50 flex items-center">
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border border-[var(--color-status-success)]/30">
-                {summary?.completion_percentage ?? 0}% Completed
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] hover:border-[var(--color-border)]/80 transition-all p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                Graded
               </span>
+              <div className="p-2 rounded-md bg-[var(--color-status-success-bg)] text-[var(--color-status-success)]">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
             </div>
-          </CardContent>
+            <div className="mt-3">
+              <div className="text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)]">
+                {summary?.graded_count ?? 0}
+              </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">
+                Finalized manager submissions
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50 flex items-center justify-between">
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border border-[var(--color-status-success)]/30">
+              {summary?.completion_percentage ?? 0}% Completed
+            </span>
+            <div className="w-16 bg-[var(--color-border)]/40 h-1.5 rounded-full overflow-hidden">
+              <div
+                className="bg-[var(--color-status-success)] h-full"
+                style={{ width: `${summary?.completion_percentage ?? 0}%` }}
+              />
+            </div>
+          </div>
         </Card>
 
         {/* Card 3: Pending */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] flex flex-col justify-between">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)] flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)] leading-tight">
-                  {summary?.pending_grade_count ?? 0}
-                </div>
-                <div className="text-xs font-medium text-[var(--color-text-secondary)] mt-0.5">
-                  Pending
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50 flex items-center">
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)] border border-[var(--color-status-warning)]/30">
-                {summary?.pending_percentage ?? 0}% Pending
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] hover:border-[var(--color-border)]/80 transition-all p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                Pending
               </span>
+              <div className="p-2 rounded-md bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)]">
+                <Clock className="w-4 h-4" />
+              </div>
             </div>
-          </CardContent>
+            <div className="mt-3">
+              <div className="text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)]">
+                {summary?.pending_grade_count ?? 0}
+              </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">
+                Awaiting manager input
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50 flex items-center justify-between">
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)] border border-[var(--color-status-warning)]/30">
+              {summary?.pending_percentage ?? 0}% Pending
+            </span>
+            <div className="w-16 bg-[var(--color-border)]/40 h-1.5 rounded-full overflow-hidden">
+              <div
+                className="bg-[var(--color-status-warning)] h-full"
+                style={{ width: `${summary?.pending_percentage ?? 0}%` }}
+              />
+            </div>
+          </div>
         </Card>
 
         {/* Card 4: Days Left */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] flex flex-col justify-between">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)] flex items-center justify-center shrink-0">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)] leading-tight">
-                  {activeQuarter?.days_remaining !== null &&
-                  activeQuarter?.days_remaining !== undefined
-                    ? activeQuarter.days_remaining
-                    : "-"}
-                </div>
-                <div className="text-xs font-medium text-[var(--color-text-secondary)] mt-0.5">
-                  Days Left
-                </div>
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] hover:border-[var(--color-border)]/80 transition-all p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                Days Left
+              </span>
+              <div className="p-2 rounded-md bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)]">
+                <Calendar className="w-4 h-4" />
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50">
-              <p className="text-[11px] text-[var(--color-text-muted)] truncate">
-                {activeQuarter
-                  ? `Grading closes on ${formatDisplayDate(activeQuarter.grading_end_date)}`
-                  : "No active grading window"}
-              </p>
+            <div className="mt-3">
+              <div className="text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)]">
+                {activeQuarter?.days_remaining !== null &&
+                activeQuarter?.days_remaining !== undefined
+                  ? activeQuarter.days_remaining
+                  : "-"}
+              </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">
+                Evaluation window remaining
+              </div>
             </div>
-          </CardContent>
+          </div>
+          <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50">
+            <p className="text-[11px] text-[var(--color-text-muted)] truncate">
+              {activeQuarter
+                ? `Grading closes on ${formatDisplayDate(activeQuarter.grading_end_date)}`
+                : "No active grading window"}
+            </p>
+          </div>
         </Card>
       </div>
 
       {/* SECTION 2: Middle Charts Row (Wireframe Screen 1) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Grading Progress Donut Chart */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)]">
-          <CardHeader className="pb-3 border-b border-[var(--color-border)]/50">
-            <CardTitle className="text-sm font-bold text-[var(--color-text-primary)]">
-              Grading Progress ({quarterLabel})
-            </CardTitle>
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] p-5">
+          <CardHeader className="p-0 pb-4 border-b border-[var(--color-border)]/60">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-bold text-[var(--color-text-primary)]">
+                Grading Progress ({quarterLabel})
+              </CardTitle>
+              <Award className="w-4 h-4 text-[var(--color-brand-orange)]" />
+            </div>
           </CardHeader>
-          <CardContent className="pt-4 flex flex-col sm:flex-row items-center justify-around gap-6">
+          <CardContent className="p-0 pt-5 flex flex-col sm:flex-row items-center justify-around gap-6">
             <DonutProgressChart
               graded={summary?.graded_count ?? 0}
               pending={summary?.pending_grade_count ?? 0}
@@ -482,47 +466,47 @@ export function DashboardView({ onNavigate }) {
               completionPercentage={summary?.completion_percentage ?? 0}
             />
 
-            {/* Legend Breakdown */}
-            <div className="w-full sm:w-auto space-y-2.5 text-xs min-w-[150px]">
-              <div className="flex items-center justify-between gap-4">
+            {/* Legend Breakdown Cards */}
+            <div className="w-full sm:w-auto space-y-2.5 text-xs min-w-[160px]">
+              <div className="flex items-center justify-between p-2 rounded bg-[var(--color-bg-app)]/50 border border-[var(--color-border)]/40 gap-4">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-status-success)] shrink-0" />
-                  <span className="text-[var(--color-text-secondary)]">
+                  <span className="text-[var(--color-text-secondary)] font-medium">
                     Graded
                   </span>
                 </div>
-                <span className="font-semibold text-[var(--color-text-primary)]">
+                <span className="font-bold text-[var(--color-text-primary)]">
                   {summary?.graded_count ?? 0}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center justify-between p-2 rounded bg-[var(--color-bg-app)]/50 border border-[var(--color-border)]/40 gap-4">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-status-warning)] shrink-0" />
-                  <span className="text-[var(--color-text-secondary)]">
+                  <span className="text-[var(--color-text-secondary)] font-medium">
                     Pending
                   </span>
                 </div>
-                <span className="font-semibold text-[var(--color-text-primary)]">
+                <span className="font-bold text-[var(--color-text-primary)]">
                   {summary?.pending_grade_count ?? 0}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center justify-between p-2 rounded bg-[var(--color-bg-app)]/50 border border-[var(--color-border)]/40 gap-4">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-status-error)] shrink-0" />
-                  <span className="text-[var(--color-text-secondary)]">
+                  <span className="text-[var(--color-text-secondary)] font-medium">
                     Not Payable
                   </span>
                 </div>
-                <span className="font-semibold text-[var(--color-text-primary)]">
+                <span className="font-bold text-[var(--color-text-primary)]">
                   {summary?.not_payable_count ?? 0}
                 </span>
               </div>
 
-              <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between gap-4 font-semibold">
-                <span className="text-[var(--color-text-primary)]">Total</span>
-                <span className="text-[var(--color-text-primary)]">
+              <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between px-1 font-semibold">
+                <span className="text-xs text-[var(--color-text-primary)]">Total Evaluated</span>
+                <span className="text-xs text-[var(--color-text-primary)] font-bold">
                   {summary?.total_employees ?? 0}
                 </span>
               </div>
@@ -531,13 +515,16 @@ export function DashboardView({ onNavigate }) {
         </Card>
 
         {/* Right: Grade Distribution Bar Chart */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)]">
-          <CardHeader className="pb-3 border-b border-[var(--color-border)]/50">
-            <CardTitle className="text-sm font-bold text-[var(--color-text-primary)]">
-              Grade Distribution ({quarterLabel})
-            </CardTitle>
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] p-5">
+          <CardHeader className="p-0 pb-4 border-b border-[var(--color-border)]/60">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-bold text-[var(--color-text-primary)]">
+                Grade Distribution ({quarterLabel})
+              </CardTitle>
+              <span className="text-xs text-[var(--color-text-muted)]">Bell curve rating</span>
+            </div>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent className="p-0 pt-4">
             <GradeDistributionChart
               distribution={summary?.grade_distribution}
             />
@@ -548,12 +535,18 @@ export function DashboardView({ onNavigate }) {
       {/* SECTION 3: Bottom Row - Manager-wise Status & Important Dates (Wireframe Screen 1) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Manager-wise Grading Status Table */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] flex flex-col justify-between">
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] flex flex-col justify-between overflow-hidden p-0">
           <div>
-            <CardHeader className="pb-3 border-b border-[var(--color-border)]/50 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-bold text-[var(--color-text-primary)]">
-                Manager-wise Grading Status
-              </CardTitle>
+            <div className="p-4 sm:p-5 border-b border-[var(--color-border)]/60 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-bold text-[var(--color-text-primary)]">
+                  Manager-wise Grading Status
+                </CardTitle>
+                <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                  Submission rates across department managers
+                </p>
+              </div>
+
               {!isManager && pendingManagers.length > 0 && (
                 <button
                   type="button"
@@ -561,39 +554,40 @@ export function DashboardView({ onNavigate }) {
                     dispatchReminder({ quarterId: activeQuarter?.id })
                   }
                   disabled={isSending}
-                  className="px-2.5 py-1 text-[11px] font-semibold bg-[#F26522] hover:bg-[#d95314] text-white rounded-md shadow-sm transition-colors flex items-center gap-1 focus-ring disabled:opacity-50"
+                  className="px-3 py-1.5 text-xs font-semibold bg-[#F26522] hover:bg-[#d95314] text-white rounded-md shadow-sm transition-colors flex items-center gap-1.5 focus-ring disabled:opacity-50"
                   title="Send in-portal reminder to all pending managers"
                 >
-                  <Send className="w-3 h-3" />
+                  <Send className="w-3.5 h-3.5" />
                   <span>Remind All Pending</span>
                 </button>
               )}
-            </CardHeader>
-            <CardContent className="pt-0 p-0 overflow-x-auto">
+            </div>
+
+            <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)]/50 text-[var(--color-text-secondary)]">
-                    <th className="py-2.5 px-4 font-semibold">Manager</th>
-                    <th className="py-2.5 px-3 font-semibold text-center">
+                    <th className="py-2.5 px-3 font-semibold">Manager</th>
+                    <th className="py-2.5 px-2 font-semibold text-center">
                       Total
                     </th>
-                    <th className="py-2.5 px-3 font-semibold text-center">
+                    <th className="py-2.5 px-2 font-semibold text-center">
                       Graded
                     </th>
-                    <th className="py-2.5 px-3 font-semibold text-center">
+                    <th className="py-2.5 px-2 font-semibold text-center">
                       Pending
                     </th>
-                    <th className="py-2.5 px-4 font-semibold text-center">
+                    <th className="py-2.5 px-2 font-semibold text-center">
                       Completion %
                     </th>
                     {!isManager && (
-                      <th className="py-2.5 px-3 font-semibold text-right">
+                      <th className="py-2.5 px-2 font-semibold text-right">
                         Action
                       </th>
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border)]">
+                <tbody className="divide-y divide-[var(--color-border)]/50">
                   {summary?.manager_progress &&
                   summary.manager_progress.length > 0 ? (
                     pagedManagers.map((mgr) => {
@@ -607,31 +601,40 @@ export function DashboardView({ onNavigate }) {
                           ? "bg-[var(--color-status-warning)]"
                           : "bg-[var(--color-brand-orange)]";
 
-                      const pm = pendingManagers.find(
-                        (p) => p.manager_name === mgr.manager_name,
+                      const pm = pendingManagers.find((p) =>
+                        mgr.manager_id != null
+                          ? p.manager_id === mgr.manager_id
+                          : p.manager_name === mgr.manager_name,
                       );
                       const canRemind = !isManager && mgr.pending > 0 && pm;
 
                       return (
                         <tr
-                          key={mgr.manager_name}
-                          className="hover:bg-[var(--color-bg-app)]/40 transition-colors"
+                          key={mgr.manager_id ?? mgr.manager_name}
+                          onClick={() => setSelectedDrillDownManager(mgr)}
+                          className="hover:bg-[var(--color-bg-app)]/50 transition-colors cursor-pointer"
+                          title={`Click to inspect ${mgr.manager_name}'s direct report grading`}
                         >
-                          <td className="py-2.5 px-4 font-medium text-[var(--color-text-primary)]">
-                            {mgr.manager_name}
+                          <td className="py-2 px-3 font-medium text-[var(--color-text-primary)]">
+                            <div className="flex items-center gap-2 max-w-[150px] min-w-0">
+                              <span className="w-5 h-5 rounded bg-[var(--color-brand-orange)]/15 text-[var(--color-brand-orange)] font-bold text-[9px] flex items-center justify-center shrink-0">
+                                {getInitials(mgr.manager_name)}
+                              </span>
+                              <span className="truncate" title={mgr.manager_name}>{mgr.manager_name}</span>
+                            </div>
                           </td>
-                          <td className="py-2.5 px-3 text-center text-[var(--color-text-secondary)]">
+                          <td className="py-2 px-2 text-center text-[var(--color-text-secondary)]">
                             {mgr.total_employees}
                           </td>
-                          <td className="py-2.5 px-3 text-center font-semibold text-[var(--color-status-success)]">
+                          <td className="py-2 px-2 text-center font-semibold text-[var(--color-status-success)]">
                             {mgr.graded}
                           </td>
-                          <td className="py-2.5 px-3 text-center text-[var(--color-status-warning)]">
+                          <td className="py-2 px-2 text-center text-[var(--color-status-warning)]">
                             {mgr.pending}
                           </td>
-                          <td className="py-2.5 px-4">
-                            <div className="flex items-center gap-2 justify-center">
-                              <div className="w-20 sm:w-24 bg-[var(--color-border)]/40 h-2 rounded-full overflow-hidden">
+                          <td className="py-2 px-2">
+                            <div className="flex items-center gap-1.5 justify-center">
+                              <div className="w-14 sm:w-20 bg-[var(--color-border)]/40 h-2 rounded-full overflow-hidden shrink-0">
                                 <div
                                   className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                                   style={{
@@ -639,34 +642,44 @@ export function DashboardView({ onNavigate }) {
                                   }}
                                 />
                               </div>
-                              <span className="text-[11px] font-mono font-medium text-[var(--color-text-secondary)] w-8 text-right">
+                              <span className="text-[11px] font-mono font-medium text-[var(--color-text-secondary)] w-7 text-right">
                                 {mgr.completion_percentage}%
                               </span>
                             </div>
                           </td>
                           {!isManager && (
-                            <td className="py-2.5 px-3 text-right">
-                              {canRemind ? (
+                            <td className="py-2 px-2 text-right">
+                              <div
+                                className="flex items-center justify-end gap-1.5"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {canRemind && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      dispatchReminder({
+                                        quarterId: activeQuarter?.id,
+                                        managerId: pm.manager_id,
+                                      })
+                                    }
+                                    disabled={isSending}
+                                    className="px-2 py-0.5 text-[11px] font-semibold text-[#F26522] hover:bg-[#F26522]/10 border border-[#F26522]/30 rounded transition-colors focus-ring inline-flex items-center gap-1 disabled:opacity-50"
+                                    title={`Send reminder to ${mgr.manager_name}`}
+                                  >
+                                    <Bell className="w-3 h-3" />
+                                    <span>Remind</span>
+                                  </button>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    dispatchReminder({
-                                      quarterId: activeQuarter?.id,
-                                      managerId: pm.manager_id,
-                                    })
-                                  }
-                                  disabled={isSending}
-                                  className="px-2 py-0.5 text-[11px] font-semibold text-[#F26522] hover:bg-[#F26522]/10 border border-[#F26522]/30 rounded transition-colors focus-ring inline-flex items-center gap-1 disabled:opacity-50"
-                                  title={`Send reminder to ${mgr.manager_name}`}
+                                  onClick={() => setSelectedDrillDownManager(mgr)}
+                                  className="px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-panel)] border border-[var(--color-border)] rounded transition-colors focus-ring inline-flex items-center gap-1"
+                                  title={`Inspect ${mgr.manager_name}'s direct reports`}
                                 >
-                                  <Bell className="w-3 h-3" />
-                                  <span>Remind</span>
+                                  <Eye className="w-3 h-3" />
+                                  <span>Inspect</span>
                                 </button>
-                              ) : (
-                                <span className="text-[11px] text-[var(--color-text-muted)]">
-                                  -
-                                </span>
-                              )}
+                              </div>
                             </td>
                           )}
                         </tr>
@@ -676,7 +689,7 @@ export function DashboardView({ onNavigate }) {
                     <tr>
                       <td
                         colSpan={isManager ? 5 : 6}
-                        className="py-6 px-4 text-center text-[var(--color-text-muted)]"
+                        className="py-8 px-4 text-center text-xs text-[var(--color-text-muted)]"
                       >
                         No manager grading records available.
                       </td>
@@ -684,26 +697,27 @@ export function DashboardView({ onNavigate }) {
                   )}
                 </tbody>
               </table>
-            </CardContent>
+            </div>
+
             <Pagination
               {...managerPagination}
               pageSizeOptions={[5, 10, 25]}
               hideIfSinglePage
               compact
-              className="border-t border-[var(--color-border)]/50"
+              className="border-t border-[var(--color-border)]/50 p-2"
             />
           </div>
         </Card>
 
         {/* Right: Important Dates Panel */}
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)]">
-          <CardHeader className="pb-3 border-b border-[var(--color-border)]/50 flex flex-row items-center gap-2">
+        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] p-4 sm:p-5">
+          <CardHeader className="p-0 pb-3 border-b border-[var(--color-border)]/60 flex flex-row items-center gap-2">
             <Calendar className="w-4 h-4 text-[var(--color-brand-orange)] shrink-0" />
-            <CardTitle className="text-sm font-bold text-[var(--color-text-primary)]">
+            <CardTitle className="text-base font-bold text-[var(--color-text-primary)]">
               Important Dates
             </CardTitle>
           </CardHeader>
-          <CardContent className="pt-3 space-y-3">
+          <CardContent className="p-0 pt-3 space-y-3">
             {summary?.quarter_windows && summary.quarter_windows.length > 0 ? (
               summary.quarter_windows.map((win) => {
                 const isOpen = win.status === "Open";
@@ -718,7 +732,11 @@ export function DashboardView({ onNavigate }) {
                 return (
                   <div
                     key={win.quarter_name}
-                    className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-app)]/30 flex items-center justify-between gap-3"
+                    className={`p-3 rounded-lg border transition-colors flex items-center justify-between gap-3 ${
+                      isOpen
+                        ? "border-l-4 border-l-[var(--color-brand-orange)] border-[var(--color-border)] bg-[var(--color-brand-orange)]/5"
+                        : "border-[var(--color-border)] bg-[var(--color-bg-app)]/30"
+                    }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className="p-2 rounded-md bg-[var(--color-border)]/30 text-[var(--color-text-secondary)]">
@@ -742,13 +760,36 @@ export function DashboardView({ onNavigate }) {
                 );
               })
             ) : (
-              <div className="py-6 text-center text-xs text-[var(--color-text-muted)]">
+              <div className="py-8 text-center text-xs text-[var(--color-text-muted)]">
                 No quarter schedules available.
               </div>
             )}
           </CardContent>
         </Card>
       </div>
+
+      {/* Manager Direct Report Drill-Down Modal */}
+      <ManagerDrillDownModal
+        isOpen={Boolean(selectedDrillDownManager)}
+        onClose={() => setSelectedDrillDownManager(null)}
+        manager={selectedDrillDownManager}
+        quarterId={activeQuarter?.id}
+        onRemind={dispatchReminder}
+        onNavigate={onNavigate}
+        isReminding={isSending}
+      />
     </div>
   );
+}
+
+/**
+ * Role-aware entry point: managers get their own team dashboard, Admin/Payroll get the
+ * organisation-wide view.
+ */
+export function DashboardView({ onNavigate }) {
+  const { user } = useAuth();
+  if (user?.role === "Manager") {
+    return <ManagerDashboardView onNavigate={onNavigate} />;
+  }
+  return <OrgDashboardView onNavigate={onNavigate} />;
 }

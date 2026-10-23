@@ -13,7 +13,7 @@ export const userApi = {
     role = "",
     isActive = null,
     page = 1,
-    pageSize = 20,
+    pageSize = 10,
   } = {}) {
     const params = new URLSearchParams();
     if (search.trim()) params.set("search", search.trim());

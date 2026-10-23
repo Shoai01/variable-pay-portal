@@ -211,4 +211,99 @@ describe("GradingView Component", () => {
     const aaravSelect = screen.getByLabelText("Grade for Aarav Sharma");
     expect(aaravSelect).toBeDisabled();
   });
+
+  it("locks and disables grade inputs for employees whose grade is already submitted", async () => {
+    const submittedData = {
+      ...mockSheetData,
+      employees: [
+        {
+          employee_id: 101,
+          eid: "EMP001",
+          employee_name: "Aarav Sharma",
+          joining_date: "2023-04-10",
+          manager_id: 10,
+          manager_name: "Manager Tech",
+          current_grade_id: 1,
+          grade: "Grade A",
+          not_payable_reason: null,
+          status: "Submitted",
+          history: [],
+        },
+        {
+          employee_id: 102,
+          eid: "EMP002",
+          employee_name: "Priya Nair",
+          joining_date: "2023-06-15",
+          manager_id: 10,
+          manager_name: "Manager Tech",
+          current_grade_id: null,
+          grade: null,
+          not_payable_reason: null,
+          status: "Unassigned",
+          history: [],
+        },
+      ],
+      stats: {
+        total_employees: 2,
+        submitted_count: 1,
+        draft_count: 0,
+        unassigned_count: 1,
+      },
+    };
+    gradingApi.getGradingSheet.mockResolvedValueOnce(submittedData);
+
+    render(<GradingView />);
+
+    await screen.findByText("Aarav Sharma");
+
+    // Aarav (Submitted) must be disabled and show Locked indicator
+    const aaravSelect = screen.getByLabelText("Grade for Aarav Sharma");
+    expect(aaravSelect).toBeDisabled();
+    expect(screen.getByText("Locked")).toBeInTheDocument();
+
+    // Priya (Unassigned) must still be editable
+    const priyaSelect = screen.getByLabelText("Grade for Priya Nair");
+    expect(priyaSelect).not.toBeDisabled();
+  });
+
+  it("disables submit buttons and shows finalized status when all employees are submitted", async () => {
+    const allSubmittedData = {
+      ...mockSheetData,
+      employees: [
+        {
+          employee_id: 101,
+          eid: "EMP001",
+          employee_name: "Aarav Sharma",
+          joining_date: "2023-04-10",
+          manager_id: 10,
+          manager_name: "Manager Tech",
+          current_grade_id: 1,
+          grade: "Grade A",
+          not_payable_reason: null,
+          status: "Submitted",
+          history: [],
+        },
+      ],
+      stats: {
+        total_employees: 1,
+        submitted_count: 1,
+        draft_count: 0,
+        unassigned_count: 0,
+      },
+    };
+    gradingApi.getGradingSheet.mockResolvedValueOnce(allSubmittedData);
+
+    render(<GradingView />);
+
+    await screen.findByText("Aarav Sharma");
+
+    expect(
+      screen.getByText(/All employee grades for FY27 Q2 have been submitted and finalized/i),
+    ).toBeInTheDocument();
+
+    const draftBtn = screen.getByRole("button", { name: /Save as Draft/i });
+    const submitBtn = screen.getByRole("button", { name: /Submit Grades/i });
+    expect(draftBtn).toBeDisabled();
+    expect(submitBtn).toBeDisabled();
+  });
 });

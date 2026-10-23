@@ -107,7 +107,7 @@ def get_users(
     role: str | None = Query(default=None),
     is_active: bool | None = Query(default=None),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=100),
+    page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ) -> UserListResponse:

@@ -32,6 +32,7 @@ class GradeDistribution(BaseModel):
 
 
 class ManagerProgressItem(BaseModel):
+    manager_id: int | None = None  # None for the "Unassigned" bucket
     manager_name: str
     total_employees: int = 0
     graded: int = 0
@@ -60,3 +61,29 @@ class DashboardSummaryResponse(BaseModel):
     manager_progress: list[ManagerProgressItem] = Field(default_factory=list)
     quarter_windows: list[QuarterWindowItem] = Field(default_factory=list)
     recent_activity: list[AuditActivityItem] = Field(default_factory=list)
+
+
+class ManagerDrillDownEmployee(BaseModel):
+    employee_id: int
+    eid: str
+    employee_name: str
+    joining_date: date | None = None
+    status: str  # "Submitted" | "Draft" | "Not Started"
+    grade: str | None = None
+    not_payable_reason: str | None = None
+    graded_at: datetime | None = None
+
+
+class ManagerDrillDownResponse(BaseModel):
+    manager_id: int | None = None
+    manager_name: str
+    manager_email: str | None = None
+    quarter_id: int | None = None
+    quarter_label: str
+    total_employees: int = 0
+    graded_count: int = 0
+    draft_count: int = 0
+    not_started_count: int = 0
+    completion_percentage: float = 0.0
+    grade_distribution: GradeDistribution = Field(default_factory=GradeDistribution)
+    employees: list[ManagerDrillDownEmployee] = Field(default_factory=list)

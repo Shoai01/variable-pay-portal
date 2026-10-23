@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "../../../lib/auth/AuthContext.jsx";
 import { gradingApi } from "../api/gradingApi.js";
 
 /**
@@ -6,6 +7,9 @@ import { gradingApi } from "../api/gradingApi.js";
  * Separates data fetching, state transitions, and validation from UI presentation.
  */
 export function useGradingSheet() {
+  const { user } = useAuth();
+  const isManager = user?.role === "Manager";
+
   const [quarters, setQuarters] = useState([]);
   const [selectedQuarterId, setSelectedQuarterId] = useState(null);
   const [sheetData, setSheetData] = useState(null);
@@ -58,6 +62,12 @@ export function useGradingSheet() {
   };
 
   const updateGrade = (employeeId, value) => {
+    const emp = (sheetData?.employees || []).find(
+      (e) => e.employee_id === employeeId,
+    );
+    if (isManager && emp?.status === "Submitted") {
+      return;
+    }
     setGradeEdits((prev) => ({
       ...prev,
       [employeeId]: {
@@ -73,6 +83,12 @@ export function useGradingSheet() {
   };
 
   const updateReason = (employeeId, reason) => {
+    const emp = (sheetData?.employees || []).find(
+      (e) => e.employee_id === employeeId,
+    );
+    if (isManager && emp?.status === "Submitted") {
+      return;
+    }
     setGradeEdits((prev) => ({
       ...prev,
       [employeeId]: {
@@ -92,6 +108,12 @@ export function useGradingSheet() {
     const validationErrors = [];
 
     (sheetData.employees || []).forEach((emp) => {
+      const isAlreadySubmitted = emp.status === "Submitted";
+      if (isManager && isAlreadySubmitted) {
+        // Submitted grades are locked and excluded from further manager updates
+        return;
+      }
+
       const edit = gradeEdits[emp.employee_id];
       const grade = edit?.grade || emp.grade;
       const reason = edit?.not_payable_reason || emp.not_payable_reason || "";
@@ -117,7 +139,16 @@ export function useGradingSheet() {
     }
 
     if (items.length === 0) {
-      setErrorMsg("Please select at least one employee grade before saving.");
+      if (
+        isManager &&
+        (sheetData.employees || []).some((e) => e.status === "Submitted")
+      ) {
+        setErrorMsg(
+          "All selected employee grades have already been submitted and finalized.",
+        );
+      } else {
+        setErrorMsg("Please select at least one employee grade before saving.");
+      }
       return false;
     }
 

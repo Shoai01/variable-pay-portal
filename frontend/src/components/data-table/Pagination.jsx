@@ -34,11 +34,11 @@ function PageButton({ children, active, className, ...props }) {
       type="button"
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-xs font-medium transition-colors focus-ring",
+        "inline-flex h-7 min-w-7 items-center justify-center rounded border px-2 text-xs font-medium transition-colors focus-ring",
         "disabled:cursor-not-allowed disabled:opacity-40",
         active
-          ? "border-[var(--color-brand-orange)] bg-[var(--color-brand-orange)] text-white"
-          : "border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-app)]",
+          ? "border-[var(--color-brand-orange)] bg-[var(--color-brand-orange)] text-white font-semibold shadow-sm"
+          : "border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-border)]/80 hover:bg-[var(--color-bg-app)]",
         className,
       )}
       {...props}
@@ -85,40 +85,42 @@ export function Pagination({
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row items-center justify-between gap-3 px-2 py-1 text-xs text-[var(--color-text-muted)]",
+        "flex flex-col sm:flex-row items-center justify-between gap-3 px-3 py-2 text-xs",
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {total > 0 ? (
-          <span>
+          <span className="text-xs text-[var(--color-text-secondary)] whitespace-nowrap">
             Showing{" "}
-            <strong className="text-[var(--color-text-primary)]">
+            <strong className="font-semibold text-[var(--color-text-primary)] font-mono">
               {startEntry}
             </strong>{" "}
             to{" "}
-            <strong className="text-[var(--color-text-primary)]">
+            <strong className="font-semibold text-[var(--color-text-primary)] font-mono">
               {endEntry}
             </strong>{" "}
             of{" "}
-            <strong className="text-[var(--color-text-primary)]">
+            <strong className="font-semibold text-[var(--color-text-primary)] font-mono">
               {total}
             </strong>{" "}
             results
           </span>
         ) : (
-          <span>0 results</span>
+          <span className="text-xs text-[var(--color-text-muted)]">0 results</span>
         )}
 
         {onPageSizeChange && (
-          <label className="flex items-center gap-1.5">
-            <span>Rows per page</span>
+          <div className="flex items-center gap-1.5 pl-3 border-l border-[var(--color-border)]/60">
+            <span className="text-[11px] text-[var(--color-text-muted)] whitespace-nowrap">
+              Rows per page
+            </span>
             <select
               aria-label="Rows per page"
               value={pageSize}
               disabled={isLoading}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-8 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] px-1.5 text-xs text-[var(--color-text-primary)] focus-ring"
+              className="h-7 rounded border border-[var(--color-border)] bg-[var(--color-bg-panel)] px-2 text-xs font-medium text-[var(--color-text-primary)] focus-ring cursor-pointer hover:border-[var(--color-brand-orange)]/50 transition-colors"
             >
               {[...new Set([...pageSizeOptions, pageSize])]
                 .sort((a, b) => a - b)
@@ -128,12 +130,12 @@ export function Pagination({
                   </option>
                 ))}
             </select>
-          </label>
+          </div>
         )}
       </div>
 
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-[11px]">
+      <div className="flex items-center gap-3">
+        <span className="font-mono text-[11px] text-[var(--color-text-muted)] whitespace-nowrap">
           Page {current} of {pages}
         </span>
         <nav aria-label="Pagination" className="flex items-center gap-1">
@@ -143,7 +145,7 @@ export function Pagination({
               disabled={current <= 1 || isLoading}
               aria-label="First page"
             >
-              <ChevronsLeft className="h-4 w-4" />
+              <ChevronsLeft className="h-3.5 w-3.5" />
             </PageButton>
           )}
           <PageButton
@@ -151,13 +153,17 @@ export function Pagination({
             disabled={current <= 1 || isLoading}
             aria-label="Previous page"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-3.5 w-3.5" />
           </PageButton>
 
           {!compact &&
             getPageWindow(current, pages).map((p, idx) =>
               p === "…" ? (
-                <span key={`gap-${idx}`} className="px-1" aria-hidden="true">
+                <span
+                  key={`gap-${idx}`}
+                  className="px-1 text-xs text-[var(--color-text-muted)]"
+                  aria-hidden="true"
+                >
                   …
                 </span>
               ) : (
@@ -178,7 +184,7 @@ export function Pagination({
             disabled={current >= pages || isLoading}
             aria-label="Next page"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-3.5 w-3.5" />
           </PageButton>
           {!compact && (
             <PageButton
@@ -186,7 +192,7 @@ export function Pagination({
               disabled={current >= pages || isLoading}
               aria-label="Last page"
             >
-              <ChevronsRight className="h-4 w-4" />
+              <ChevronsRight className="h-3.5 w-3.5" />
             </PageButton>
           )}
         </nav>

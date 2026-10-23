@@ -14,7 +14,7 @@ const EMPTY_SUMMARY = {
 /**
  * Custom hook encapsulating user administration data fetching and state.
  */
-export function useUsers(initialPageSize = 20) {
+export function useUsers(initialPageSize = 10) {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");

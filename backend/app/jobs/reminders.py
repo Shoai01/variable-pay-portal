@@ -6,14 +6,12 @@ and dispatches reminder notifications prior to window closure.
 
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.audit_log import AuditLog
-from app.db.models.employee import Employee
-from app.db.models.grade import QuarterlyGrade
 from app.db.models.quarter import Quarter
-from app.db.models.user import User
+from app.services.grading_stats import get_manager_grading_stats
 
 
 def run_grading_window_reminders(db: Session) -> int:
@@ -33,54 +31,34 @@ def run_grading_window_reminders(db: Session) -> int:
     total_reminded = 0
 
     for q in open_quarters:
-        managers = db.scalars(
-            select(User).where(User.role.in_(["Manager", "Admin"]), User.is_active.is_(True))
-        ).all()
-
-        for mgr in managers:
-            assigned = (
-                db.scalar(
-                    select(func.count(Employee.id)).where(
-                        Employee.manager_id == mgr.id, Employee.is_active.is_(True)
-                    )
-                )
-                or 0
-            )
-            if assigned == 0:
+        for team in get_manager_grading_stats(db, q.id):
+            # Unassigned employees and inactive/non-grading accounts have nobody to remind.
+            if (
+                team.manager_id is None
+                or not team.manager_is_active
+                or team.manager_role not in ("Manager", "Admin")
+                or team.pending == 0
+            ):
                 continue
 
-            submitted = (
-                db.scalar(
-                    select(func.count(QuarterlyGrade.id))
-                    .join(Employee, QuarterlyGrade.employee_id == Employee.id)
-                    .where(
-                        QuarterlyGrade.quarter_id == q.id,
-                        QuarterlyGrade.status == "Submitted",
-                        Employee.manager_id == mgr.id,
-                    )
-                )
-                or 0
-            )
-            pending = max(0, assigned - submitted)
-
-            if pending > 0:
-                audit = AuditLog(
+            db.add(
+                AuditLog(
                     user_id=None,  # System action
                     action="automated_reminder_dispatched",
                     entity_type="User",
-                    entity_id=mgr.id,
+                    entity_id=team.manager_id,
                     details={
                         "quarter_id": q.id,
                         "financial_year": q.financial_year,
                         "quarter": q.quarter,
-                        "manager_id": mgr.id,
-                        "manager_name": mgr.full_name or mgr.username,
-                        "pending_count": pending,
+                        "manager_id": team.manager_id,
+                        "manager_name": team.manager_name,
+                        "pending_count": team.pending,
                         "days_remaining": max(0, (q.grading_end_date - today).days),
                     },
                 )
-                db.add(audit)
-                total_reminded += 1
+            )
+            total_reminded += 1
 
     if total_reminded > 0:
         db.commit()

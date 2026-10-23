@@ -10,6 +10,8 @@ import {
   Filter,
   Info,
   ChevronDown,
+  Lock,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
@@ -87,7 +89,7 @@ export function GradingView() {
   const { pageItems: pagedEmployees, paginationProps } = useClientPagination(
     filteredEmployees,
     {
-      initialPageSize: 20,
+      initialPageSize: 10,
       resetKey: `${search}|${filterStatus}|${selectedQuarterId}`,
     },
   );
@@ -322,6 +324,9 @@ export function GradingView() {
                   const isNotPayable = currentGrade === "Not Payable";
                   const isReasonEmpty =
                     isNotPayable && !edit.not_payable_reason?.trim();
+                  const isSubmitted = emp.status === "Submitted";
+                  const isRowLocked =
+                    !canEdit || (user?.role === "Manager" && isSubmitted);
 
                   return (
                     <tr
@@ -380,7 +385,7 @@ export function GradingView() {
                         <div className="space-y-2">
                           <select
                             aria-label={`Grade for ${emp.employee_name}`}
-                            disabled={!canEdit}
+                            disabled={isRowLocked}
                             value={currentGrade || ""}
                             onChange={(e) =>
                               updateGrade(emp.employee_id, e.target.value)
@@ -389,7 +394,7 @@ export function GradingView() {
                               currentGrade
                                 ? ""
                                 : "border-[var(--color-border)] text-slate-500"
-                            } ${!canEdit ? "opacity-60 cursor-not-allowed" : ""}`}
+                            } ${isRowLocked ? "opacity-60 cursor-not-allowed bg-slate-50 dark:bg-slate-900" : ""}`}
                           >
                             <option value="">-- Select Grade --</option>
                             {GRADE_OPTIONS.map((g) => (
@@ -412,7 +417,7 @@ export function GradingView() {
                               <input
                                 id={`reason-${emp.employee_id}`}
                                 type="text"
-                                disabled={!canEdit}
+                                disabled={isRowLocked}
                                 maxLength={255}
                                 placeholder="State specific reason for Not Payable..."
                                 value={edit.not_payable_reason}
@@ -423,7 +428,7 @@ export function GradingView() {
                                   isReasonEmpty
                                     ? "border-rose-400 bg-rose-50/20"
                                     : "border-[var(--color-border)]"
-                                } ${!canEdit ? "opacity-60 cursor-not-allowed" : ""}`}
+                                } ${isRowLocked ? "opacity-60 cursor-not-allowed bg-slate-50 dark:bg-slate-900" : ""}`}
                               />
                             </div>
                           )}
@@ -432,18 +437,32 @@ export function GradingView() {
 
                       {/* Status Badge */}
                       <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                        <Badge
-                          variant={
-                            emp.status === "Submitted"
-                              ? "success"
-                              : emp.status === "Draft"
-                                ? "warning"
-                                : "neutral"
-                          }
-                          size="sm"
-                        >
-                          {emp.status}
-                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <Badge
+                            variant={
+                              emp.status === "Submitted"
+                                ? "success"
+                                : emp.status === "Draft"
+                                  ? "warning"
+                                  : "neutral"
+                            }
+                            size="sm"
+                          >
+                            {emp.status}
+                          </Badge>
+                          {isSubmitted && user?.role === "Manager" && (
+                            <span
+                              className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium"
+                              title="Grade submitted and locked"
+                            >
+                              <Lock
+                                className="w-3 h-3 text-slate-400 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>Locked</span>
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -460,18 +479,36 @@ export function GradingView() {
         {/* Footer Actions */}
         {canEdit && (
           <div className="p-4 border-t border-[var(--color-border)] bg-slate-50/50 dark:bg-slate-900/40 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5">
-              <Info className="w-4 h-4 text-blue-500" />
-              <span>
-                "Save as Draft" stores progress. "Submit Grades" confirms and
-                finalizes quarter ratings.
-              </span>
-            </div>
+            {user?.role === "Manager" &&
+            employees.length > 0 &&
+            employees.every((e) => e.status === "Submitted") ? (
+              <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  All employee grades for {quarter?.financial_year}{" "}
+                  {quarter?.quarter} have been submitted and finalized.
+                </span>
+              </div>
+            ) : (
+              <div className="text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5">
+                <Info className="w-4 h-4 text-blue-500 shrink-0" />
+                <span>
+                  "Save as Draft" stores progress. "Submit Grades" confirms and
+                  finalizes quarter ratings.
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
               <Button
                 variant="outline"
                 size="sm"
+                disabled={
+                  (user?.role === "Manager" &&
+                    employees.length > 0 &&
+                    employees.every((e) => e.status === "Submitted")) ||
+                  isSaving
+                }
                 onClick={() => saveGrades("Draft")}
                 isLoading={isSaving}
                 icon={Save}
@@ -481,6 +518,12 @@ export function GradingView() {
               <Button
                 variant="primary"
                 size="sm"
+                disabled={
+                  (user?.role === "Manager" &&
+                    employees.length > 0 &&
+                    employees.every((e) => e.status === "Submitted")) ||
+                  isSaving
+                }
                 onClick={() => saveGrades("Submitted")}
                 isLoading={isSaving}
                 icon={Send}

@@ -302,6 +302,15 @@ def save_employee_grades(
     employees = db.scalars(select(Employee).where(Employee.id.in_(emp_ids))).all()
     emp_by_id = {e.id: e for e in employees}
 
+    # Retrieve existing grades
+    existing_grades = db.scalars(
+        select(QuarterlyGrade).where(
+            QuarterlyGrade.quarter_id == quarter.id,
+            QuarterlyGrade.employee_id.in_(emp_ids),
+        )
+    ).all()
+    existing_map = {g.employee_id: g for g in existing_grades}
+
     for item in request.items:
         emp = emp_by_id.get(item.employee_id)
         if not emp:
@@ -335,14 +344,19 @@ def save_employee_grades(
             else:
                 item.not_payable_reason = None
 
-    # Retrieve existing grades
-    existing_grades = db.scalars(
-        select(QuarterlyGrade).where(
-            QuarterlyGrade.quarter_id == quarter.id,
-            QuarterlyGrade.employee_id.in_(emp_ids),
-        )
-    ).all()
-    existing_map = {g.employee_id: g for g in existing_grades}
+        # Manager submission immutability check:
+        # Once submitted, a manager cannot modify an employee's grade or revert to draft.
+        existing = existing_map.get(item.employee_id)
+        if existing and existing.status == "Submitted" and user.role == "Manager":
+            grade_changed = item.grade != existing.grade
+            reason_changed = (item.not_payable_reason or "") != (existing.not_payable_reason or "")
+            reverting_draft = request.status == "Draft"
+
+            if grade_changed or reason_changed or reverting_draft:
+                raise BadRequestError(
+                    f"Grade for employee {emp.eid} has already been submitted and "
+                    "cannot be modified."
+                )
 
     saved_count = 0
     now = datetime.now(UTC)
@@ -353,6 +367,10 @@ def save_employee_grades(
 
         existing = existing_map.get(item.employee_id)
         if existing:
+            # Skip unchanged submitted grades for managers without duplicate history
+            if existing.status == "Submitted" and user.role == "Manager":
+                continue
+
             existing.grade = item.grade
             existing.not_payable_reason = item.not_payable_reason
             existing.graded_by = user.id
@@ -385,6 +403,17 @@ def save_employee_grades(
         )
         db.add(history_entry)
         saved_count += 1
+
+    if saved_count == 0:
+        return GradeSaveResponse(
+            quarter_id=quarter.id,
+            saved_count=0,
+            status=request.status,
+            message=(
+                "No grade updates applied. All specified employee grades are already submitted "
+                "and finalized."
+            ),
+        )
 
     # Record system audit trail
     audit_action = "grading_submitted" if request.status == "Submitted" else "grading_draft_saved"

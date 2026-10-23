@@ -140,7 +140,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     "U")[0].toUpperCase();
 
   return (
-    <div className="h-screen w-full overflow-hidden flex bg-[var(--color-bg-app)] text-[var(--color-text-primary)]">
+    <div className="h-full w-full overflow-hidden flex bg-[var(--color-bg-app)] text-[var(--color-text-primary)]">
       {/* Mobile Backdrop */}
       {isMobileOpen && (
         <div
@@ -487,8 +487,8 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
         </header>
 
         {/* Scrollable Dashboard Viewport: ONLY the dashboard content scrolls */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl w-full mx-auto">{children}</div>
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
+          <div className="w-full min-w-0">{children}</div>
         </main>
       </div>
     </div>

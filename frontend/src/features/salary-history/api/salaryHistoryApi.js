@@ -9,7 +9,7 @@ export const salaryHistoryApi = {
     search = "",
     financialYear = "",
     page = 1,
-    pageSize = 20,
+    pageSize = 10,
   } = {}) {
     const params = new URLSearchParams();
     if (search) params.append("search", search);

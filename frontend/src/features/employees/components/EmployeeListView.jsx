@@ -42,7 +42,7 @@ export function EmployeeListView() {
     handleSearchChange,
     handleStatusFilterChange,
     refetch,
-  } = useEmployees(20);
+  } = useEmployees(10);
 
   const columns = [
     {

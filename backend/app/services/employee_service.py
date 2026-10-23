@@ -17,7 +17,7 @@ def list_employees(
     search: str | None = None,
     is_active: bool | None = None,
     page: int = 1,
-    page_size: int = 20,
+    page_size: int = 10,
 ) -> EmployeeListResponse:
     # Managers are strictly scoped to their own direct reports.
     scope = [Employee.manager_id == user.id] if user.role == "Manager" else []

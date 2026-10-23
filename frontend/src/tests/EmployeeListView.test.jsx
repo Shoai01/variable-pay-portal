@@ -44,7 +44,7 @@ describe("EmployeeListView Component", () => {
     ],
     total: 2,
     page: 1,
-    page_size: 20,
+    page_size: 10,
     total_pages: 1,
     summary: {
       total: 2,

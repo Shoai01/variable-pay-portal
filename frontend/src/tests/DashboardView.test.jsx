@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DashboardView } from "../features/dashboard/components/DashboardView.jsx";
 import { dashboardApi } from "../features/dashboard/api/dashboardApi.js";
@@ -9,6 +9,7 @@ import { authApi } from "../lib/api/client.js";
 vi.mock("../features/dashboard/api/dashboardApi.js", () => ({
   dashboardApi: {
     getSummary: vi.fn(),
+    getManagerDrillDown: vi.fn(),
   },
 }));
 
@@ -204,5 +205,136 @@ describe("DashboardView Component", () => {
     expect(
       screen.getByText("No quarter schedules available."),
     ).toBeInTheDocument();
+  });
+
+  it("opens manager drill-down modal on inspect button click and displays direct reports", async () => {
+    authApi.getSession.mockResolvedValueOnce({
+      user: {
+        id: 1,
+        username: "admin",
+        full_name: "Admin User",
+        role: "Admin",
+      },
+    });
+
+    dashboardApi.getSummary.mockResolvedValueOnce({
+      role: "Admin",
+      user_full_name: "Admin User",
+      total_employees: 40,
+      active_quarter: {
+        id: 1,
+        financial_year: "FY27",
+        quarter: "Q1",
+        start_date: "2026-04-01",
+        end_date: "2026-06-30",
+        grading_start_date: "2026-07-01",
+        grading_end_date: "2026-07-20",
+        is_grading_open: true,
+        days_remaining: 4,
+      },
+      graded_count: 36,
+      pending_grade_count: 4,
+      not_payable_count: 0,
+      completion_percentage: 90.0,
+      pending_percentage: 10.0,
+      active_policy_version: "v1.0",
+      grade_distribution: {
+        grade_a: 20,
+        grade_b: 16,
+        grade_c: 0,
+        grade_d: 0,
+        not_payable: 0,
+      },
+      manager_progress: [
+        {
+          manager_id: 10,
+          manager_name: "Manager Alpha",
+          total_employees: 2,
+          graded: 1,
+          pending: 1,
+          completion_percentage: 50.0,
+        },
+      ],
+      quarter_windows: [],
+      recent_activity: [],
+    });
+
+    dashboardApi.getManagerDrillDown.mockResolvedValueOnce({
+      manager_id: 10,
+      manager_name: "Manager Alpha",
+      manager_email: "alpha@example.com",
+      quarter_id: 1,
+      quarter_label: "FY27 Q1",
+      total_employees: 2,
+      graded_count: 1,
+      draft_count: 1,
+      not_started_count: 0,
+      completion_percentage: 50.0,
+      grade_distribution: {
+        grade_a: 1,
+        grade_b: 0,
+        grade_c: 0,
+        grade_d: 0,
+        not_payable: 0,
+      },
+      employees: [
+        {
+          employee_id: 101,
+          eid: "E-101",
+          employee_name: "Alice Smith",
+          joining_date: "2024-01-01",
+          status: "Submitted",
+          grade: "Grade A",
+          not_payable_reason: null,
+          graded_at: "2026-07-05T10:00:00Z",
+        },
+        {
+          employee_id: 102,
+          eid: "E-102",
+          employee_name: "Bob Jones",
+          joining_date: "2024-03-01",
+          status: "Draft",
+          grade: "Grade B",
+          not_payable_reason: null,
+          graded_at: null,
+        },
+      ],
+    });
+
+    render(
+      <AuthProvider>
+        <DashboardView />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Manager Alpha")).toBeInTheDocument();
+    });
+
+    // Inspect button should be rendered
+    const inspectBtn = screen.getByRole("button", { name: /Inspect/i });
+    expect(inspectBtn).toBeInTheDocument();
+
+    fireEvent.click(inspectBtn);
+
+    // Modal dialog should open and load direct reports
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Direct report grading telemetry for FY27 Q1")).toBeInTheDocument();
+    expect(screen.getByText("Alice Smith")).toBeInTheDocument();
+    expect(screen.getByText("E-101")).toBeInTheDocument();
+    expect(screen.getByText("Bob Jones")).toBeInTheDocument();
+    expect(screen.getByText("E-102")).toBeInTheDocument();
+    expect(screen.getByText("50% completion rate")).toBeInTheDocument();
+
+    // Close button
+    const closeBtn = screen.getByRole("button", { name: /^Close$/i });
+    fireEvent.click(closeBtn);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });

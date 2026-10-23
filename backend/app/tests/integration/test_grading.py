@@ -336,3 +336,108 @@ def test_invalid_grade_denial(client: TestClient, db_session: Session) -> None:
     res = client.post("/api/v1/grading/save", json=payload)
     # Pydantic or service will reject with 422 or 400
     assert res.status_code in (400, 422)
+
+
+def test_manager_cannot_modify_submitted_grade(client: TestClient, db_session: Session) -> None:
+    mgr = _create_user(db_session, "mgr_locked", "Manager")
+    _create_user(db_session, "admin_override", "Admin")
+    today = date.today()
+    e1 = Employee(
+        eid="EMP70",
+        employee_name="Ian",
+        joining_date=today - timedelta(days=90),
+        manager_id=mgr.id,
+    )
+    e2 = Employee(
+        eid="EMP71",
+        employee_name="Julia",
+        joining_date=today - timedelta(days=90),
+        manager_id=mgr.id,
+    )
+    db_session.add_all([e1, e2])
+    db_session.commit()
+
+    _login(client, "mgr_locked")
+    quarters = client.get("/api/v1/grading/quarters").json()
+    open_q = next(q for q in quarters if q["is_window_open"])
+
+    # 1. Manager submits grade for Ian (Grade A)
+    submit_res = client.post(
+        "/api/v1/grading/save",
+        json={
+            "quarter_id": open_q["id"],
+            "status": "Submitted",
+            "items": [{"employee_id": e1.id, "grade": "Grade A"}],
+        },
+    )
+    assert submit_res.status_code == 200
+    assert submit_res.json()["saved_count"] == 1
+
+    # 2. Manager attempts to change Ian's grade to Grade B -> Rejected with 400
+    change_res = client.post(
+        "/api/v1/grading/save",
+        json={
+            "quarter_id": open_q["id"],
+            "status": "Submitted",
+            "items": [{"employee_id": e1.id, "grade": "Grade B"}],
+        },
+    )
+    assert change_res.status_code == 400
+    assert "already been submitted and cannot be modified" in change_res.json()["error"]["message"]
+
+    # 3. Manager attempts to revert Ian's grade back to Draft -> Rejected with 400
+    revert_res = client.post(
+        "/api/v1/grading/save",
+        json={
+            "quarter_id": open_q["id"],
+            "status": "Draft",
+            "items": [{"employee_id": e1.id, "grade": "Grade A"}],
+        },
+    )
+    assert revert_res.status_code == 400
+    assert "already been submitted and cannot be modified" in revert_res.json()["error"]["message"]
+
+    # 4. Manager submits Julia (Grade C) alongside unchanged Ian (Grade A)
+    # Ian is skipped (already submitted), Julia is saved
+    batch_res = client.post(
+        "/api/v1/grading/save",
+        json={
+            "quarter_id": open_q["id"],
+            "status": "Submitted",
+            "items": [
+                {"employee_id": e1.id, "grade": "Grade A"},
+                {"employee_id": e2.id, "grade": "Grade C"},
+            ],
+        },
+    )
+    assert batch_res.status_code == 200
+    assert batch_res.json()["saved_count"] == 1
+
+    # 5. Re-submitting unchanged items returns saved_count 0
+    resubmit_res = client.post(
+        "/api/v1/grading/save",
+        json={
+            "quarter_id": open_q["id"],
+            "status": "Submitted",
+            "items": [
+                {"employee_id": e1.id, "grade": "Grade A"},
+                {"employee_id": e2.id, "grade": "Grade C"},
+            ],
+        },
+    )
+    assert resubmit_res.status_code == 200
+    assert resubmit_res.json()["saved_count"] == 0
+
+    # 6. Admin CAN override or modify a submitted grade
+    admin_client = TestClient(client.app, raise_server_exceptions=False)
+    _login(admin_client, "admin_override")
+    admin_res = admin_client.post(
+        "/api/v1/grading/save",
+        json={
+            "quarter_id": open_q["id"],
+            "status": "Submitted",
+            "items": [{"employee_id": e1.id, "grade": "Grade B"}],
+        },
+    )
+    assert admin_res.status_code == 200
+    assert admin_res.json()["saved_count"] == 1

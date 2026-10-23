@@ -84,7 +84,7 @@ def get_salary_history_progression(
     search: str | None = None,
     financial_year: str | None = None,
     page: int = 1,
-    page_size: int = 20,
+    page_size: int = 10,
 ) -> SalaryHistoryListResponse:
     # Strict role boundary: only Payroll and Admin can view compensation details
     if user.role not in ("Admin", "Payroll"):

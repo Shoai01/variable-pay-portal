@@ -24,7 +24,7 @@ def list_users(
     role: str | None = None,
     is_active: bool | None = None,
     page: int = 1,
-    page_size: int = 20,
+    page_size: int = 10,
 ) -> UserListResponse:
     conditions = []
     if search and search.strip():

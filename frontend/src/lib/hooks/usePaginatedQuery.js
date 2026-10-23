@@ -19,7 +19,7 @@ export function usePaginatedQuery({
   fetchPage,
   search = "",
   filters = {},
-  initialPageSize = 20,
+  initialPageSize = 10,
   enabled = true,
   errorMessage = "Failed to load records.",
 }) {

@@ -69,9 +69,9 @@ describe("GradingView pagination", () => {
     render(<GradingView />);
 
     expect(await screen.findByText("Person 001")).toBeInTheDocument();
-    expect(screen.getByText("Person 020")).toBeInTheDocument();
-    expect(screen.queryByText("Person 021")).not.toBeInTheDocument();
-    expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument();
+    expect(screen.getByText("Person 010")).toBeInTheDocument();
+    expect(screen.queryByText("Person 011")).not.toBeInTheDocument();
+    expect(screen.getByText(/Page 1 of 5/)).toBeInTheDocument();
   });
 
   it("moves between pages and shows the matching rows", async () => {
@@ -79,7 +79,7 @@ describe("GradingView pagination", () => {
     await screen.findByText("Person 001");
 
     fireEvent.click(screen.getByLabelText("Next page"));
-    expect(await screen.findByText("Person 021")).toBeInTheDocument();
+    expect(await screen.findByText("Person 011")).toBeInTheDocument();
     expect(screen.queryByText("Person 001")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("Last page"));
@@ -96,7 +96,7 @@ describe("GradingView pagination", () => {
     });
 
     fireEvent.click(screen.getByLabelText("Next page"));
-    await screen.findByText("Person 021");
+    await screen.findByText("Person 011");
     fireEvent.click(screen.getByLabelText("Previous page"));
 
     const select = await screen.findByLabelText("Grade for Person 001");
@@ -107,7 +107,7 @@ describe("GradingView pagination", () => {
     render(<GradingView />);
     await screen.findByText("Person 001");
     fireEvent.click(screen.getByLabelText("Next page"));
-    await screen.findByText("Person 021");
+    await screen.findByText("Person 011");
 
     fireEvent.change(screen.getByPlaceholderText(/search employee/i), {
       target: { value: "Person 04" },

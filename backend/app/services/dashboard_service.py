@@ -1,8 +1,9 @@
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
+from app.core.errors import ForbiddenError, NotFoundError
 from app.db.models.audit_log import AuditLog
 from app.db.models.employee import Employee
 from app.db.models.grade import QuarterlyGrade
@@ -14,9 +15,42 @@ from app.schemas.dashboard import (
     AuditActivityItem,
     DashboardSummaryResponse,
     GradeDistribution,
+    ManagerDrillDownEmployee,
+    ManagerDrillDownResponse,
     ManagerProgressItem,
     QuarterWindowItem,
 )
+from app.services.grading_stats import (
+    get_grade_counts,
+    get_manager_grading_stats,
+    grade_bucket,
+)
+
+
+def get_quarter_windows(db: Session, today: date) -> list[QuarterWindowItem]:
+    """Grading windows of the most recent quarters with Open/Upcoming/Closed status."""
+    quarters = db.scalars(
+        select(Quarter).order_by(Quarter.financial_year.desc(), Quarter.quarter.asc()).limit(4)
+    ).all()
+    windows: list[QuarterWindowItem] = []
+    for q in quarters:
+        if today < q.grading_start_date:
+            status = "Upcoming"
+        elif q.grading_start_date <= today <= q.grading_end_date:
+            status = "Open"
+        else:
+            status = "Closed"
+
+        start_str = q.grading_start_date.strftime("%d %b %Y")
+        end_str = q.grading_end_date.strftime("%d %b %Y")
+        windows.append(
+            QuarterWindowItem(
+                quarter_name=f"{q.quarter} Grading Window",
+                period_label=f"{start_str} - {end_str}",
+                status=status,
+            )
+        )
+    return windows
 
 
 def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
@@ -42,127 +76,62 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
             days_remaining=days_left,
         )
 
-    # 2. Total Employees (Manager-scoped vs Portal-wide)
-    emp_query = select(func.count(Employee.id)).where(Employee.is_active.is_(True))
-    if user.role == "Manager":
-        emp_query = emp_query.where(Employee.manager_id == user.id)
-    total_employees = db.scalar(emp_query) or 0
-
-    # 3. Graded Employees & Distribution in current active quarter
-    graded_count = 0
-    not_payable_count = 0
-    grade_dist = GradeDistribution()
-
-    if quarter:
-        grade_base = select(QuarterlyGrade.grade, func.count(QuarterlyGrade.id)).where(
-            QuarterlyGrade.quarter_id == quarter.id,
-            QuarterlyGrade.status == "Submitted",
-        )
-        if user.role == "Manager":
-            grade_base = grade_base.join(Employee, QuarterlyGrade.employee_id == Employee.id).where(
-                Employee.manager_id == user.id
-            )
-
-        rows = db.execute(grade_base.group_by(QuarterlyGrade.grade)).all()
-        for grade_val, count in rows:
-            graded_count += count
-            if grade_val == "A":
-                grade_dist.grade_a = count
-            elif grade_val == "B":
-                grade_dist.grade_b = count
-            elif grade_val == "C":
-                grade_dist.grade_c = count
-            elif grade_val == "D":
-                grade_dist.grade_d = count
-            elif grade_val == "Not Payable":
-                grade_dist.not_payable = count
-                not_payable_count += count
-
+    # 2-4. Totals, grade distribution and manager-wise status, all from one shared source
+    # so the cards, charts and table always agree.
+    is_manager = user.role == "Manager"
+    team_stats = get_manager_grading_stats(
+        db,
+        quarter.id if quarter else None,
+        manager_id=user.id if is_manager else None,
+    )
+    total_employees = sum(t.total for t in team_stats)
+    graded_count = sum(t.submitted for t in team_stats)
     pending_count = max(0, total_employees - graded_count)
     completion_pct = (
         round((graded_count / total_employees) * 100, 1) if total_employees > 0 else 0.0
     )
     pending_pct = round((pending_count / total_employees) * 100, 1) if total_employees > 0 else 0.0
 
-    # 4. Manager-wise Grading Status
-    manager_items: list[ManagerProgressItem] = []
-    if user.role == "Manager":
-        m_graded = graded_count
-        m_pending = pending_count
-        m_pct = completion_pct
-        manager_items.append(
+    grade_dist = GradeDistribution()
+    not_payable_count = 0
+    if quarter:
+        counts = get_grade_counts(db, quarter.id, manager_id=user.id if is_manager else None)
+        grade_dist = GradeDistribution(
+            grade_a=counts.get("A", 0),
+            grade_b=counts.get("B", 0),
+            grade_c=counts.get("C", 0),
+            grade_d=counts.get("D", 0),
+            not_payable=counts.get("NP", 0),
+        )
+        not_payable_count = grade_dist.not_payable
+
+    if is_manager:
+        # A manager's own row, even when they have no assigned employees yet.
+        manager_items = [
             ManagerProgressItem(
+                manager_id=user.id,
                 manager_name=user.full_name or user.username,
                 total_employees=total_employees,
-                graded=m_graded,
-                pending=m_pending,
-                completion_percentage=m_pct,
+                graded=graded_count,
+                pending=pending_count,
+                completion_percentage=completion_pct,
             )
-        )
+        ]
     else:
-        # Group all managers
-        managers = db.scalars(
-            select(User).where(User.role.in_(["Manager", "Admin"]), User.is_active.is_(True))
-        ).all()
-        for mgr in managers:
-            mgr_total = (
-                db.scalar(
-                    select(func.count(Employee.id)).where(
-                        Employee.manager_id == mgr.id, Employee.is_active.is_(True)
-                    )
-                )
-                or 0
+        manager_items = [
+            ManagerProgressItem(
+                manager_id=t.manager_id,
+                manager_name=t.manager_name,
+                total_employees=t.total,
+                graded=t.submitted,
+                pending=t.pending,
+                completion_percentage=t.completion_percentage,
             )
-            if mgr_total > 0:
-                mgr_graded = 0
-                if quarter:
-                    mgr_graded = (
-                        db.scalar(
-                            select(func.count(QuarterlyGrade.id))
-                            .join(Employee, QuarterlyGrade.employee_id == Employee.id)
-                            .where(
-                                QuarterlyGrade.quarter_id == quarter.id,
-                                QuarterlyGrade.status == "Submitted",
-                                Employee.manager_id == mgr.id,
-                            )
-                        )
-                        or 0
-                    )
-                mgr_pending = max(0, mgr_total - mgr_graded)
-                mgr_pct = round((mgr_graded / mgr_total) * 100, 1)
-                manager_items.append(
-                    ManagerProgressItem(
-                        manager_name=mgr.full_name or mgr.username,
-                        total_employees=mgr_total,
-                        graded=mgr_graded,
-                        pending=mgr_pending,
-                        completion_percentage=mgr_pct,
-                    )
-                )
+            for t in team_stats
+        ]
 
     # 5. Important Dates / Quarter Windows
-    quarters = db.scalars(
-        select(Quarter).order_by(Quarter.financial_year.desc(), Quarter.quarter.asc()).limit(4)
-    ).all()
-    quarter_windows: list[QuarterWindowItem] = []
-    for q in quarters:
-        if today < q.grading_start_date:
-            status = "Upcoming"
-        elif q.grading_start_date <= today <= q.grading_end_date:
-            status = "Open"
-        else:
-            status = "Closed"
-
-        start_str = q.grading_start_date.strftime("%d %b %Y")
-        end_str = q.grading_end_date.strftime("%d %b %Y")
-        period = f"{start_str} - {end_str}"
-        quarter_windows.append(
-            QuarterWindowItem(
-                quarter_name=f"{q.quarter} Grading Window",
-                period_label=period,
-                status=status,
-            )
-        )
+    quarter_windows = get_quarter_windows(db, today)
 
     # 6. Active Policy Version
     active_policy = db.scalar(
@@ -203,4 +172,141 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
         manager_progress=manager_items,
         quarter_windows=quarter_windows,
         recent_activity=activity_items,
+    )
+
+
+def get_manager_drilldown(
+    db: Session,
+    user: User,
+    manager_id: int,
+    quarter_id: int | None = None,
+) -> ManagerDrillDownResponse:
+    """Detailed direct-report evaluation status for a specific manager (or unassigned pool if manager_id=0)."""
+    # 1. Authorization check
+    if user.role == "Manager":
+        if manager_id != user.id:
+            raise ForbiddenError("You are not authorized to view another manager's direct reports.")
+    elif user.role not in ("Admin", "Payroll"):
+        raise ForbiddenError("You are not authorized to view manager drill-down details.")
+
+    # 2. Resolve manager entity
+    if manager_id == 0:
+        if user.role not in ("Admin", "Payroll"):
+            raise ForbiddenError("You are not authorized to view unassigned employees.")
+        manager_name = "Unassigned"
+        manager_email = None
+        resolved_mid = None
+    else:
+        mgr = db.scalar(select(User).where(User.id == manager_id))
+        if not mgr:
+            raise NotFoundError(f"Manager with ID {manager_id} not found.")
+        manager_name = mgr.full_name or mgr.username
+        manager_email = mgr.email
+        resolved_mid = mgr.id
+
+    # 3. Resolve quarter
+    if quarter_id is not None:
+        quarter = db.scalar(select(Quarter).where(Quarter.id == quarter_id))
+        if not quarter:
+            raise NotFoundError(f"Quarter with ID {quarter_id} not found.")
+    else:
+        quarter = db.scalar(
+            select(Quarter).where(Quarter.is_active.is_(True)).order_by(Quarter.id.desc()).limit(1)
+        ) or db.scalar(select(Quarter).order_by(Quarter.id.desc()).limit(1))
+
+    quarter_label = f"{quarter.financial_year} {quarter.quarter}" if quarter else "No Active Quarter"
+
+    # 4. Fetch direct reports and their grade records
+    conditions = [Employee.is_active.is_(True)]
+    if resolved_mid is None:
+        conditions.append(Employee.manager_id.is_(None))
+    else:
+        conditions.append(Employee.manager_id == resolved_mid)
+
+    join_on = and_(
+        QuarterlyGrade.employee_id == Employee.id,
+        QuarterlyGrade.quarter_id == (quarter.id if quarter else -1),
+    )
+
+    rows = db.execute(
+        select(Employee, QuarterlyGrade)
+        .outerjoin(QuarterlyGrade, join_on)
+        .where(*conditions)
+        .order_by(Employee.employee_name.asc(), Employee.eid.asc())
+    ).all()
+
+    # 5. Build employee status items and aggregate distribution
+    employees: list[ManagerDrillDownEmployee] = []
+    grade_counts = {"A": 0, "B": 0, "C": 0, "D": 0, "NP": 0}
+    graded_count = 0
+    draft_count = 0
+    not_started_count = 0
+
+    for emp, qg in rows:
+        if qg is None:
+            status = "Not Started"
+            grade_val = None
+            not_payable_reason = None
+            graded_at = None
+            not_started_count += 1
+        elif qg.status == "Draft":
+            status = "Draft"
+            grade_val = qg.grade
+            not_payable_reason = qg.not_payable_reason
+            graded_at = qg.graded_at
+            draft_count += 1
+        elif qg.status == "Submitted":
+            status = "Submitted"
+            grade_val = qg.grade
+            not_payable_reason = qg.not_payable_reason
+            graded_at = qg.graded_at
+            graded_count += 1
+            bucket = grade_bucket(qg.grade)
+            if bucket and bucket in grade_counts:
+                grade_counts[bucket] += 1
+        else:
+            status = qg.status
+            grade_val = qg.grade
+            not_payable_reason = qg.not_payable_reason
+            graded_at = qg.graded_at
+
+        employees.append(
+            ManagerDrillDownEmployee(
+                employee_id=emp.id,
+                eid=emp.eid,
+                employee_name=emp.employee_name,
+                joining_date=emp.joining_date,
+                status=status,
+                grade=grade_val,
+                not_payable_reason=not_payable_reason,
+                graded_at=graded_at,
+            )
+        )
+
+    total_employees = len(employees)
+    completion_pct = (
+        round((graded_count / total_employees) * 100, 1) if total_employees > 0 else 0.0
+    )
+
+    grade_distribution = GradeDistribution(
+        grade_a=grade_counts["A"],
+        grade_b=grade_counts["B"],
+        grade_c=grade_counts["C"],
+        grade_d=grade_counts["D"],
+        not_payable=grade_counts["NP"],
+    )
+
+    return ManagerDrillDownResponse(
+        manager_id=resolved_mid,
+        manager_name=manager_name,
+        manager_email=manager_email,
+        quarter_id=quarter.id if quarter else None,
+        quarter_label=quarter_label,
+        total_employees=total_employees,
+        graded_count=graded_count,
+        draft_count=draft_count,
+        not_started_count=not_started_count,
+        completion_percentage=completion_pct,
+        grade_distribution=grade_distribution,
+        employees=employees,
     )

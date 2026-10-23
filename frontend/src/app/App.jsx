@@ -30,18 +30,20 @@ function AppContent() {
 
   if (isResetPath) {
     return (
-      <ResetPasswordPage
-        initialToken={resetTokenFromUrl}
-        onDone={() => {
-          window.location.href = "/";
-        }}
-      />
+      <div className="h-full w-full overflow-y-auto overflow-x-hidden">
+        <ResetPasswordPage
+          initialToken={resetTokenFromUrl}
+          onDone={() => {
+            window.location.href = "/";
+          }}
+        />
+      </div>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--color-bg-app)] flex flex-col items-center justify-center gap-3 text-slate-500">
+      <div className="h-full w-full bg-[var(--color-bg-app)] flex flex-col items-center justify-center gap-3 text-slate-500">
         <div className="w-8 h-8 border-2 border-slate-300 border-t-[#F26522] rounded-full animate-spin" />
         <span className="text-sm font-medium">Initializing portal...</span>
       </div>
@@ -50,13 +52,17 @@ function AppContent() {
 
   // Unauthenticated routing
   if (!isAuthenticated) {
-    if (currentView === "privacy") {
-      return <PrivacyPolicyPage onBack={() => setCurrentView("dashboard")} />;
-    }
-    if (currentView === "terms") {
-      return <TermsPage onBack={() => setCurrentView("dashboard")} />;
-    }
-    return <LoginPage />;
+    return (
+      <div className="h-full w-full overflow-y-auto overflow-x-hidden">
+        {currentView === "privacy" && (
+          <PrivacyPolicyPage onBack={() => setCurrentView("dashboard")} />
+        )}
+        {currentView === "terms" && (
+          <TermsPage onBack={() => setCurrentView("dashboard")} />
+        )}
+        {currentView !== "privacy" && currentView !== "terms" && <LoginPage />}
+      </div>
+    );
   }
 
   // Authenticated application shell

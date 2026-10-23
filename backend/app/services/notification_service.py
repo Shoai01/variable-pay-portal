@@ -1,12 +1,10 @@
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ForbiddenError, NotFoundError
 from app.db.models.audit_log import AuditLog
-from app.db.models.employee import Employee
-from app.db.models.grade import QuarterlyGrade
 from app.db.models.quarter import Quarter
 from app.db.models.user import User
 from app.schemas.notifications import (
@@ -16,6 +14,7 @@ from app.schemas.notifications import (
     SendReminderResponse,
 )
 from app.services.grading_service import ensure_default_quarters
+from app.services.grading_stats import get_manager_grading_stats
 
 
 def check_payroll_or_admin(user: User) -> None:
@@ -67,95 +66,46 @@ def get_active_grading_alerts(db: Session, user: User) -> list[GradingAlertItem]
 
     for quarter in quarters:
         days_left = max(0, (quarter.grading_end_date - today).days)
+        is_manager = user.role == "Manager"
 
-        if user.role == "Manager":
+        stats = get_manager_grading_stats(
+            db, quarter.id, manager_id=user.id if is_manager else None
+        )
+        pending = sum(t.pending for t in stats)
+        if pending <= 0:
+            continue
+
+        end_str = quarter.grading_end_date.strftime("%d %b %Y")
+        if is_manager:
             # Manager-scoped: pending direct reports
-            total_assigned = (
-                db.scalar(
-                    select(func.count(Employee.id)).where(
-                        Employee.manager_id == user.id, Employee.is_active.is_(True)
-                    )
-                )
-                or 0
+            unit = "employee grade" if pending == 1 else "employee grades"
+            msg = (
+                f"{quarter.financial_year} {quarter.quarter} grading closes in {days_left} "
+                f"days ({end_str}). You have {pending} {unit} awaiting submission."
             )
-            submitted_count = (
-                db.scalar(
-                    select(func.count(QuarterlyGrade.id))
-                    .join(Employee, QuarterlyGrade.employee_id == Employee.id)
-                    .where(
-                        QuarterlyGrade.quarter_id == quarter.id,
-                        QuarterlyGrade.status == "Submitted",
-                        Employee.manager_id == user.id,
-                    )
-                )
-                or 0
-            )
-            pending = max(0, total_assigned - submitted_count)
-
-            if pending > 0:
-                is_urgent = days_left <= 5
-                unit = "employee grade" if pending == 1 else "employee grades"
-                end_str = quarter.grading_end_date.strftime("%d %b %Y")
-                msg = (
-                    f"{quarter.financial_year} {quarter.quarter} grading closes in {days_left} "
-                    f"days ({end_str}). You have {pending} {unit} awaiting submission."
-                )
-                alerts.append(
-                    GradingAlertItem(
-                        quarter_id=quarter.id,
-                        financial_year=quarter.financial_year,
-                        quarter=quarter.quarter,
-                        grading_end_date=quarter.grading_end_date,
-                        days_remaining=days_left,
-                        is_urgent=is_urgent,
-                        pending_count=pending,
-                        message=msg,
-                        action_url="/grading",
-                    )
-                )
-
+            action_url = "/grading"
         else:
             # Admin & Payroll: organization-wide pending count
-            total_assigned = (
-                db.scalar(
-                    select(func.count(Employee.id)).where(
-                        Employee.manager_id.isnot(None), Employee.is_active.is_(True)
-                    )
-                )
-                or 0
+            unit = "grade" if pending == 1 else "grades"
+            msg = (
+                f"{quarter.financial_year} {quarter.quarter} window closes in {days_left} "
+                f"days ({end_str}). {pending} employee {unit} pending across all teams."
             )
-            submitted_count = (
-                db.scalar(
-                    select(func.count(QuarterlyGrade.id)).where(
-                        QuarterlyGrade.quarter_id == quarter.id,
-                        QuarterlyGrade.status == "Submitted",
-                    )
-                )
-                or 0
-            )
-            pending = max(0, total_assigned - submitted_count)
+            action_url = "/dashboard"
 
-            if pending > 0:
-                is_urgent = days_left <= 5
-                unit = "grade" if pending == 1 else "grades"
-                end_str = quarter.grading_end_date.strftime("%d %b %Y")
-                msg = (
-                    f"{quarter.financial_year} {quarter.quarter} window closes in {days_left} "
-                    f"days ({end_str}). {pending} employee {unit} pending across all teams."
-                )
-                alerts.append(
-                    GradingAlertItem(
-                        quarter_id=quarter.id,
-                        financial_year=quarter.financial_year,
-                        quarter=quarter.quarter,
-                        grading_end_date=quarter.grading_end_date,
-                        days_remaining=days_left,
-                        is_urgent=is_urgent,
-                        pending_count=pending,
-                        message=msg,
-                        action_url="/dashboard",
-                    )
-                )
+        alerts.append(
+            GradingAlertItem(
+                quarter_id=quarter.id,
+                financial_year=quarter.financial_year,
+                quarter=quarter.quarter,
+                grading_end_date=quarter.grading_end_date,
+                days_remaining=days_left,
+                is_urgent=days_left <= 5,
+                pending_count=pending,
+                message=msg,
+                action_url=action_url,
+            )
+        )
 
     return alerts
 
@@ -172,61 +122,45 @@ def get_pending_managers_summary(
     if not quarter:
         return []
 
-    managers = db.scalars(
-        select(User).where(User.role.in_(["Manager", "Admin"]), User.is_active.is_(True))
-    ).all()
+    # Only active Manager/Admin accounts can receive a reminder; an unassigned bucket
+    # or an inactive manager has nobody to remind (the dashboard surfaces those instead).
+    candidates = [
+        t
+        for t in get_manager_grading_stats(db, quarter.id)
+        if t.manager_id is not None
+        and t.manager_is_active
+        and t.manager_role in ("Manager", "Admin")
+        and t.pending > 0
+    ]
 
-    pending_list: list[PendingManagerItem] = []
-
-    for mgr in managers:
-        assigned = (
-            db.scalar(
-                select(func.count(Employee.id)).where(
-                    Employee.manager_id == mgr.id, Employee.is_active.is_(True)
-                )
-            )
-            or 0
-        )
-        if assigned == 0:
-            continue
-
-        submitted = (
-            db.scalar(
-                select(func.count(QuarterlyGrade.id))
-                .join(Employee, QuarterlyGrade.employee_id == Employee.id)
-                .where(
-                    QuarterlyGrade.quarter_id == quarter.id,
-                    QuarterlyGrade.status == "Submitted",
-                    Employee.manager_id == mgr.id,
-                )
-            )
-            or 0
-        )
-        pending = max(0, assigned - submitted)
-
-        if pending > 0:
-            last_log = db.scalar(
-                select(AuditLog)
+    last_reminded: dict[int, datetime] = {}
+    if candidates:
+        last_reminded = {
+            entity_id: created_at
+            for entity_id, created_at in db.execute(
+                select(AuditLog.entity_id, func.max(AuditLog.created_at))
                 .where(
                     AuditLog.action == "grading_reminder_sent",
-                    AuditLog.entity_id == mgr.id,
+                    AuditLog.entity_id.in_([t.manager_id for t in candidates]),
                 )
-                .order_by(AuditLog.id.desc())
-                .limit(1)
-            )
+                .group_by(AuditLog.entity_id)
+            ).all()
+            if entity_id is not None
+        }
 
-            pending_list.append(
-                PendingManagerItem(
-                    manager_id=mgr.id,
-                    manager_name=mgr.full_name or mgr.username,
-                    manager_email=mgr.email,
-                    total_assigned=assigned,
-                    submitted_count=submitted,
-                    pending_count=pending,
-                    last_reminded_at=last_log.created_at if last_log else None,
-                )
-            )
-
+    pending_list = [
+        PendingManagerItem(
+            manager_id=t.manager_id,
+            manager_name=t.manager_name,
+            manager_email=t.manager_email,
+            total_assigned=t.total,
+            submitted_count=t.submitted,
+            pending_count=t.pending,
+            last_reminded_at=last_reminded.get(t.manager_id),
+        )
+        for t in candidates
+        if t.manager_id is not None
+    ]
     pending_list.sort(key=lambda m: m.pending_count, reverse=True)
     return pending_list
 

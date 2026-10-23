@@ -1,40 +1,59 @@
-import React from "react";
-import { AlertCircle, Clock, ArrowRight, BellRing } from "lucide-react";
+import React, { useState } from "react";
+import { AlertCircle, Clock, ArrowRight, BellRing, X } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge.jsx";
 
+/**
+ * GradingReminderBanner
+ * Executive operational notification for open/closing quarterly grading windows.
+ * Styled with an understated enterprise panel and brand accent line, rather than a loud yellow box.
+ */
 export function GradingReminderBanner({ alerts = [], onNavigate }) {
+  const [dismissedQuarterIds, setDismissedQuarterIds] = useState(() => new Set());
+
   if (!alerts || alerts.length === 0) return null;
+
+  const visibleAlerts = alerts.filter(
+    (alert) => !dismissedQuarterIds.has(alert.quarter_id),
+  );
+
+  if (visibleAlerts.length === 0) return null;
+
+  const handleDismiss = (quarterId) => {
+    setDismissedQuarterIds((prev) => new Set([...prev, quarterId]));
+  };
 
   return (
     <div className="space-y-3" role="region" aria-label="Grading Window Alerts">
-      {alerts.map((alert) => {
+      {visibleAlerts.map((alert) => {
         const isUrgent = alert.is_urgent;
-        const bannerClass = isUrgent
-          ? "bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200"
-          : "bg-amber-500/10 border-amber-500/30 text-amber-900 dark:text-amber-100";
-
-        const iconClass = isUrgent
-          ? "text-rose-600 dark:text-rose-400 bg-rose-500/20"
-          : "text-amber-600 dark:text-amber-400 bg-amber-500/20";
 
         return (
           <div
             key={alert.quarter_id}
-            className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm ${bannerClass}`}
+            className={`p-4 rounded-lg border bg-[var(--color-bg-panel)] shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all duration-200 ${
+              isUrgent
+                ? "border-l-4 border-l-rose-500 border-[var(--color-border)]"
+                : "border-l-4 border-l-[var(--color-brand-orange)] border-[var(--color-border)]"
+            }`}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 min-w-0">
               <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${iconClass}`}
+                className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
+                  isUrgent
+                    ? "bg-rose-500/15 text-rose-500 dark:text-rose-400"
+                    : "bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)]"
+                }`}
               >
                 {isUrgent ? (
-                  <AlertCircle className="w-5 h-5" />
+                  <AlertCircle className="w-4 h-4" />
                 ) : (
-                  <BellRing className="w-5 h-5" />
+                  <BellRing className="w-4 h-4" />
                 )}
               </div>
-              <div>
+
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold tracking-tight">
+                  <span className="text-xs font-bold tracking-tight text-[var(--color-text-primary)]">
                     {alert.financial_year} {alert.quarter} Grading Window Active
                   </span>
                   <Badge variant={isUrgent ? "error" : "warning"} size="sm">
@@ -43,12 +62,12 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
                     {alert.days_remaining === 1 ? "day" : "days"} left
                   </Badge>
                   {isUrgent && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">
                       Closing Soon
                     </span>
                   )}
                 </div>
-                <p className="text-xs mt-1 text-[var(--color-text-secondary)] font-medium">
+                <p className="text-xs mt-1 text-[var(--color-text-secondary)] font-normal leading-relaxed">
                   {alert.message}
                 </p>
               </div>
@@ -58,10 +77,20 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
               <button
                 type="button"
                 onClick={() => onNavigate && onNavigate("grading")}
-                className="px-3.5 py-1.5 bg-[#F26522] hover:bg-[#d95314] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring"
+                className="px-3 py-1.5 bg-[var(--color-brand-orange)] hover:bg-[#d95314] text-white text-xs font-semibold rounded-md shadow-sm transition-colors flex items-center gap-1.5 focus-ring"
               >
                 <span>Go to Grading Sheet</span>
                 <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDismiss(alert.quarter_id)}
+                className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] focus-ring transition-colors"
+                aria-label="Dismiss alert"
+                title="Dismiss reminder"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
