@@ -75,8 +75,6 @@ export function Pagination({
     return null;
   }
 
-  const startEntry = total > 0 ? (current - 1) * pageSize + 1 : 0;
-  const endEntry = total > 0 ? Math.min(current * pageSize, total) : 0;
   const go = (target) => {
     if (isLoading || target < 1 || target > pages || target === current) return;
     onPageChange(target);
@@ -89,29 +87,9 @@ export function Pagination({
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        {total > 0 ? (
-          <span className="text-xs text-[var(--color-text-secondary)] whitespace-nowrap">
-            Showing{" "}
-            <strong className="font-semibold text-[var(--color-text-primary)] font-mono">
-              {startEntry}
-            </strong>{" "}
-            to{" "}
-            <strong className="font-semibold text-[var(--color-text-primary)] font-mono">
-              {endEntry}
-            </strong>{" "}
-            of{" "}
-            <strong className="font-semibold text-[var(--color-text-primary)] font-mono">
-              {total}
-            </strong>{" "}
-            results
-          </span>
-        ) : (
-          <span className="text-xs text-[var(--color-text-muted)]">0 results</span>
-        )}
-
+      <div>
         {onPageSizeChange && (
-          <div className="flex items-center gap-1.5 pl-3 border-l border-[var(--color-border)]/60">
+          <div className="flex items-center gap-1.5">
             <span className="text-[11px] text-[var(--color-text-muted)] whitespace-nowrap">
               Rows per page
             </span>

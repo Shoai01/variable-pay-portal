@@ -76,9 +76,6 @@ describe("DataTable Primitive Component", () => {
       />,
     );
 
-    expect(screen.getByText(/Showing/)).toBeInTheDocument();
-    expect(screen.getByText("10")).toBeInTheDocument();
-    expect(screen.getByText("25")).toBeInTheDocument();
     expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument();
     expect(screen.getByLabelText("Go to page 1")).toHaveAttribute(
       "aria-current",
