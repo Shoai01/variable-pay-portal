@@ -88,6 +88,7 @@ backend/scripts/
 scratch/
 scripts/scratch/
 *.scratch.py
+sample_data/
 
 # ---------------------------------------------------------------
 # Editors, IDEs and OS files
