@@ -9,8 +9,9 @@ from app.schemas.grading import QuarterResponse
 class QuarterOption(BaseModel):
     id: int
     label: str  # e.g. "FY27 Q1"
-    status: str  # "Open" | "Upcoming" | "Closed" (grading window)
-    is_active: bool
+    status: str  # grading window status, see QuarterResponse.status
+    is_current: bool = False
+    is_future: bool = False
 
 
 class ManagerTeamStatus(BaseModel):

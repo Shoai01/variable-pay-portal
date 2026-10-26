@@ -48,3 +48,47 @@ class SalaryHistoryListResponse(BaseModel):
     total_pages: int
     summary: SalaryHistorySummary
     available_financial_years: list[str] = Field(default_factory=list)
+
+
+class SalaryImportRow(BaseModel):
+    row_number: int
+    eid: str
+    employee_name: str | None = None
+    financial_year: str
+    salary_amount: Decimal | None = None
+    increment_percentage: Decimal | None = None
+    effective_date: str | None = None
+    action: str = "create"  # "create" | "update"
+    is_valid: bool = True
+    errors: list[str] = Field(default_factory=list)
+
+
+class SalaryImportPreviewResponse(BaseModel):
+    filename: str
+    total_rows: int
+    valid_rows: int
+    invalid_rows: int
+    creates_count: int
+    updates_count: int
+    rows: list[SalaryImportRow]
+
+
+class SalaryImportCommitItem(BaseModel):
+    eid: str
+    financial_year: str
+    salary_amount: Decimal
+    increment_percentage: Decimal | None = None
+    effective_date: str
+
+
+class SalaryImportCommitRequest(BaseModel):
+    rows: list[SalaryImportCommitItem]
+
+
+class SalaryImportCommitResponse(BaseModel):
+    status: str
+    total_processed: int
+    inserted_count: int
+    updated_count: int
+    audit_log_id: int
+    message: str

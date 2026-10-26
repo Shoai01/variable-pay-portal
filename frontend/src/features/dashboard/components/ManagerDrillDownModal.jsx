@@ -6,13 +6,14 @@ import {
   AlertCircle,
   Search,
   Bell,
+  Check,
   RefreshCw,
   ExternalLink,
   ChevronRight,
 } from "lucide-react";
 import { Modal } from "../../../components/ui/Modal.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
-import { formatDate } from "../../../lib/formatters.js";
+import { formatDate, formatDateTime } from "../../../lib/formatters.js";
 import { dashboardApi } from "../api/dashboardApi.js";
 
 /**
@@ -27,6 +28,8 @@ export function ManagerDrillDownModal({
   onRemind,
   onNavigate,
   isReminding = false,
+  pendingManagerInfo = null,
+  wasRecentlyReminded = false,
 }) {
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -80,6 +83,11 @@ export function ManagerDrillDownModal({
 
   const hasPending = (data?.draft_count ?? 0) + (data?.not_started_count ?? 0) > 0;
   const canRemind = Boolean(onRemind && data?.manager_id && hasPending);
+  const lastRemindedAt =
+    data?.last_reminded_at ||
+    pendingManagerInfo?.last_reminded_at ||
+    manager?.last_reminded_at;
+  const isReminded = Boolean(lastRemindedAt || wasRecentlyReminded);
 
   return (
     <Modal
@@ -347,20 +355,36 @@ export function ManagerDrillDownModal({
             <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-between gap-3">
               <div>
                 {canRemind && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      onRemind({
-                        quarterId,
-                        managerId: data.manager_id,
-                      });
-                    }}
-                    disabled={isReminding}
-                    icon={Bell}
-                    className="text-xs bg-[var(--color-brand-orange)] hover:bg-[#d95314] text-white"
-                  >
-                    {isReminding ? "Sending Reminder..." : "Remind Manager"}
-                  </Button>
+                  <div>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        onRemind({
+                          quarterId,
+                          managerId: data.manager_id,
+                        });
+                      }}
+                      disabled={isReminding}
+                      icon={isReminded ? Check : Bell}
+                      className={`text-xs ${
+                        isReminded
+                          ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                          : "bg-[var(--color-brand-orange)] hover:bg-[#d95314] text-white"
+                      }`}
+                    >
+                      {isReminding
+                        ? "Sending Reminder..."
+                        : isReminded
+                          ? "Reminded (Send Again)"
+                          : "Remind Manager"}
+                    </Button>
+                    {isReminded && lastRemindedAt && (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1 font-medium">
+                        <Check className="w-3 h-3" />
+                        <span>Last reminded {formatDateTime(lastRemindedAt)}</span>
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 

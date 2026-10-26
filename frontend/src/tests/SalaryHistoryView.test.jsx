@@ -15,6 +15,9 @@ vi.mock("../lib/auth/AuthContext.jsx", () => ({
 vi.mock("../features/salary-history/api/salaryHistoryApi.js", () => ({
   salaryHistoryApi: {
     getSalaryHistory: vi.fn(),
+    downloadSalaryTemplate: vi.fn(),
+    previewSalaryImport: vi.fn(),
+    commitSalaryImport: vi.fn(),
   },
 }));
 
@@ -103,5 +106,35 @@ describe("SalaryHistoryView Component", () => {
     expect(screen.getByText("Access Restricted")).toBeInTheDocument();
     expect(screen.getByText(/restricted to/i)).toBeInTheDocument();
     expect(salaryHistoryApi.getSalaryHistory).not.toHaveBeenCalled();
+  });
+
+  it("opens salary import modal when 'Import Salaries' button is clicked", async () => {
+    salaryHistoryApi.getSalaryHistory.mockResolvedValueOnce(mockResponse);
+
+    render(<SalaryHistoryView />);
+
+    await screen.findByText("Aarav Sharma");
+
+    fireEvent.click(screen.getByRole("button", { name: /import salaries/i }));
+
+    expect(
+      screen.getByText("Import Salary Increment History"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Click to browse or drag and drop your salary file here/i),
+    ).toBeInTheDocument();
+  });
+
+  it("triggers template download when 'Template' button is clicked", async () => {
+    salaryHistoryApi.getSalaryHistory.mockResolvedValueOnce(mockResponse);
+    salaryHistoryApi.downloadSalaryTemplate.mockResolvedValueOnce();
+
+    render(<SalaryHistoryView />);
+
+    await screen.findByText("Aarav Sharma");
+
+    fireEvent.click(screen.getByRole("button", { name: /template/i }));
+
+    expect(salaryHistoryApi.downloadSalaryTemplate).toHaveBeenCalled();
   });
 });

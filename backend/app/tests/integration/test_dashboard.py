@@ -1,5 +1,5 @@
 from collections.abc import Generator
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import FastAPI
@@ -18,6 +18,7 @@ from app.db.models.grade import QuarterlyGrade
 from app.db.models.quarter import Quarter
 from app.db.models.user import User
 from app.main import create_app
+from app.services.quarter_service import business_today
 from app.tests.conftest import make_settings
 
 
@@ -74,18 +75,26 @@ def test_dashboard_unauthenticated_returns_401(client: TestClient) -> None:
     assert res.json()["error"]["code"] == "unauthorized"
 
 
-def test_dashboard_empty_state_for_admin(client: TestClient, db_session: Session) -> None:
+def test_admin_has_no_grading_dashboard(client: TestClient, db_session: Session) -> None:
     _create_user(db_session, "admin_user", "Admin")
+    _login(client, "admin_user")
+
+    assert client.get("/api/v1/dashboard/summary").status_code == 403
+    assert client.get("/api/v1/dashboard/managers/1/drilldown").status_code == 403
+
+
+def test_dashboard_empty_state_for_payroll(client: TestClient, db_session: Session) -> None:
+    _create_user(db_session, "payroll_user", "Payroll")
     login = client.post(
         "/api/v1/auth/login",
-        json={"username": "admin_user", "password": "Password123!"},
+        json={"username": "payroll_user", "password": "Password123!"},
     )
     client.cookies.set("vp_session", login.cookies.get("vp_session"))
 
     res = client.get("/api/v1/dashboard/summary")
     assert res.status_code == 200
     data = res.json()
-    assert data["role"] == "Admin"
+    assert data["role"] == "Payroll"
     assert data["total_employees"] == 0
     assert data["active_quarter"] is None
     assert data["graded_count"] == 0
@@ -99,7 +108,7 @@ def test_dashboard_manager_scoping_and_active_quarter(
     mgr2 = _create_user(db_session, "manager2", "Manager")
 
     # Seed Quarter with active grading window
-    today = date.today()
+    today = business_today()
     quarter = Quarter(
         financial_year="FY27",
         quarter="Q1",
@@ -107,7 +116,7 @@ def test_dashboard_manager_scoping_and_active_quarter(
         end_date=today - timedelta(days=1),
         grading_start_date=today - timedelta(days=5),
         grading_end_date=today + timedelta(days=15),
-        is_active=True,
+        window_opened_at=datetime.now(UTC),
     )
     db_session.add(quarter)
     db_session.flush()
@@ -161,7 +170,8 @@ def test_dashboard_manager_scoping_and_active_quarter(
     assert data["pending_grade_count"] == 1
     assert data["active_quarter"] is not None
     assert data["active_quarter"]["is_grading_open"] is True
-    assert data["active_quarter"]["days_remaining"] == 15
+    # Inclusive of today: the window ends 15 days from now.
+    assert data["active_quarter"]["days_remaining"] == 16
 
 
 def _login(client: TestClient, username: str) -> None:
@@ -174,7 +184,7 @@ def _login(client: TestClient, username: str) -> None:
 
 
 def _open_quarter(db: Session) -> Quarter:
-    today = date.today()
+    today = business_today()
     quarter = Quarter(
         financial_year="FY27",
         quarter="Q1",
@@ -182,7 +192,7 @@ def _open_quarter(db: Session) -> Quarter:
         end_date=today - timedelta(days=1),
         grading_start_date=today - timedelta(days=5),
         grading_end_date=today + timedelta(days=15),
-        is_active=True,
+        window_opened_at=datetime.now(UTC),
     )
     db.add(quarter)
     db.flush()
@@ -202,7 +212,7 @@ def _employee(
     emp = Employee(
         eid=eid,
         employee_name=f"Employee {eid}",
-        joining_date=date.today() - timedelta(days=400),
+        joining_date=business_today() - timedelta(days=400),
         manager_id=manager.id if manager else None,
         is_active=active,
     )
@@ -225,7 +235,7 @@ def _employee(
 def test_grade_distribution_counts_grades_as_saved_by_the_grading_screen(
     client: TestClient, db_session: Session
 ) -> None:
-    admin = _create_user(db_session, "admin_user", "Admin")
+    payroll = _create_user(db_session, "payroll_user", "Payroll")
     mgr = _create_user(db_session, "manager1", "Manager")
     quarter = _open_quarter(db_session)
     for i, grade in enumerate(["Grade A", "Grade A", "Grade B", "Grade C", "Not Payable"]):
@@ -234,7 +244,7 @@ def test_grade_distribution_counts_grades_as_saved_by_the_grading_screen(
     _employee(db_session, "G9", mgr, grade="A", quarter=quarter)
     db_session.commit()
 
-    _login(client, admin.username)
+    _login(client, payroll.username)
     data = client.get("/api/v1/dashboard/summary").json()
 
     assert data["grade_distribution"] == {
@@ -251,7 +261,7 @@ def test_grade_distribution_counts_grades_as_saved_by_the_grading_screen(
 def test_drafts_and_inactive_employees_do_not_inflate_completion(
     client: TestClient, db_session: Session
 ) -> None:
-    admin = _create_user(db_session, "admin_user", "Admin")
+    payroll = _create_user(db_session, "payroll_user", "Payroll")
     mgr = _create_user(db_session, "manager1", "Manager")
     quarter = _open_quarter(db_session)
     _employee(db_session, "E1", mgr, grade="Grade A", quarter=quarter)
@@ -260,7 +270,7 @@ def test_drafts_and_inactive_employees_do_not_inflate_completion(
     _employee(db_session, "E3", mgr, active=False, grade="Grade A", quarter=quarter)
     db_session.commit()
 
-    _login(client, admin.username)
+    _login(client, payroll.username)
     data = client.get("/api/v1/dashboard/summary").json()
 
     assert data["total_employees"] == 2
@@ -273,7 +283,7 @@ def test_drafts_and_inactive_employees_do_not_inflate_completion(
 def test_manager_rows_add_up_to_total_including_unassigned_and_non_manager_owners(
     client: TestClient, db_session: Session
 ) -> None:
-    admin = _create_user(db_session, "admin_user", "Admin")
+    payroll = _create_user(db_session, "payroll_user", "Payroll")
     mgr = _create_user(db_session, "manager1", "Manager")
     payroll = _create_user(db_session, "payroll1", "Payroll")
     quarter = _open_quarter(db_session)
@@ -284,7 +294,7 @@ def test_manager_rows_add_up_to_total_including_unassigned_and_non_manager_owner
     _employee(db_session, "E5", None)
     db_session.commit()
 
-    _login(client, admin.username)
+    _login(client, payroll.username)
     data = client.get("/api/v1/dashboard/summary").json()
 
     rows = {r["manager_name"]: r for r in data["manager_progress"]}
@@ -302,7 +312,7 @@ def test_manager_rows_add_up_to_total_including_unassigned_and_non_manager_owner
 def test_dashboard_and_alerts_report_the_same_pending_count(
     client: TestClient, db_session: Session
 ) -> None:
-    admin = _create_user(db_session, "admin_user", "Admin")
+    payroll = _create_user(db_session, "payroll_user", "Payroll")
     mgr = _create_user(db_session, "manager1", "Manager")
     quarter = _open_quarter(db_session)
     _employee(db_session, "E1", mgr, grade="Grade A", quarter=quarter)
@@ -311,7 +321,7 @@ def test_dashboard_and_alerts_report_the_same_pending_count(
     _employee(db_session, "E4", mgr, active=False, grade="Grade B", quarter=quarter)
     db_session.commit()
 
-    _login(client, admin.username)
+    _login(client, payroll.username)
     dashboard = client.get("/api/v1/dashboard/summary").json()
     alerts = client.get("/api/v1/notifications/alerts").json()
 
@@ -340,7 +350,7 @@ def test_manager_with_no_team_still_gets_an_empty_row(
 
 
 def _past_quarter(db: Session, label: str = "Q4", days_ago: int = 200) -> Quarter:
-    today = date.today()
+    today = business_today()
     quarter = Quarter(
         financial_year="FY26",
         quarter=label,
@@ -348,7 +358,7 @@ def _past_quarter(db: Session, label: str = "Q4", days_ago: int = 200) -> Quarte
         end_date=today - timedelta(days=days_ago),
         grading_start_date=today - timedelta(days=days_ago - 1),
         grading_end_date=today - timedelta(days=days_ago - 21),
-        is_active=False,
+        window_opened_at=datetime.now(UTC),
     )
     db.add(quarter)
     db.flush()
@@ -373,8 +383,8 @@ def test_manager_dashboard_requires_authentication_and_manager_role(
 ) -> None:
     assert client.get("/api/v1/dashboard/manager").status_code == 401
 
-    admin = _create_user(db_session, "admin_user", "Admin")
-    _login(client, admin.username)
+    payroll = _create_user(db_session, "payroll_user", "Payroll")
+    _login(client, payroll.username)
     assert client.get("/api/v1/dashboard/manager").status_code == 403
     assert client.get("/api/v1/dashboard/manager/pending-employees").status_code == 403
 
@@ -397,7 +407,8 @@ def test_manager_dashboard_splits_team_into_submitted_draft_and_not_started(
     data = client.get("/api/v1/dashboard/manager").json()
 
     assert data["manager_name"] == "Manager1"
-    assert data["quarter"]["is_active"] is True
+    assert data["quarter"]["is_window_open"] is True
+    assert data["quarter"]["status"] == "Open"
     assert data["team"] == {
         "total": 4,
         "submitted": 2,
@@ -532,10 +543,10 @@ def test_pending_employees_for_a_past_quarter_use_that_quarters_grades(
     assert [i["eid"] for i in client.get(f"{base}?quarter_id={past.id}").json()["items"]] == ["E2"]
 
 
-def test_manager_drilldown_admin_can_view_any_manager_and_unassigned(
+def test_manager_drilldown_payroll_can_view_any_manager_and_unassigned(
     client: TestClient, db_session: Session
 ) -> None:
-    admin = _create_user(db_session, "admin_user", "Admin")
+    payroll = _create_user(db_session, "payroll_user", "Payroll")
     mgr = _create_user(db_session, "drill_mgr", "Manager")
     quarter = _open_quarter(db_session)
 
@@ -556,7 +567,7 @@ def test_manager_drilldown_admin_can_view_any_manager_and_unassigned(
     e_unassigned = _employee(db_session, "U001", None)
     db_session.commit()
 
-    _login(client, admin.username)
+    _login(client, payroll.username)
 
     # Drill down into mgr
     res = client.get(f"/api/v1/dashboard/managers/{mgr.id}/drilldown")
@@ -623,11 +634,11 @@ def test_manager_drilldown_manager_can_only_view_own_team(
 def test_manager_drilldown_not_found(
     client: TestClient, db_session: Session
 ) -> None:
-    admin = _create_user(db_session, "admin_user", "Admin")
+    payroll = _create_user(db_session, "payroll_user", "Payroll")
     mgr = _create_user(db_session, "mgr_user", "Manager")
     db_session.commit()
 
-    _login(client, admin.username)
+    _login(client, payroll.username)
 
     # Non-existent manager
     res_bad_mgr = client.get("/api/v1/dashboard/managers/99999/drilldown")

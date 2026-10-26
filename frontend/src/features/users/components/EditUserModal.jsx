@@ -5,8 +5,16 @@ import { Input } from "../../../components/ui/Input.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
 import { userApi } from "../api/userApi.js";
+import { useToast } from "../../../components/ui/Toast.jsx";
 
-export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
+export function EditUserModal({
+  isOpen,
+  onClose,
+  user,
+  onSuccess,
+  onUpdated,
+}) {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState("profile"); // 'profile' | 'password'
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -17,7 +25,6 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -29,7 +36,6 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
       setNewPassword("");
       setConfirmPassword("");
       setErrorMsg("");
-      setSuccessMsg("");
       setActiveTab("profile");
     }
   }, [user]);
@@ -39,7 +45,6 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
     setErrorMsg("");
-    setSuccessMsg("");
 
     if (!fullName.trim()) {
       setErrorMsg("Full name is required.");
@@ -60,8 +65,11 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
         is_active: isActive,
       });
 
-      setSuccessMsg("User profile updated successfully.");
-      if (onSuccess) onSuccess();
+      toast.success(`${fullName.trim()} was updated.`, {
+        title: "Profile updated",
+      });
+      const notify = onSuccess || onUpdated;
+      if (notify) notify();
     } catch (err) {
       setErrorMsg(err.message || "Failed to update user profile.");
     } finally {
@@ -72,7 +80,6 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
   const handleResetPassword = async (e) => {
     e.preventDefault();
     setErrorMsg("");
-    setSuccessMsg("");
 
     if (newPassword !== confirmPassword) {
       setErrorMsg("Passwords do not match.");
@@ -82,12 +89,13 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
     setIsSubmitting(true);
     try {
       await userApi.resetPassword(user.id, newPassword);
-      setSuccessMsg(
-        "Password reset successfully. User sessions have been revoked.",
-      );
+      toast.success("Password reset. The user's sessions have been signed out.", {
+        title: "Password reset",
+      });
       setNewPassword("");
       setConfirmPassword("");
-      if (onSuccess) onSuccess();
+      const notify = onSuccess || onUpdated;
+      if (notify) notify();
     } catch (err) {
       setErrorMsg(err.message || "Failed to reset password.");
     } finally {
@@ -111,7 +119,6 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
             onClick={() => {
               setActiveTab("profile");
               setErrorMsg("");
-              setSuccessMsg("");
             }}
             className={`pb-2.5 px-4 text-xs font-semibold border-b-2 transition-colors ${
               activeTab === "profile"
@@ -126,7 +133,6 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
             onClick={() => {
               setActiveTab("password");
               setErrorMsg("");
-              setSuccessMsg("");
             }}
             className={`pb-2.5 px-4 text-xs font-semibold border-b-2 transition-colors ${
               activeTab === "password"
@@ -141,12 +147,6 @@ export function EditUserModal({ isOpen, onClose, user, onSuccess }) {
         {errorMsg && (
           <Alert variant="error" title="Action Failed">
             {errorMsg}
-          </Alert>
-        )}
-
-        {successMsg && (
-          <Alert variant="success" title="Success">
-            {successMsg}
           </Alert>
         )}
 

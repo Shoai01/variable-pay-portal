@@ -1,12 +1,19 @@
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.models.mixins import FACTOR, MONEY, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.db.models.company_performance import CompanyPerformance
+    from app.db.models.employee import Employee
+    from app.db.models.policy import PolicyVersion
+    from app.db.models.quarter import Quarter
+    from app.db.models.user import User
 
 
 class PayoutCalculation(TimestampMixin, Base):
@@ -47,3 +54,14 @@ class PayoutCalculation(TimestampMixin, Base):
     # Every input used (grade, factors, dates, amounts) so the result can be reproduced.
     input_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
     calculated_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+
+    # Relationships
+    employee: Mapped["Employee"] = relationship("Employee", foreign_keys=[employee_id])
+    quarter: Mapped["Quarter"] = relationship("Quarter", foreign_keys=[quarter_id])
+    policy_version: Mapped["PolicyVersion"] = relationship(
+        "PolicyVersion", foreign_keys=[policy_version_id]
+    )
+    company_performance: Mapped["CompanyPerformance | None"] = relationship(
+        "CompanyPerformance", foreign_keys=[company_performance_id]
+    )
+    calculator: Mapped["User"] = relationship("User", foreign_keys=[calculated_by])

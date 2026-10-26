@@ -4,14 +4,11 @@ Stage 6 Implementation: Identifies managers with pending grade assignments
 and dispatches reminder notifications prior to window closure.
 """
 
-from datetime import date
-
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.audit_log import AuditLog
-from app.db.models.quarter import Quarter
 from app.services.grading_stats import get_manager_grading_stats
+from app.services.quarter_service import business_today, days_remaining, get_open_quarters
 
 
 def run_grading_window_reminders(db: Session) -> int:
@@ -19,14 +16,8 @@ def run_grading_window_reminders(db: Session) -> int:
 
     Returns the total count of automated reminders dispatched.
     """
-    today = date.today()
-    open_quarters = db.scalars(
-        select(Quarter).where(
-            Quarter.is_active.is_(True),
-            Quarter.grading_start_date <= today,
-            today <= Quarter.grading_end_date,
-        )
-    ).all()
+    today = business_today()
+    open_quarters = get_open_quarters(db, today)
 
     total_reminded = 0
 
@@ -36,7 +27,7 @@ def run_grading_window_reminders(db: Session) -> int:
             if (
                 team.manager_id is None
                 or not team.manager_is_active
-                or team.manager_role not in ("Manager", "Admin")
+                or team.manager_role != "Manager"
                 or team.pending == 0
             ):
                 continue
@@ -54,7 +45,7 @@ def run_grading_window_reminders(db: Session) -> int:
                         "manager_id": team.manager_id,
                         "manager_name": team.manager_name,
                         "pending_count": team.pending,
-                        "days_remaining": max(0, (q.grading_end_date - today).days),
+                        "days_remaining": days_remaining(q, today),
                     },
                 )
             )

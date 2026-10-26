@@ -5,6 +5,7 @@ import { Input } from "../../../components/ui/Input.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
 import { userApi } from "../api/userApi.js";
+import { useToast } from "../../../components/ui/Toast.jsx";
 
 function generateSecurePassword() {
   const chars =
@@ -16,7 +17,13 @@ function generateSecurePassword() {
   return pass;
 }
 
-export function CreateUserModal({ isOpen, onClose, onSuccess }) {
+export function CreateUserModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  onCreated,
+}) {
+  const toast = useToast();
   const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -88,8 +95,12 @@ export function CreateUserModal({ isOpen, onClose, onSuccess }) {
         password,
       });
 
+      toast.success(`Account ${username.trim()} was created.`, {
+        title: "User created",
+      });
       handleClose();
-      if (onSuccess) onSuccess();
+      const notify = onSuccess || onCreated;
+      if (notify) notify();
     } catch (err) {
       setServerError(err.message || "Failed to create user account.");
     } finally {

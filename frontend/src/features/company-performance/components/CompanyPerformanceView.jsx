@@ -8,7 +8,6 @@ import {
   RefreshCw,
   Edit2,
   Trash2,
-  CheckCircle2,
   AlertTriangle,
   X,
 } from "lucide-react";
@@ -29,7 +28,6 @@ export function CompanyPerformanceView() {
     isLoading,
     isSaving,
     error,
-    successMessage,
     fetchData,
     handleCreate,
     handleUpdate,
@@ -55,7 +53,7 @@ export function CompanyPerformanceView() {
     setEditingItem(null);
     setFormError("");
     // Default to the first active quarter or first quarter
-    const activeQ = quarters.find((q) => q.is_active) || quarters[0];
+    const activeQ = quarters.find((q) => q.is_current) || quarters[0];
     setFormData({
       quarter_id: activeQ ? String(activeQ.id) : "",
       performance_percentage: "100.00",
@@ -202,16 +200,16 @@ export function CompanyPerformanceView() {
           badge="Most recent milestone"
         />
         <StatCard
-          title="Active Quarter Achievement"
+          title="Current Quarter Achievement"
           value={
-            summary.active_quarter_performance !== null &&
-            summary.active_quarter_performance !== undefined
-              ? formatPercentage(summary.active_quarter_performance, 1)
+            summary.current_quarter_performance !== null &&
+            summary.current_quarter_performance !== undefined
+              ? formatPercentage(summary.current_quarter_performance, 1)
               : "Pending"
           }
           icon={Calendar}
           variant="amber"
-          badge="FY27 Active Period"
+          badge="Current quarter"
         />
         <StatCard
           title="Recorded Milestones"
@@ -222,24 +220,7 @@ export function CompanyPerformanceView() {
         />
       </div>
 
-      {/* Alert Banners */}
-      {successMessage && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between text-xs sm:text-sm text-emerald-600 dark:text-emerald-400">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={clearMessages}
-            className="text-emerald-700 dark:text-emerald-300 hover:opacity-75 focus-ring"
-            aria-label="Dismiss message"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
+      {/* Load failures stay on the page; save results appear as toasts. */}
       {error && (
         <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-center justify-between text-xs sm:text-sm text-rose-600 dark:text-rose-400">
           <div className="flex items-center gap-2">
@@ -356,9 +337,9 @@ export function CompanyPerformanceView() {
                         </Badge>
                       </td>
                       <td className="px-4 py-3.5">
-                        {item.is_active_quarter ? (
+                        {item.is_current_quarter ? (
                           <Badge variant="orange" size="sm">
-                            Active Quarter
+                            Current Quarter
                           </Badge>
                         ) : (
                           <Badge variant="neutral" size="sm">
@@ -469,6 +450,12 @@ export function CompanyPerformanceView() {
                     onChange={(e) => {
                       const qId = e.target.value;
                       const selQ = quarters.find((q) => String(q.id) === qId);
+                      if (selQ) {
+                        // Server date: a quarter must have ended to carry a result.
+                        const isFuture =
+                          selQ.is_future || selQ.end_date >= selQ.today;
+                        if (isFuture) return;
+                      }
                       setFormData((prev) => ({
                         ...prev,
                         quarter_id: qId,
@@ -481,12 +468,25 @@ export function CompanyPerformanceView() {
                     className="w-full bg-[var(--color-bg-app)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-xs text-[var(--color-text-primary)] focus-ring"
                   >
                     <option value="">Select a quarter...</option>
-                    {quarters.map((q) => (
-                      <option key={q.id} value={q.id}>
-                        {q.financial_year} {q.quarter} ({q.start_date} to{" "}
-                        {q.end_date}){q.is_active ? " - Active" : ""}
-                      </option>
-                    ))}
+                    {quarters.map((q) => {
+                      const isFuture = q.is_future || q.end_date >= q.today;
+                      return (
+                        <option
+                          key={q.id}
+                          value={q.id}
+                          disabled={isFuture}
+                          className={
+                            isFuture
+                              ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
+                              : ""
+                          }
+                        >
+                          {q.financial_year} {q.quarter} ({q.start_date} to{" "}
+                          {q.end_date}){q.is_current ? " - Current" : ""}{" "}
+                          {isFuture ? "(Upcoming - Not Ended)" : ""}
+                        </option>
+                      );
+                    })}
                   </select>
                 )}
               </div>

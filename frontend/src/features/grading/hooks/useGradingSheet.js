@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../../lib/auth/AuthContext.jsx";
 import { gradingApi } from "../api/gradingApi.js";
+import { useToast } from "../../../components/ui/Toast.jsx";
 
 /**
  * Custom hook encapsulating quarterly grading business logic and state.
@@ -8,6 +9,7 @@ import { gradingApi } from "../api/gradingApi.js";
  */
 export function useGradingSheet() {
   const { user } = useAuth();
+  const toast = useToast();
   const isManager = user?.role === "Manager";
 
   const [quarters, setQuarters] = useState([]);
@@ -15,8 +17,8 @@ export function useGradingSheet() {
   const [sheetData, setSheetData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  // Only load failures live on the page; the outcome of a save is a toast.
   const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
 
   // Map employee_id -> { grade, not_payable_reason, touched }
   const [gradeEdits, setGradeEdits] = useState({});
@@ -57,7 +59,6 @@ export function useGradingSheet() {
 
   const changeQuarter = (quarterId) => {
     setSelectedQuarterId(quarterId);
-    setSuccessMsg("");
     loadSheet(quarterId);
   };
 
@@ -102,7 +103,6 @@ export function useGradingSheet() {
   const saveGrades = async (status) => {
     if (!sheetData?.quarter?.id) return;
     setErrorMsg("");
-    setSuccessMsg("");
 
     const items = [];
     const validationErrors = [];
@@ -134,7 +134,7 @@ export function useGradingSheet() {
     });
 
     if (validationErrors.length > 0) {
-      setErrorMsg(validationErrors[0]);
+      toast.error(validationErrors[0], { title: "Cannot save grades" });
       return false;
     }
 
@@ -143,11 +143,11 @@ export function useGradingSheet() {
         isManager &&
         (sheetData.employees || []).some((e) => e.status === "Submitted")
       ) {
-        setErrorMsg(
+        toast.info(
           "All selected employee grades have already been submitted and finalized.",
         );
       } else {
-        setErrorMsg("Please select at least one employee grade before saving.");
+        toast.warning("Please select at least one employee grade before saving.");
       }
       return false;
     }
@@ -159,11 +159,15 @@ export function useGradingSheet() {
         status,
         items,
       });
-      setSuccessMsg(res.message || "Grades saved successfully.");
+      toast.success(res.message || "Grades saved successfully.", {
+        title: status === "Submitted" ? "Grades submitted" : "Draft saved",
+      });
       await loadSheet(sheetData.quarter.id);
       return true;
     } catch (err) {
-      setErrorMsg(err.message || "Failed to save grades.");
+      toast.error(err.message || "Failed to save grades.", {
+        title: "Grades not saved",
+      });
       return false;
     } finally {
       setIsSaving(false);
@@ -187,16 +191,12 @@ export function useGradingSheet() {
     isLoading,
     isSaving,
     errorMsg,
-    successMsg,
     gradeEdits,
     changeQuarter,
     updateGrade,
     updateReason,
     saveGrades,
     reload: () => loadSheet(selectedQuarterId),
-    clearAlerts: () => {
-      setErrorMsg("");
-      setSuccessMsg("");
-    },
+    clearAlerts: () => setErrorMsg(""),
   };
 }

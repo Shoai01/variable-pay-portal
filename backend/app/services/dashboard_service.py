@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ForbiddenError, NotFoundError
@@ -25,45 +25,50 @@ from app.services.grading_stats import (
     get_manager_grading_stats,
     grade_bucket,
 )
+from app.services.quarter_service import (
+    business_today,
+    days_remaining,
+    is_window_open,
+    resolve_default_quarter,
+    window_status,
+)
 
 
 def get_quarter_windows(db: Session, today: date) -> list[QuarterWindowItem]:
-    """Grading windows of the most recent quarters with Open/Upcoming/Closed status."""
+    """Grading windows of the four most recent quarters that have started, oldest first."""
     quarters = db.scalars(
-        select(Quarter).order_by(Quarter.financial_year.desc(), Quarter.quarter.asc()).limit(4)
+        select(Quarter)
+        .where(Quarter.start_date <= today)
+        .order_by(Quarter.start_date.desc())
+        .limit(4)
     ).all()
     windows: list[QuarterWindowItem] = []
-    for q in quarters:
-        if today < q.grading_start_date:
-            status = "Upcoming"
-        elif q.grading_start_date <= today <= q.grading_end_date:
-            status = "Open"
+    for q in reversed(quarters):
+        if q.grading_start_date and q.grading_end_date:
+            start_str = q.grading_start_date.strftime("%d %b %Y")
+            end_str = q.grading_end_date.strftime("%d %b %Y")
+            period_label = f"{start_str} - {end_str}"
         else:
-            status = "Closed"
-
-        start_str = q.grading_start_date.strftime("%d %b %Y")
-        end_str = q.grading_end_date.strftime("%d %b %Y")
+            period_label = "Not opened by Payroll"
         windows.append(
             QuarterWindowItem(
-                quarter_name=f"{q.quarter} Grading Window",
-                period_label=f"{start_str} - {end_str}",
-                status=status,
+                quarter_name=f"{q.financial_year} {q.quarter} Grading Window",
+                period_label=period_label,
+                status=window_status(q, today),
             )
         )
     return windows
 
 
 def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
-    today = date.today()
+    if user.role not in ("Manager", "Payroll"):
+        raise ForbiddenError("The grading dashboard is available to Payroll and Managers only.")
+    today = business_today()
 
-    # 1. Active Quarter & Grading Window
-    quarter = db.scalar(
-        select(Quarter).where(Quarter.is_active.is_(True)).order_by(Quarter.id.desc()).limit(1)
-    )
+    # 1. Current quarter & its grading window
+    quarter = resolve_default_quarter(db, today)
     quarter_summary: ActiveQuarterSummary | None = None
     if quarter:
-        is_open = quarter.grading_start_date <= today <= quarter.grading_end_date
-        days_left = max(0, (quarter.grading_end_date - today).days) if is_open else None
         quarter_summary = ActiveQuarterSummary(
             id=quarter.id,
             financial_year=quarter.financial_year,
@@ -72,8 +77,9 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
             end_date=quarter.end_date,
             grading_start_date=quarter.grading_start_date,
             grading_end_date=quarter.grading_end_date,
-            is_grading_open=is_open,
-            days_remaining=days_left,
+            is_grading_open=is_window_open(quarter, today),
+            days_remaining=days_remaining(quarter, today),
+            window_status=window_status(quarter, today),
         )
 
     # 2-4. Totals, grade distribution and manager-wise status, all from one shared source
@@ -105,6 +111,23 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
         )
         not_payable_count = grade_dist.not_payable
 
+    # Fetch last reminded timestamps for candidate managers
+    candidate_mids = [user.id] if is_manager else [t.manager_id for t in team_stats if t.manager_id is not None]
+    last_reminded: dict[int, datetime] = {}
+    if candidate_mids:
+        last_reminded = {
+            entity_id: created_at
+            for entity_id, created_at in db.execute(
+                select(AuditLog.entity_id, func.max(AuditLog.created_at))
+                .where(
+                    AuditLog.action.in_(["grading_reminder_sent", "automated_reminder_dispatched"]),
+                    AuditLog.entity_id.in_(candidate_mids),
+                )
+                .group_by(AuditLog.entity_id)
+            ).all()
+            if entity_id is not None
+        }
+
     if is_manager:
         # A manager's own row, even when they have no assigned employees yet.
         manager_items = [
@@ -115,6 +138,7 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
                 graded=graded_count,
                 pending=pending_count,
                 completion_percentage=completion_pct,
+                last_reminded_at=last_reminded.get(user.id),
             )
         ]
     else:
@@ -126,6 +150,7 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
                 graded=t.submitted,
                 pending=t.pending,
                 completion_percentage=t.completion_percentage,
+                last_reminded_at=last_reminded.get(t.manager_id) if t.manager_id is not None else None,
             )
             for t in team_stats
         ]
@@ -142,9 +167,7 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
     )
 
     # 7. Recent Activity
-    act_query = select(AuditLog)
-    if user.role != "Admin":
-        act_query = act_query.where(AuditLog.user_id == user.id)
+    act_query = select(AuditLog).where(AuditLog.user_id == user.id)
     recent_logs = db.scalars(act_query.order_by(AuditLog.id.desc()).limit(5)).all()
 
     activity_items = [
@@ -186,12 +209,12 @@ def get_manager_drilldown(
     if user.role == "Manager":
         if manager_id != user.id:
             raise ForbiddenError("You are not authorized to view another manager's direct reports.")
-    elif user.role not in ("Admin", "Payroll"):
+    elif user.role != "Payroll":
         raise ForbiddenError("You are not authorized to view manager drill-down details.")
 
     # 2. Resolve manager entity
     if manager_id == 0:
-        if user.role not in ("Admin", "Payroll"):
+        if user.role != "Payroll":
             raise ForbiddenError("You are not authorized to view unassigned employees.")
         manager_name = "Unassigned"
         manager_email = None
@@ -210,9 +233,7 @@ def get_manager_drilldown(
         if not quarter:
             raise NotFoundError(f"Quarter with ID {quarter_id} not found.")
     else:
-        quarter = db.scalar(
-            select(Quarter).where(Quarter.is_active.is_(True)).order_by(Quarter.id.desc()).limit(1)
-        ) or db.scalar(select(Quarter).order_by(Quarter.id.desc()).limit(1))
+        quarter = resolve_default_quarter(db, business_today())
 
     quarter_label = f"{quarter.financial_year} {quarter.quarter}" if quarter else "No Active Quarter"
 
@@ -296,6 +317,15 @@ def get_manager_drilldown(
         not_payable=grade_counts["NP"],
     )
 
+    last_reminded_at: datetime | None = None
+    if resolved_mid is not None:
+        last_reminded_at = db.scalar(
+            select(func.max(AuditLog.created_at)).where(
+                AuditLog.action.in_(["grading_reminder_sent", "automated_reminder_dispatched"]),
+                AuditLog.entity_id == resolved_mid,
+            )
+        )
+
     return ManagerDrillDownResponse(
         manager_id=resolved_mid,
         manager_name=manager_name,
@@ -307,6 +337,7 @@ def get_manager_drilldown(
         draft_count=draft_count,
         not_started_count=not_started_count,
         completion_percentage=completion_pct,
+        last_reminded_at=last_reminded_at,
         grade_distribution=grade_distribution,
         employees=employees,
     )

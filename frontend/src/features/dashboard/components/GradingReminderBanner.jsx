@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { AlertCircle, Clock, ArrowRight, BellRing, X } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge.jsx";
+import { formatDate } from "../../../lib/formatters.js";
 
 /**
  * GradingReminderBanner
@@ -54,12 +55,16 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold tracking-tight text-[var(--color-text-primary)]">
-                    {alert.financial_year} {alert.quarter} Grading Window Active
+                    {alert.financial_year} {alert.quarter}{" "}
+                    {alert.window_status === "Scheduled"
+                      ? "Grading Window Scheduled"
+                      : "Grading Window Active"}
                   </span>
                   <Badge variant={isUrgent ? "error" : "warning"} size="sm">
                     <Clock className="w-3 h-3 mr-1 inline" />
-                    {alert.days_remaining}{" "}
-                    {alert.days_remaining === 1 ? "day" : "days"} left
+                    {alert.window_status === "Scheduled"
+                      ? `Opens ${formatDate(alert.grading_start_date)}`
+                      : `${alert.days_remaining} ${alert.days_remaining === 1 ? "day" : "days"} left`}
                   </Badge>
                   {isUrgent && (
                     <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">

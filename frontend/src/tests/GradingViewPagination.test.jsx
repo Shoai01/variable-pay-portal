@@ -26,7 +26,7 @@ const quarter = {
   end_date: "2026-09-30",
   grading_start_date: "2026-10-01",
   grading_end_date: "2026-11-20",
-  is_active: true,
+  is_current: true,
   is_window_open: true,
   days_remaining: 18,
 };

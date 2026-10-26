@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,6 +36,8 @@ class Settings(BaseSettings):
     # Comma-separated list of exact origins, e.g. "http://localhost:5173".
     allowed_origins: str = ""
     log_level: LogLevel = "INFO"
+    # Business calendar: "today" for quarter and grading-window rules is the date in this zone.
+    business_timezone: str = "Asia/Kolkata"
     # Apply Alembic migrations on startup. Unset = on in development only; setting it to true
     # in staging/production is rejected (schema changes there are deliberate deployment steps).
     auto_migrate_on_startup: bool | None = None
@@ -61,6 +64,15 @@ class Settings(BaseSettings):
     smtp_from_email: str = "noreply@variablepay.example.com"
     smtp_tls: bool = True
     frontend_base_url: str = "http://localhost:5173"
+
+    @field_validator("business_timezone")
+    @classmethod
+    def _validate_business_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("BUSINESS_TIMEZONE must be a valid IANA time zone name") from exc
+        return value
 
     @field_validator("api_prefix")
     @classmethod

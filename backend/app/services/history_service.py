@@ -18,66 +18,6 @@ from app.schemas.salary_history import (
 LAST_THREE_FINANCIAL_YEARS = ["FY24", "FY25", "FY26"]
 
 
-def ensure_default_salary_history(db: Session) -> None:
-    """Seed baseline 3-year salary progression records for demo employees if table is empty."""
-    existing_count = db.scalar(select(func.count(SalaryHistory.id))) or 0
-    if existing_count > 0:
-        return
-
-    employees = db.scalars(select(Employee).where(Employee.is_active.is_(True))).all()
-    if not employees:
-        return
-
-    records_to_seed: list[SalaryHistory] = []
-    for emp in employees:
-        # Base salary between 6.5L and 15L depending on employee ID
-        base_amount = Decimal("650000.00") + Decimal((emp.id % 12) * 75000)
-
-        # FY24: Initial record
-        records_to_seed.append(
-            SalaryHistory(
-                employee_id=emp.id,
-                financial_year="FY24",
-                salary_amount=base_amount,
-                increment_percentage=Decimal("8.50"),
-                effective_date=date(2023, 4, 1),
-            )
-        )
-
-        # FY25: ~10% increment
-        inc_fy25 = Decimal("10.00") + Decimal((emp.id % 4) * 0.5)
-        salary_fy25 = (base_amount * (Decimal("1") + (inc_fy25 / Decimal("100")))).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
-        )
-        records_to_seed.append(
-            SalaryHistory(
-                employee_id=emp.id,
-                financial_year="FY25",
-                salary_amount=salary_fy25,
-                increment_percentage=inc_fy25,
-                effective_date=date(2024, 4, 1),
-            )
-        )
-
-        # FY26: ~11-13% increment
-        inc_fy26 = Decimal("11.50") + Decimal((emp.id % 5) * 0.5)
-        salary_fy26 = (salary_fy25 * (Decimal("1") + (inc_fy26 / Decimal("100")))).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
-        )
-        records_to_seed.append(
-            SalaryHistory(
-                employee_id=emp.id,
-                financial_year="FY26",
-                salary_amount=salary_fy26,
-                increment_percentage=inc_fy26,
-                effective_date=date(2025, 4, 1),
-            )
-        )
-
-    db.add_all(records_to_seed)
-    db.commit()
-
-
 def get_salary_history_progression(
     db: Session,
     user: User,
@@ -86,13 +26,9 @@ def get_salary_history_progression(
     page: int = 1,
     page_size: int = 10,
 ) -> SalaryHistoryListResponse:
-    # Strict role boundary: only Payroll and Admin can view compensation details
-    if user.role not in ("Admin", "Payroll"):
-        raise ForbiddenError(
-            "Access denied: Salary history is restricted to Payroll and Administrator roles."
-        )
-
-    ensure_default_salary_history(db)
+    # Strict role boundary: only Payroll can view compensation details
+    if user.role != "Payroll":
+        raise ForbiddenError("Access denied: Salary history is restricted to the Payroll role.")
 
     # 1. Base Query on Employees
     emp_query = (

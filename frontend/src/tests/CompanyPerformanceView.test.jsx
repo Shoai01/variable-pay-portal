@@ -22,7 +22,8 @@ describe("CompanyPerformanceView Component", () => {
       quarter: "Q1",
       start_date: "2026-04-01",
       end_date: "2026-06-30",
-      is_active: false,
+      is_current: false,
+      today: "2026-10-26",
     },
     {
       id: 2,
@@ -30,7 +31,8 @@ describe("CompanyPerformanceView Component", () => {
       quarter: "Q2",
       start_date: "2026-07-01",
       end_date: "2026-09-30",
-      is_active: true,
+      is_current: true,
+      today: "2026-10-26",
     },
   ];
 
@@ -43,7 +45,7 @@ describe("CompanyPerformanceView Component", () => {
         quarter: "Q1",
         quarter_start_date: "2026-04-01",
         quarter_end_date: "2026-06-30",
-        is_active_quarter: false,
+        is_current_quarter: false,
         performance_percentage: "98.50",
         effective_date: "2026-06-30",
         remarks: "Q1 corporate target achievement",
@@ -57,7 +59,7 @@ describe("CompanyPerformanceView Component", () => {
         quarter: "Q2",
         quarter_start_date: "2026-07-01",
         quarter_end_date: "2026-09-30",
-        is_active_quarter: true,
+        is_current_quarter: true,
         performance_percentage: "104.20",
         effective_date: "2026-09-30",
         remarks: "Q2 target exceeded",
@@ -69,7 +71,7 @@ describe("CompanyPerformanceView Component", () => {
       total_entries: 2,
       average_performance: "101.35",
       latest_performance: "104.20",
-      active_quarter_performance: "104.20",
+      current_quarter_performance: "104.20",
     },
   };
 

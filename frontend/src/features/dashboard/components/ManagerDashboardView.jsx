@@ -100,6 +100,26 @@ export function ManagerDashboardView({ onNavigate }) {
 
   const isWindowOpen = Boolean(quarter?.is_window_open);
   const daysRemaining = quarter?.days_remaining ?? 0;
+  const windowStatus = quarter?.status;
+  const windowBadgeText = isWindowOpen
+    ? `${daysRemaining} days left`
+    : windowStatus === "Scheduled"
+      ? `Opens ${formatDate(quarter?.grading_start_date)}`
+      : windowStatus === "Not Opened" || windowStatus === "Upcoming"
+        ? "Window not opened"
+        : "Window closed";
+  const windowNoticeTitle =
+    windowStatus === "Scheduled"
+      ? "Evaluation window opens soon:"
+      : windowStatus === "Not Opened" || windowStatus === "Upcoming"
+        ? "Evaluation window not opened:"
+        : "Evaluation window closed:";
+  const windowNoticeBody =
+    windowStatus === "Scheduled"
+      ? `Grading opens on ${formatDate(quarter?.grading_start_date)}. Until then this quarter is read-only.`
+      : windowStatus === "Not Opened" || windowStatus === "Upcoming"
+        ? "Payroll has not opened grading for this quarter yet. You will be notified as soon as it opens."
+        : "This quarter is read-only. Grading cannot be edited. You can inspect submitted ratings and review previous team outcomes.";
   const quarterLabel = quarter?.quarter
     ? `${quarter?.financial_year || ""} ${quarter?.quarter}`
     : "Active Quarter";
@@ -120,7 +140,7 @@ export function ManagerDashboardView({ onNavigate }) {
                   : "bg-[var(--color-bg-app)] text-[var(--color-text-muted)] border-[var(--color-border)]"
               }`}
             >
-              {isWindowOpen ? `${daysRemaining} days left` : "Window closed"}
+              {windowBadgeText}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] mt-1">
@@ -138,14 +158,33 @@ export function ManagerDashboardView({ onNavigate }) {
               id="mgr-quarter-select"
               aria-label="Select Financial Quarter"
               value={selectedQuarterId || quarter?.id || ""}
-              onChange={(e) => changeQuarter(Number(e.target.value))}
+              onChange={(e) => {
+                const targetId = Number(e.target.value);
+                const targetQ = available_quarters.find((q) => q.id === targetId);
+                if (targetQ?.is_future) {
+                  return;
+                }
+                changeQuarter(targetId);
+              }}
               className="px-3 py-1.5 text-xs font-semibold rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-orange)] cursor-pointer"
             >
-              {available_quarters.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.label} {q.status ? `(${q.status})` : ""}
-                </option>
-              ))}
+              {available_quarters.map((q) => {
+                const isFuture = Boolean(q.is_future || q.status === "Upcoming");
+                return (
+                  <option
+                    key={q.id}
+                    value={q.id}
+                    disabled={isFuture}
+                    className={
+                      isFuture
+                        ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
+                        : ""
+                    }
+                  >
+                    {q.label} {isFuture ? "(Upcoming - Not Available)" : (q.status ? `(${q.status})` : "")}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -171,9 +210,9 @@ export function ManagerDashboardView({ onNavigate }) {
           <AlertCircle className="w-5 h-5 text-[var(--color-status-info)] shrink-0 mt-0.5" />
           <div>
             <span className="font-semibold text-[var(--color-status-info)]">
-              Evaluation window closed:
+              {windowNoticeTitle}
             </span>{" "}
-            This quarter is read-only. Grading cannot be edited. You can inspect submitted ratings and review previous team outcomes.
+            {windowNoticeBody}
           </div>
         </div>
       )}
@@ -552,23 +591,41 @@ export function ManagerDashboardView({ onNavigate }) {
                 const badgeClass = isOpen
                   ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border-[var(--color-status-success)]/30"
                   : isUpcoming
-                    ? "bg-[var(--color-status-info-bg)] text-[var(--color-status-info)] border-[var(--color-status-info)]/30"
+                    ? "bg-[var(--color-bg-app)] text-[var(--color-text-muted)] border-[var(--color-border)]/60"
                     : "bg-[var(--color-bg-app)] text-[var(--color-text-muted)] border-[var(--color-border)]";
 
                 return (
                   <div
                     key={win.quarter_name}
-                    className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-app)]/30 flex items-center justify-between gap-3"
+                    className={`p-3 rounded-lg border transition-colors flex items-center justify-between gap-3 ${
+                      isOpen
+                        ? "border-l-4 border-l-[var(--color-brand-orange)] border-[var(--color-border)] bg-[var(--color-brand-orange)]/5"
+                        : isUpcoming
+                          ? "border-dashed border-[var(--color-border)]/60 bg-[var(--color-bg-app)]/20 opacity-60"
+                          : "border-[var(--color-border)] bg-[var(--color-bg-app)]/30"
+                    }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-md bg-[var(--color-border)]/30 text-[var(--color-text-secondary)]">
+                      <div
+                        className={`p-2 rounded-md ${
+                          isUpcoming
+                            ? "bg-[var(--color-border)]/10 text-[var(--color-text-muted)]"
+                            : "bg-[var(--color-border)]/30 text-[var(--color-text-secondary)]"
+                        }`}
+                      >
                         <Calendar className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-xs font-semibold text-[var(--color-text-primary)]">
+                        <p
+                          className={`text-xs font-semibold ${
+                            isUpcoming
+                              ? "text-[var(--color-text-muted)] italic"
+                              : "text-[var(--color-text-primary)]"
+                          }`}
+                        >
                           {win.quarter_name}
                         </p>
-                        <p className="text-[11px] text-[var(--color-text-secondary)] mt-0.5">
+                        <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
                           {win.period_label}
                         </p>
                       </div>

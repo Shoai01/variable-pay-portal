@@ -36,7 +36,7 @@ const quarterOpen = {
   end_date: "2026-09-30",
   grading_start_date: "2026-10-01",
   grading_end_date: "2026-10-20",
-  is_active: true,
+  is_current: true,
   is_window_open: true,
   days_remaining: 3,
 };
@@ -45,7 +45,7 @@ const quarterClosed = {
   ...quarterOpen,
   id: 1,
   quarter: "Q1",
-  is_active: false,
+  is_current: false,
   is_window_open: false,
   days_remaining: 0,
   grading_start_date: "2026-07-01",
@@ -64,8 +64,8 @@ const overview = (quarter, overrides = {}) => ({
   manager_name: "Mira Rao",
   quarter,
   available_quarters: [
-    { id: 2, label: "FY27 Q2", status: "Open", is_active: true },
-    { id: 1, label: "FY27 Q1", status: "Closed", is_active: false },
+    { id: 2, label: "FY27 Q2", status: "Open", is_current: true },
+    { id: 1, label: "FY27 Q1", status: "Closed", is_current: false },
   ],
   team: {
     total: 10,
@@ -297,11 +297,11 @@ describe("Manager dashboard", () => {
     expect(await screen.findByText("My Team Dashboard")).toBeInTheDocument();
   });
 
-  it("keeps the organisation dashboard for Admin and Payroll", async () => {
-    mockRole = "Admin";
+  it("keeps the organisation dashboard for Payroll", async () => {
+    mockRole = "Payroll";
     dashboardApi.getSummary.mockResolvedValue({
-      role: "Admin",
-      user_full_name: "Admin User",
+      role: "Payroll",
+      user_full_name: "Payroll User",
       total_employees: 5,
       active_quarter: null,
       graded_count: 0,

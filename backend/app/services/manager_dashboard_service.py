@@ -1,12 +1,11 @@
 """Manager dashboard: a manager's own team status, pending work and quarter trend."""
 
-from datetime import date
 from typing import Literal
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ForbiddenError, NotFoundError
+from app.core.errors import ForbiddenError
 from app.core.pagination import resolve_page
 from app.db.models.employee import Employee
 from app.db.models.grade import QuarterlyGrade
@@ -22,8 +21,14 @@ from app.schemas.manager_dashboard import (
     QuarterTrendItem,
 )
 from app.services.dashboard_service import get_quarter_windows
-from app.services.grading_service import to_quarter_response
 from app.services.grading_stats import get_grade_counts, get_team_status_counts
+from app.services.quarter_service import (
+    business_today,
+    is_current_quarter,
+    resolve_quarter,
+    to_quarter_response,
+    window_status,
+)
 
 TREND_QUARTERS = 4
 PendingStatusFilter = Literal["all", "draft", "not_started"]
@@ -32,25 +37,6 @@ PendingStatusFilter = Literal["all", "draft", "not_started"]
 def _require_manager(user: User) -> None:
     if user.role != "Manager":
         raise ForbiddenError("The team dashboard is only available to Manager accounts.")
-
-
-def _resolve_quarter(db: Session, quarter_id: int | None) -> Quarter | None:
-    if quarter_id is not None:
-        quarter = db.scalar(select(Quarter).where(Quarter.id == quarter_id))
-        if not quarter:
-            raise NotFoundError(f"Quarter with ID {quarter_id} not found.")
-        return quarter
-    return db.scalar(
-        select(Quarter).where(Quarter.is_active.is_(True)).order_by(Quarter.id.desc()).limit(1)
-    ) or db.scalar(select(Quarter).order_by(Quarter.id.desc()).limit(1))
-
-
-def _window_status(quarter: Quarter, today: date) -> str:
-    if today < quarter.grading_start_date:
-        return "Upcoming"
-    if today <= quarter.grading_end_date:
-        return "Open"
-    return "Closed"
 
 
 def _distribution(counts: dict[str, int]) -> GradeDistribution:
@@ -71,8 +57,8 @@ def get_manager_dashboard(
     db: Session, user: User, quarter_id: int | None = None
 ) -> ManagerDashboardResponse:
     _require_manager(user)
-    today = date.today()
-    quarter = _resolve_quarter(db, quarter_id)
+    today = business_today()
+    quarter = resolve_quarter(db, quarter_id, today)
 
     all_quarters = db.scalars(select(Quarter).order_by(Quarter.start_date.desc())).all()
     response = ManagerDashboardResponse(
@@ -81,8 +67,9 @@ def get_manager_dashboard(
             QuarterOption(
                 id=q.id,
                 label=f"{q.financial_year} {q.quarter}",
-                status=_window_status(q, today),
-                is_active=q.is_active,
+                status=window_status(q, today),
+                is_current=is_current_quarter(q, today),
+                is_future=today < q.start_date,
             )
             for q in all_quarters
         ],
@@ -138,7 +125,7 @@ def list_pending_employees(
 ) -> PendingEmployeeListResponse:
     """Active direct reports whose grade for the quarter is not yet submitted."""
     _require_manager(user)
-    quarter = _resolve_quarter(db, quarter_id)
+    quarter = resolve_quarter(db, quarter_id, business_today())
 
     conditions = [Employee.manager_id == user.id, Employee.is_active.is_(True)]
     join_on = and_(

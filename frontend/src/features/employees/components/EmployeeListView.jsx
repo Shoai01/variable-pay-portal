@@ -232,8 +232,7 @@ export function EmployeeListView() {
         <EmployeeImportModal
           isOpen={isImportModalOpen}
           onClose={() => setIsImportModalOpen(false)}
-          onImportSuccess={() => {
-            setIsImportModalOpen(false);
+          onSuccess={() => {
             refetch();
           }}
         />

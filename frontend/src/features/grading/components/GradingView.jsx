@@ -54,7 +54,6 @@ export function GradingView() {
     isLoading,
     isSaving,
     errorMsg,
-    successMsg,
     gradeEdits,
     changeQuarter,
     updateGrade,
@@ -62,6 +61,22 @@ export function GradingView() {
     saveGrades,
     reload,
   } = useGradingSheet();
+
+  const windowStatus = quarter?.status;
+  const windowBadgeLabel =
+    windowStatus === "Scheduled"
+      ? `Opens ${formatDate(quarter.grading_start_date)}`
+      : windowStatus === "Not Opened"
+        ? "Window Not Opened"
+        : windowStatus === "Upcoming"
+          ? "Quarter Not Started"
+          : "Window Closed";
+  const windowReadOnlyNote =
+    windowStatus === "Scheduled"
+      ? "Grading has not started yet. Entries are read-only until the window opens."
+      : windowStatus === "Not Opened" || windowStatus === "Upcoming"
+        ? "Payroll has not opened grading for this quarter. Entries are read-only."
+        : "Grading window closed. Entries are read-only.";
 
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -114,14 +129,37 @@ export function GradingView() {
             <select
               aria-label="Select Financial Quarter"
               value={selectedQuarterId || ""}
-              onChange={(e) => changeQuarter(parseInt(e.target.value, 10))}
+              onChange={(e) => {
+                const qId = parseInt(e.target.value, 10);
+                const targetQ = quarters.find((q) => q.id === qId);
+                if (!targetQ?.is_future) {
+                  changeQuarter(qId);
+                }
+              }}
               className="h-10 pl-3.5 pr-8 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm font-semibold text-[var(--color-text-primary)] focus-ring appearance-none cursor-pointer"
             >
-              {quarters.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.financial_year} {q.quarter} {q.is_active ? "(Active)" : ""}
-                </option>
-              ))}
+              {quarters.map((q) => {
+                const isFuture = Boolean(q.is_future);
+                return (
+                  <option
+                    key={q.id}
+                    value={q.id}
+                    disabled={isFuture}
+                    className={
+                      isFuture
+                        ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
+                        : "text-[var(--color-text-primary)]"
+                    }
+                  >
+                    {q.financial_year} {q.quarter}
+                    {q.is_current
+                      ? " (Current)"
+                      : isFuture
+                        ? " (Upcoming - Not Open)"
+                        : ""}
+                  </option>
+                );
+              })}
             </select>
             <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
           </div>
@@ -138,15 +176,10 @@ export function GradingView() {
         </div>
       </div>
 
-      {/* Error & Success Alerts */}
+      {/* Load failures stay on the page; save results appear as toasts. */}
       {errorMsg && (
-        <Alert variant="error" title="Submission Error">
+        <Alert variant="error" title="Could not load grading sheet">
           {errorMsg}
-        </Alert>
-      )}
-      {successMsg && (
-        <Alert variant="success" title="Success">
-          {successMsg}
         </Alert>
       )}
 
@@ -186,20 +219,21 @@ export function GradingView() {
                   </Badge>
                 ) : (
                   <Badge variant="neutral" size="sm">
-                    Window Closed
+                    {windowBadgeLabel}
                   </Badge>
                 )}
               </div>
               <div className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                Window Period: {formatDate(quarter.grading_start_date)} to{" "}
-                {formatDate(quarter.grading_end_date)} (20-day grading period)
+                {quarter.grading_start_date
+                  ? `Window Period: ${formatDate(quarter.grading_start_date)} to ${formatDate(quarter.grading_end_date)}`
+                  : "Payroll has not opened a grading window for this quarter."}
               </div>
             </div>
           </div>
 
           {!isWindowOpen && (
             <div className="text-xs font-medium text-slate-500 dark:text-slate-400 italic">
-              Grading window closed. Entries are read-only.
+              {windowReadOnlyNote}
             </div>
           )}
         </div>

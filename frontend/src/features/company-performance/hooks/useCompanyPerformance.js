@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
 import { companyPerformanceApi } from "../api/companyPerformanceApi.js";
+import { useToast } from "../../../components/ui/Toast.jsx";
 
 export function useCompanyPerformance() {
+  const toast = useToast();
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({
     total_entries: 0,
     average_performance: null,
     latest_performance: null,
-    active_quarter_performance: null,
+    current_quarter_performance: null,
   });
   const [quarters, setQuarters] = useState([]);
   const [financialYear, setFinancialYear] = useState("");
@@ -41,10 +43,9 @@ export function useCompanyPerformance() {
   const handleCreate = async (payload) => {
     setIsSaving(true);
     setError(null);
-    setSuccessMessage(null);
     try {
       await companyPerformanceApi.createCompanyPerformance(payload);
-      setSuccessMessage("Company performance record created successfully.");
+      setSuccessMessage("Company performance record created.");
       await fetchData();
       return true;
     } catch (err) {
@@ -58,10 +59,9 @@ export function useCompanyPerformance() {
   const handleUpdate = async (id, payload) => {
     setIsSaving(true);
     setError(null);
-    setSuccessMessage(null);
     try {
       await companyPerformanceApi.updateCompanyPerformance(id, payload);
-      setSuccessMessage("Company performance record updated successfully.");
+      setSuccessMessage("Company performance record updated.");
       await fetchData();
       return true;
     } catch (err) {
@@ -75,10 +75,9 @@ export function useCompanyPerformance() {
   const handleDelete = async (id) => {
     setIsSaving(true);
     setError(null);
-    setSuccessMessage(null);
     try {
       await companyPerformanceApi.deleteCompanyPerformance(id);
-      setSuccessMessage("Company performance record removed successfully.");
+      setSuccessMessage("Company performance record removed.");
       await fetchData();
       return true;
     } catch (err) {
@@ -103,7 +102,6 @@ export function useCompanyPerformance() {
     isLoading,
     isSaving,
     error,
-    successMessage,
     fetchData,
     handleCreate,
     handleUpdate,

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   TrendingUp,
   Users,
@@ -8,6 +8,8 @@ import {
   DollarSign,
   ShieldAlert,
   ArrowUpRight,
+  Upload,
+  Download,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Input } from "../../../components/ui/Input.jsx";
@@ -22,10 +24,12 @@ import {
   formatPercentage,
 } from "../../../lib/formatters.js";
 import { useSalaryHistory } from "../hooks/useSalaryHistory.js";
+import { SalaryImportModal } from "./SalaryImportModal.jsx";
+import { salaryHistoryApi } from "../api/salaryHistoryApi.js";
 
 export function SalaryHistoryView() {
   const { user } = useAuth();
-  const isAuthorized = user?.role === "Admin" || user?.role === "Payroll";
+  const isAuthorized = user?.role === "Payroll";
 
   const {
     items,
@@ -43,6 +47,22 @@ export function SalaryHistoryView() {
     refetch,
   } = useSalaryHistory({ enabled: isAuthorized });
 
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+
+  const handleDownloadTemplate = async () => {
+    try {
+      setIsDownloadingTemplate(true);
+      setDownloadError("");
+      await salaryHistoryApi.downloadSalaryTemplate();
+    } catch (err) {
+      setDownloadError(err.message || "Failed to download sample salary template.");
+    } finally {
+      setIsDownloadingTemplate(false);
+    }
+  };
+
   if (!isAuthorized) {
     return (
       <div className="py-12">
@@ -55,8 +75,7 @@ export function SalaryHistoryView() {
             <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
             <p className="text-xs text-rose-900 leading-relaxed">
               Compensation and salary increment history records are strictly
-              restricted to <strong>Payroll</strong> and{" "}
-              <strong>Administrator</strong> roles. Your current account (
+              restricted to <strong>Payroll</strong> roles. Your current account (
               {user?.role || "User"}) does not possess the required clearance.
             </p>
           </div>
@@ -92,7 +111,7 @@ export function SalaryHistoryView() {
       render: (val, row) => (
         <div>
           <div className="font-semibold text-slate-800 dark:text-slate-200">
-            {formatCurrency(val)}
+            {val ? formatCurrency(val) : <span className="text-slate-400 font-normal">-</span>}
           </div>
           {row.fy24_increment !== null && row.fy24_increment !== undefined && (
             <Badge variant="neutral" size="sm" className="mt-0.5">
@@ -109,7 +128,7 @@ export function SalaryHistoryView() {
       render: (val, row) => (
         <div>
           <div className="font-semibold text-slate-800 dark:text-slate-200">
-            {formatCurrency(val)}
+            {val ? formatCurrency(val) : <span className="text-slate-400 font-normal">-</span>}
           </div>
           {row.fy25_increment !== null && row.fy25_increment !== undefined && (
             <Badge variant="info" size="sm" className="mt-0.5">
@@ -126,7 +145,7 @@ export function SalaryHistoryView() {
       render: (val, row) => (
         <div>
           <div className="font-bold text-slate-900 dark:text-slate-100">
-            {formatCurrency(val)}
+            {val ? formatCurrency(val) : <span className="text-slate-400 font-normal">-</span>}
           </div>
           {row.fy26_increment !== null && row.fy26_increment !== undefined && (
             <Badge variant="success" size="sm" className="mt-0.5">
@@ -171,7 +190,7 @@ export function SalaryHistoryView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             variant="outline"
             size="sm"
@@ -180,6 +199,23 @@ export function SalaryHistoryView() {
             icon={RefreshCw}
           >
             Refresh
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadTemplate}
+            disabled={isDownloadingTemplate}
+            icon={Download}
+          >
+            {isDownloadingTemplate ? "Downloading..." : "Template"}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setIsImportModalOpen(true)}
+            icon={Upload}
+          >
+            Import Salaries
           </Button>
         </div>
       </div>
@@ -217,10 +253,16 @@ export function SalaryHistoryView() {
         />
       </div>
 
-      {/* Error alert */}
+      {/* Error alerts */}
       {errorMsg && (
         <Alert variant="error" title="Compensation Directory Error">
           {errorMsg}
+        </Alert>
+      )}
+
+      {downloadError && (
+        <Alert variant="error" title="Template Download Error">
+          {downloadError}
         </Alert>
       )}
 
@@ -241,7 +283,7 @@ export function SalaryHistoryView() {
         columns={columns}
         data={items}
         isLoading={isLoading}
-        emptyMessage="No historical salary increment records found matching criteria."
+        emptyMessage="No historical salary increment records found. Upload an Excel workbook using 'Import Salaries' above."
         pagination={{
           page,
           pageSize,
@@ -249,6 +291,15 @@ export function SalaryHistoryView() {
           totalPages,
           onPageChange: setPage,
           onPageSizeChange: setPageSize,
+        }}
+      />
+
+      {/* Excel / CSV Salary Import Modal */}
+      <SalaryImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onSuccess={() => {
+          refetch();
         }}
       />
     </div>

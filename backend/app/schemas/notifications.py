@@ -9,11 +9,13 @@ class GradingAlertItem(BaseModel):
     quarter_id: int
     financial_year: str
     quarter: str
+    grading_start_date: date
     grading_end_date: date
+    window_status: str = "Open"  # "Open" | "Scheduled"
     days_remaining: int
     is_urgent: bool = Field(
         ...,
-        description="True if window closes in 5 days or fewer and user has pending grades",
+        description="True if the open window closes in 5 days or fewer and grades are pending",
     )
     pending_count: int
     message: str

@@ -19,8 +19,8 @@ from app.db.models.quarter import Quarter
 from app.db.models.user import User
 from app.jobs.reminders import run_grading_window_reminders
 from app.main import create_app
-from app.services.grading_service import ensure_default_quarters
 from app.tests.conftest import make_settings
+from app.tests.helpers import open_current_window
 
 
 @pytest.fixture
@@ -88,7 +88,7 @@ def test_alerts_unauthenticated_returns_401(client: TestClient) -> None:
 
 
 def test_alerts_manager_with_pending_grades(client: TestClient, db_session: Session) -> None:
-    ensure_default_quarters(db_session)
+    open_current_window(db_session)
     mgr = _create_user(db_session, "eng_mgr", "Manager")
 
     # Add active employees assigned to manager
@@ -118,7 +118,7 @@ def test_alerts_manager_with_pending_grades(client: TestClient, db_session: Sess
     first_alert = alerts[0]
     assert first_alert["pending_count"] == 2
     assert "Alice Smith" not in first_alert["message"]  # Privacy check
-    assert "grading closes in" in first_alert["message"]
+    assert "grading is open until" in first_alert["message"]
     assert first_alert["action_url"] == "/grading"
 
 
@@ -136,7 +136,7 @@ def test_pending_managers_restricted_to_payroll_and_admin(
 def test_payroll_can_view_pending_managers_and_dispatch_reminders(
     client: TestClient, db_session: Session
 ) -> None:
-    ensure_default_quarters(db_session)
+    open_current_window(db_session)
     mgr = _create_user(db_session, "team_mgr", "Manager")
     emp = Employee(
         eid="E2001",
@@ -159,9 +159,7 @@ def test_payroll_can_view_pending_managers_and_dispatch_reminders(
     assert any(m["manager_id"] == mgr.id for m in pending_list)
 
     # 2. Dispatch reminder to specific manager
-    q2 = db_session.scalar(
-        select(Quarter).where(Quarter.financial_year == "FY27", Quarter.quarter == "Q2")
-    )
+    q2 = db_session.scalar(select(Quarter).where(Quarter.window_opened_at.is_not(None)))
     assert q2 is not None
 
     post_res = client.post(
@@ -185,7 +183,7 @@ def test_payroll_can_view_pending_managers_and_dispatch_reminders(
 
 
 def test_background_reminder_job(db_session: Session) -> None:
-    ensure_default_quarters(db_session)
+    open_current_window(db_session)
     mgr = _create_user(db_session, "batch_mgr", "Manager")
     emp = Employee(
         eid="E3001",

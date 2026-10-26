@@ -4,7 +4,7 @@
 Standalone internal portal for employee Excel import, quarterly manager grading, variable-pay calculations, salary increment history, dashboard, reminders and auditability.
 
 ## Roles
-- Admin: manage users/system configuration according to explicit permissions.
+- Admin: manages login accounts only (create, edit, deactivate, reset passwords, bulk-add Managers). No access to employee, salary, grading or company performance data.
 - Payroll/HR: import and maintain employee data; maintain salary history; perform authorized policy/calculation operations.
 - Manager: view assigned employees and submit quarterly grades for them.
 Permissions must be confirmed; do not assume every Admin may view all salary data.
@@ -15,7 +15,7 @@ Permissions must be confirmed; do not assume every Admin may view all salary dat
 3. Quarterly grading for FY27 Q1–Q4, with history.
 4. Grade options in source material: A, B, C, D, Not Payable. D appears in Excel but not MoM; confirm before enabling.
 5. Not Payable requires a reason.
-6. Grading within the first 20 days after quarter end; calendar/working days and exact timestamps are unconfirmed.
+6. Grading happens in a window that Payroll opens per quarter: 20 calendar days from today by default, or custom dates chosen on a calendar. Managers with pending grades are notified when it opens, and Payroll can close or re-date it. Working-day handling and exact cutoff time are unconfirmed.
 7. Configurable variable-pay policy and internal calculation.
 8. Salary increment history for last three financial years.
 9. Dashboard, reminders, reports and audit trail.

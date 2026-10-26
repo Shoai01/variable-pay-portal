@@ -20,6 +20,7 @@ import { Badge } from "../../../components/ui/Badge.jsx";
 import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { userApi } from "../api/userApi.js";
+import { useToast } from "../../../components/ui/Toast.jsx";
 
 export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
   const [stage, setStage] = useState("upload"); // "upload" | "preview" | "success"
@@ -27,6 +28,7 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
   const [isParsing, setIsParsing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const toast = useToast();
   const [errorMsg, setErrorMsg] = useState(null);
 
   // Preview state
@@ -141,8 +143,13 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
     try {
       setIsDownloading(true);
       await userApi.exportManagerCredentials(commitResult.managers);
+      toast.success("The credentials workbook was downloaded.", {
+        title: "Credentials exported",
+      });
     } catch (err) {
-      setErrorMsg(err.message || "Failed to export credentials workbook.");
+      toast.error(err.message || "Failed to export credentials workbook.", {
+        title: "Export failed",
+      });
     } finally {
       setIsDownloading(false);
     }

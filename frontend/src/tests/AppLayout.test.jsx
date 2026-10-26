@@ -34,53 +34,85 @@ describe("AppLayout Profile Menu & Navigation", () => {
     currentUser = mockAdminUser;
   });
 
-  it("does not display User Management in the sidebar navigation items", () => {
+  it("limits the Admin sidebar to User Management", () => {
+    const handleNavigate = vi.fn();
+    render(
+      <AppLayout activeTab="users" onNavigate={handleNavigate}>
+        <div>Child Content</div>
+      </AppLayout>,
+    );
+
+    fireEvent.click(screen.getByText("User Management"));
+    expect(handleNavigate).toHaveBeenCalledWith("users");
+
+    for (const label of [
+      "Dashboard",
+      "Employee Management",
+      "Quarterly Grading",
+      "Salary Increment",
+      "Grading Windows",
+      "Company Performance",
+      "Policy Management",
+      "Calculations",
+      "Reports",
+    ]) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    }
+  });
+
+  it("shows Payroll the pay process pages and not User Management", () => {
+    currentUser = {
+      id: 3,
+      username: "pay",
+      full_name: "Pat Payroll",
+      email: "pat@example.com",
+      role: "Payroll",
+    };
     render(
       <AppLayout activeTab="dashboard" onNavigate={vi.fn()}>
         <div>Child Content</div>
       </AppLayout>,
     );
 
-    // Sidebar navigation should contain operational tabs
-    expect(screen.getByText("Dashboard")).toBeInTheDocument();
-    expect(screen.getByText("Employee Management")).toBeInTheDocument();
-    expect(screen.getByText("Quarterly Grading")).toBeInTheDocument();
-
-    // "Users & Roles" should NOT be in the sidebar nav items
-    expect(screen.queryByText("Users & Roles")).not.toBeInTheDocument();
+    for (const label of [
+      "Dashboard",
+      "Employee Management",
+      "Quarterly Grading",
+      "Salary Increment",
+      "Grading Windows",
+      "Company Performance",
+      "Policy Management",
+      "Calculations",
+      "Reports",
+    ]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("User Management")).not.toBeInTheDocument();
   });
 
-  it("expands account profile menu on click and navigates to User Management for Admin", () => {
-    const handleNavigate = vi.fn();
+  it("shows Managers only their grading pages", () => {
+    currentUser = {
+      id: 2,
+      username: "manager_mark",
+      full_name: "Mark Manager",
+      email: "mark@example.com",
+      role: "Manager",
+    };
     render(
-      <AppLayout activeTab="dashboard" onNavigate={handleNavigate}>
+      <AppLayout activeTab="dashboard" onNavigate={vi.fn()}>
         <div>Child Content</div>
       </AppLayout>,
     );
 
-    // Profile dropdown is closed initially
-    expect(screen.queryByText("User Management")).not.toBeInTheDocument();
-
-    // Click profile avatar / user button to expand
-    const profileBtn = screen.getByText("Admin Superuser").closest("button");
-    expect(profileBtn).toBeInTheDocument();
-    fireEvent.click(profileBtn);
-
-    // User Management option appears in expanded profile window
-    const userMgmtBtn = screen.getByRole("button", {
-      name: /user management/i,
-    });
-    expect(userMgmtBtn).toBeInTheDocument();
-
-    // Clicking User Management triggers onNavigate("users")
-    fireEvent.click(userMgmtBtn);
-    expect(handleNavigate).toHaveBeenCalledWith("users");
-
-    // Menu closes after selection
-    expect(screen.queryByText("User Management")).not.toBeInTheDocument();
+    expect(screen.getByText("Quarterly Grading")).toBeInTheDocument();
+    expect(screen.queryByText("Grading Windows")).not.toBeInTheDocument();
+    expect(screen.queryByText("Salary Increment")).not.toBeInTheDocument();
+    for (const label of ["Policy Management", "Calculations", "Reports"]) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    }
   });
 
-  it("hides User Management in profile menu for non-admin roles", () => {
+  it("keeps User Management out of the profile menu", () => {
     currentUser = {
       id: 2,
       username: "manager_mark",

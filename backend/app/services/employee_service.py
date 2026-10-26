@@ -1,6 +1,7 @@
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.errors import ForbiddenError
 from app.core.pagination import escape_like, resolve_page
 from app.db.models.employee import Employee
 from app.db.models.user import User
@@ -19,6 +20,8 @@ def list_employees(
     page: int = 1,
     page_size: int = 10,
 ) -> EmployeeListResponse:
+    if user.role not in ("Manager", "Payroll"):
+        raise ForbiddenError("Access denied: Employee records are limited to Payroll and Managers.")
     # Managers are strictly scoped to their own direct reports.
     scope = [Employee.manager_id == user.id] if user.role == "Manager" else []
 

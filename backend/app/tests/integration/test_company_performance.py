@@ -113,7 +113,7 @@ def test_company_performance_list_auto_seeds_baseline(
 
 
 def test_company_performance_create_success(client: TestClient, db_session: Session) -> None:
-    _create_user(db_session, "admin_user", "Admin")
+    _create_user(db_session, "admin_user", "Payroll")
     _login(client, "admin_user")
 
     # Initial get ensures quarters exist
@@ -166,7 +166,7 @@ def test_company_performance_create_duplicate_rejected(
 def test_company_performance_negative_percentage_rejected(
     client: TestClient, db_session: Session
 ) -> None:
-    _create_user(db_session, "admin_user", "Admin")
+    _create_user(db_session, "admin_user", "Payroll")
     _login(client, "admin_user")
 
     client.get("/api/v1/company-performance")
@@ -206,7 +206,7 @@ def test_company_performance_update_success(client: TestClient, db_session: Sess
 def test_company_performance_delete_and_audit_trail(
     client: TestClient, db_session: Session
 ) -> None:
-    _create_user(db_session, "audit_admin", "Admin")
+    _create_user(db_session, "audit_admin", "Payroll")
     _login(client, "audit_admin")
 
     client.get("/api/v1/company-performance")

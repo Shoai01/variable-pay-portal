@@ -34,14 +34,14 @@ describe("DashboardView Component", () => {
       user: {
         id: 1,
         username: "admin",
-        full_name: "Admin User",
-        role: "Admin",
+        full_name: "Payroll User",
+        role: "Payroll",
       },
     });
 
     dashboardApi.getSummary.mockResolvedValueOnce({
-      role: "Admin",
-      user_full_name: "Admin User",
+      role: "Payroll",
+      user_full_name: "Payroll User",
       total_employees: 250,
       active_quarter: {
         id: 1,
@@ -159,14 +159,14 @@ describe("DashboardView Component", () => {
       user: {
         id: 1,
         username: "admin",
-        full_name: "Admin User",
-        role: "Admin",
+        full_name: "Payroll User",
+        role: "Payroll",
       },
     });
 
     dashboardApi.getSummary.mockResolvedValueOnce({
-      role: "Admin",
-      user_full_name: "Admin User",
+      role: "Payroll",
+      user_full_name: "Payroll User",
       total_employees: 0,
       active_quarter: null,
       graded_count: 0,
@@ -195,7 +195,7 @@ describe("DashboardView Component", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/No Active Financial Quarter Configured/i),
+        screen.getByText(/No Financial Quarter Configured/i),
       ).toBeInTheDocument();
     });
 
@@ -207,19 +207,62 @@ describe("DashboardView Component", () => {
     ).toBeInTheDocument();
   });
 
+  it("labels the quarter badge by its window state, not as an active window", async () => {
+    authApi.getSession.mockResolvedValueOnce({
+      user: { id: 1, username: "payroll", full_name: "Payroll User", role: "Payroll" },
+      csrf_token: "t",
+    });
+    dashboardApi.getSummary.mockResolvedValueOnce({
+      role: "Payroll",
+      user_full_name: "Payroll User",
+      total_employees: 0,
+      active_quarter: {
+        id: 3,
+        financial_year: "FY27",
+        quarter: "Q3",
+        start_date: "2026-10-01",
+        end_date: "2026-12-31",
+        grading_start_date: null,
+        grading_end_date: null,
+        is_grading_open: false,
+        days_remaining: null,
+        window_status: "Not Opened",
+      },
+      graded_count: 0,
+      pending_grade_count: 0,
+      not_payable_count: 0,
+      completion_percentage: 0,
+      pending_percentage: 0,
+      active_policy_version: null,
+      grade_distribution: { grade_a: 0, grade_b: 0, grade_c: 0, grade_d: 0, not_payable: 0 },
+      manager_progress: [],
+      quarter_windows: [],
+      recent_activity: [],
+    });
+
+    render(
+      <AuthProvider>
+        <DashboardView onNavigate={vi.fn()} />
+      </AuthProvider>,
+    );
+
+    expect(await screen.findByText(/FY27 Q3 · Window Not Opened/)).toBeInTheDocument();
+    expect(screen.queryByText(/Active Window/)).not.toBeInTheDocument();
+  });
+
   it("opens manager drill-down modal on inspect button click and displays direct reports", async () => {
     authApi.getSession.mockResolvedValueOnce({
       user: {
         id: 1,
         username: "admin",
-        full_name: "Admin User",
-        role: "Admin",
+        full_name: "Payroll User",
+        role: "Payroll",
       },
     });
 
     dashboardApi.getSummary.mockResolvedValueOnce({
-      role: "Admin",
-      user_full_name: "Admin User",
+      role: "Payroll",
+      user_full_name: "Payroll User",
       total_employees: 40,
       active_quarter: {
         id: 1,

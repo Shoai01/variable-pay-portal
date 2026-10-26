@@ -6,7 +6,7 @@ import { employeeApi } from "../features/employees/api/employeeApi.js";
 
 vi.mock("../lib/auth/AuthContext.jsx", () => ({
   useAuth: () => ({
-    user: { id: 1, username: "admin", role: "Admin" },
+    user: { id: 1, username: "admin", role: "Payroll" },
   }),
 }));
 

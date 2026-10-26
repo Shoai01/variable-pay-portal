@@ -1,10 +1,16 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 GradeOption = Literal["Grade A", "Grade B", "Grade C", "Not Payable"]
 GradeStatus = Literal["Draft", "Submitted"]
+
+# Default grading window length in calendar days, counting the first and last day.
+DEFAULT_WINDOW_DAYS = 20
+
+
+WindowStatus = Literal["Upcoming", "Not Opened", "Scheduled", "Open", "Closed"]
 
 
 class QuarterResponse(BaseModel):
@@ -15,11 +21,34 @@ class QuarterResponse(BaseModel):
     quarter: str
     start_date: date
     end_date: date
-    grading_start_date: date
-    grading_end_date: date
-    is_active: bool
+    # Null until Payroll opens a grading window for the quarter.
+    grading_start_date: date | None = None
+    grading_end_date: date | None = None
+    window_opened_at: datetime | None = None
+    window_closed_at: datetime | None = None
+    # Today's date in the business time zone; the UI uses it instead of the browser clock.
+    today: date
+    # True for the quarter whose period contains today (business time zone).
+    is_current: bool = False
     is_window_open: bool
+    # Whole days left including today; only set while the window is open.
     days_remaining: int | None = None
+    status: WindowStatus = "Not Opened"
+    is_future: bool = False
+    default_window_days: int = DEFAULT_WINDOW_DAYS
+
+
+class OpenWindowRequest(BaseModel):
+    """Dates are optional: start defaults to today and end to a 20 day window from start."""
+
+    start_date: date | None = None
+    end_date: date | None = None
+
+
+class GradingWindowResponse(BaseModel):
+    quarter: QuarterResponse
+    managers_notified: int
+    message: str
 
 
 class HistoricalQuarterGrade(BaseModel):

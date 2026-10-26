@@ -44,7 +44,7 @@ class CompanyPerformanceResponse(BaseModel):
     quarter: str
     quarter_start_date: date
     quarter_end_date: date
-    is_active_quarter: bool
+    is_current_quarter: bool
     performance_percentage: Decimal
     effective_date: date
     remarks: str | None
@@ -56,7 +56,7 @@ class CompanyPerformanceSummary(BaseModel):
     total_entries: int
     average_performance: Decimal | None = None
     latest_performance: Decimal | None = None
-    active_quarter_performance: Decimal | None = None
+    current_quarter_performance: Decimal | None = None
 
 
 class CompanyPerformanceListResponse(BaseModel):

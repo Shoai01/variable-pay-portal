@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ToastProvider } from "../components/ui/Toast.jsx";
 import { GradingView } from "../features/grading/components/GradingView.jsx";
 import { gradingApi } from "../features/grading/api/gradingApi.js";
 
@@ -35,7 +36,7 @@ describe("GradingView Component", () => {
       end_date: "2026-09-30",
       grading_start_date: "2026-10-01",
       grading_end_date: "2026-11-20",
-      is_active: true,
+      is_current: true,
       is_window_open: true,
       days_remaining: 18,
     },
@@ -91,7 +92,7 @@ describe("GradingView Component", () => {
         end_date: "2026-09-30",
         grading_start_date: "2026-10-01",
         grading_end_date: "2026-11-20",
-        is_active: true,
+        is_current: true,
         is_window_open: true,
         days_remaining: 18,
       },
@@ -138,7 +139,11 @@ describe("GradingView Component", () => {
   it("validates that 'Not Payable' requires a non-empty reason when saving", async () => {
     gradingApi.getGradingSheet.mockResolvedValueOnce(mockSheetData);
 
-    render(<GradingView />);
+    render(
+      <ToastProvider>
+        <GradingView />
+      </ToastProvider>,
+    );
 
     await screen.findByText("Priya Nair");
 
@@ -164,12 +169,22 @@ describe("GradingView Component", () => {
       message: "Successfully submitted 1 employee grade for FY27 Q2.",
     });
 
-    render(<GradingView />);
+    render(
+      <ToastProvider>
+        <GradingView />
+      </ToastProvider>,
+    );
 
     await screen.findByText("Aarav Sharma");
 
     const submitBtn = screen.getByRole("button", { name: /Submit Grades/i });
     fireEvent.click(submitBtn);
+
+    // The outcome is a toast, not a banner at the top of the page.
+    expect(
+      await screen.findByText(/Successfully submitted 1 employee grade/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Grades submitted")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(gradingApi.saveGrades).toHaveBeenCalledWith(
@@ -298,7 +313,9 @@ describe("GradingView Component", () => {
     await screen.findByText("Aarav Sharma");
 
     expect(
-      screen.getByText(/All employee grades for FY27 Q2 have been submitted and finalized/i),
+      screen.getByText(
+        /All employee grades for FY27 Q2 have been submitted and finalized/i,
+      ),
     ).toBeInTheDocument();
 
     const draftBtn = screen.getByRole("button", { name: /Save as Draft/i });

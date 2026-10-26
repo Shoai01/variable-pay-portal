@@ -17,7 +17,11 @@ from app.schemas.company_performance import (
     CompanyPerformanceSummary,
     CompanyPerformanceUpdate,
 )
-from app.services.grading_service import ensure_default_quarters
+from app.services.quarter_service import (
+    business_today,
+    ensure_default_quarters,
+    is_current_quarter,
+)
 
 
 def ensure_default_company_performance(db: Session) -> None:
@@ -55,10 +59,10 @@ def ensure_default_company_performance(db: Session) -> None:
         db.commit()
 
 
-def check_payroll_or_admin_role(user: User) -> None:
-    """Enforce strict role boundary: only Payroll and Admin can manage company performance."""
-    if user.role not in ("Admin", "Payroll"):
-        raise ForbiddenError("Access denied: Restricted to Payroll and Administrator roles.")
+def check_payroll_role(user: User) -> None:
+    """Enforce strict role boundary: only Payroll can manage company performance."""
+    if user.role != "Payroll":
+        raise ForbiddenError("Access denied: Restricted to the Payroll role.")
 
 
 def _to_performance_response(
@@ -71,7 +75,7 @@ def _to_performance_response(
         quarter=quarter.quarter,
         quarter_start_date=quarter.start_date,
         quarter_end_date=quarter.end_date,
-        is_active_quarter=quarter.is_active,
+        is_current_quarter=is_current_quarter(quarter, business_today()),
         performance_percentage=cp.performance_percentage,
         effective_date=cp.effective_date,
         remarks=cp.remarks,
@@ -85,7 +89,7 @@ def list_company_performance(
     user: User,
     financial_year: str | None = None,
 ) -> CompanyPerformanceListResponse:
-    check_payroll_or_admin_role(user)
+    check_payroll_role(user)
     ensure_default_company_performance(db)
 
     query = (
@@ -100,7 +104,8 @@ def list_company_performance(
     rows = db.execute(query).all()
     items: list[CompanyPerformanceResponse] = []
     total_pct = Decimal("0.00")
-    active_perf: Decimal | None = None
+    today = business_today()
+    current_perf: Decimal | None = None
     latest_perf: Decimal | None = None
 
     for idx, (cp, q) in enumerate(rows):
@@ -109,8 +114,8 @@ def list_company_performance(
         total_pct += cp.performance_percentage
         if idx == 0:
             latest_perf = cp.performance_percentage
-        if q.is_active:
-            active_perf = cp.performance_percentage
+        if is_current_quarter(q, today):
+            current_perf = cp.performance_percentage
 
     avg_perf: Decimal | None = None
     if items:
@@ -122,7 +127,7 @@ def list_company_performance(
         total_entries=len(items),
         average_performance=avg_perf,
         latest_performance=latest_perf,
-        active_quarter_performance=active_perf,
+        current_quarter_performance=current_perf,
     )
 
     return CompanyPerformanceListResponse(items=items, summary=summary)
@@ -133,7 +138,7 @@ def create_company_performance(
     user: User,
     data: CompanyPerformanceCreate,
 ) -> CompanyPerformanceResponse:
-    check_payroll_or_admin_role(user)
+    check_payroll_role(user)
 
     quarter = db.scalar(select(Quarter).where(Quarter.id == data.quarter_id))
     if not quarter:
@@ -188,7 +193,7 @@ def update_company_performance(
     record_id: int,
     data: CompanyPerformanceUpdate,
 ) -> CompanyPerformanceResponse:
-    check_payroll_or_admin_role(user)
+    check_payroll_role(user)
 
     record = db.scalar(select(CompanyPerformance).where(CompanyPerformance.id == record_id))
     if not record:
@@ -248,7 +253,7 @@ def delete_company_performance(
     user: User,
     record_id: int,
 ) -> None:
-    check_payroll_or_admin_role(user)
+    check_payroll_role(user)
 
     record = db.scalar(select(CompanyPerformance).where(CompanyPerformance.id == record_id))
     if not record:

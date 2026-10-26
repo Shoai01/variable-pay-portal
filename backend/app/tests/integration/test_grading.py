@@ -1,5 +1,5 @@
 from collections.abc import Generator
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import FastAPI
@@ -18,7 +18,9 @@ from app.db.models.grade import QuarterlyGradeHistory
 from app.db.models.quarter import Quarter
 from app.db.models.user import User
 from app.main import create_app
+from app.services.quarter_service import business_today
 from app.tests.conftest import make_settings
+from app.tests.helpers import open_current_window
 
 
 @pytest.fixture
@@ -102,9 +104,10 @@ def test_grading_sheet_manager_scoping(client: TestClient, db_session: Session) 
     mgr1 = _create_user(db_session, "mgr_alpha", "Manager")
     mgr2 = _create_user(db_session, "mgr_beta", "Manager")
     _create_user(db_session, "admin_user", "Admin")
+    _create_user(db_session, "payroll_user", "Payroll")
 
     # Add employees for mgr1 and mgr2
-    today = date.today()
+    today = business_today()
     e1 = Employee(
         eid="EMP01",
         employee_name="Alice",
@@ -135,18 +138,25 @@ def test_grading_sheet_manager_scoping(client: TestClient, db_session: Session) 
     assert eids == ["EMP01", "EMP02"]
     assert data["stats"]["total_employees"] == 2
 
-    # Login as admin: can see all
+    # Payroll can see everyone, read-only
+    client_payroll = TestClient(client.app, raise_server_exceptions=False)
+    _login(client_payroll, "payroll_user")
+    res_payroll = client_payroll.get("/api/v1/grading/sheet")
+    assert res_payroll.status_code == 200
+    assert res_payroll.json()["can_submit"] is False
+    payroll_eids = [emp["eid"] for emp in res_payroll.json()["employees"]]
+    assert "EMP01" in payroll_eids and "EMP02" in payroll_eids and "EMP03" in payroll_eids
+
+    # Admin manages accounts only: no grading data at all
     client_admin = TestClient(client.app, raise_server_exceptions=False)
     _login(client_admin, "admin_user")
-    res_admin = client_admin.get("/api/v1/grading/sheet")
-    assert res_admin.status_code == 200
-    admin_eids = [emp["eid"] for emp in res_admin.json()["employees"]]
-    assert "EMP01" in admin_eids and "EMP02" in admin_eids and "EMP03" in admin_eids
+    assert client_admin.get("/api/v1/grading/sheet").status_code == 403
+    assert client_admin.get("/api/v1/grading/quarters").status_code == 403
 
 
 def test_manager_save_grades_draft_and_submitted(client: TestClient, db_session: Session) -> None:
     mgr = _create_user(db_session, "mgr_gamma", "Manager")
-    today = date.today()
+    today = business_today()
     e1 = Employee(
         eid="EMP10",
         employee_name="David",
@@ -160,6 +170,7 @@ def test_manager_save_grades_draft_and_submitted(client: TestClient, db_session:
     db_session.commit()
 
     _login(client, "mgr_gamma")
+    open_current_window(db_session)
     quarters_res = client.get("/api/v1/grading/quarters")
     quarters = quarters_res.json()
     open_q = next(q for q in quarters if q["is_window_open"])
@@ -209,7 +220,7 @@ def test_manager_save_grades_draft_and_submitted(client: TestClient, db_session:
 
 def test_not_payable_requires_reason(client: TestClient, db_session: Session) -> None:
     mgr = _create_user(db_session, "mgr_delta", "Manager")
-    today = date.today()
+    today = business_today()
     e = Employee(
         eid="EMP20",
         employee_name="Frank",
@@ -220,6 +231,7 @@ def test_not_payable_requires_reason(client: TestClient, db_session: Session) ->
     db_session.commit()
 
     _login(client, "mgr_delta")
+    open_current_window(db_session)
     quarters = client.get("/api/v1/grading/quarters").json()
     open_q = next(q for q in quarters if q["is_window_open"])
 
@@ -253,7 +265,7 @@ def test_not_payable_requires_reason(client: TestClient, db_session: Session) ->
 def test_manager_cross_tenant_denial(client: TestClient, db_session: Session) -> None:
     _create_user(db_session, "mgr_e1", "Manager")
     mgr2 = _create_user(db_session, "mgr_e2", "Manager")
-    today = date.today()
+    today = business_today()
     e_other = Employee(
         eid="EMP99",
         employee_name="Other Team",
@@ -265,6 +277,7 @@ def test_manager_cross_tenant_denial(client: TestClient, db_session: Session) ->
 
     # Login as mgr1 and attempt to grade mgr2's direct report
     _login(client, "mgr_e1")
+    open_current_window(db_session)
     quarters = client.get("/api/v1/grading/quarters").json()
     open_q = next(q for q in quarters if q["is_window_open"])
 
@@ -280,7 +293,7 @@ def test_manager_cross_tenant_denial(client: TestClient, db_session: Session) ->
 
 def test_grading_window_closed_denial(client: TestClient, db_session: Session) -> None:
     mgr = _create_user(db_session, "mgr_closed", "Manager")
-    today = date.today()
+    today = business_today()
     closed_q = Quarter(
         financial_year="FY26",
         quarter="Q1",
@@ -288,7 +301,7 @@ def test_grading_window_closed_denial(client: TestClient, db_session: Session) -
         end_date=today - timedelta(days=110),
         grading_start_date=today - timedelta(days=109),
         grading_end_date=today - timedelta(days=89),  # Ended in the past
-        is_active=False,
+        window_opened_at=datetime.now(UTC),
     )
     e = Employee(
         eid="EMP50",
@@ -313,7 +326,7 @@ def test_grading_window_closed_denial(client: TestClient, db_session: Session) -
 
 def test_invalid_grade_denial(client: TestClient, db_session: Session) -> None:
     mgr = _create_user(db_session, "mgr_inv", "Manager")
-    today = date.today()
+    today = business_today()
     e = Employee(
         eid="EMP60",
         employee_name="Hank",
@@ -324,6 +337,7 @@ def test_invalid_grade_denial(client: TestClient, db_session: Session) -> None:
     db_session.commit()
 
     _login(client, "mgr_inv")
+    open_current_window(db_session)
     quarters = client.get("/api/v1/grading/quarters").json()
     open_q = next(q for q in quarters if q["is_window_open"])
 
@@ -341,7 +355,8 @@ def test_invalid_grade_denial(client: TestClient, db_session: Session) -> None:
 def test_manager_cannot_modify_submitted_grade(client: TestClient, db_session: Session) -> None:
     mgr = _create_user(db_session, "mgr_locked", "Manager")
     _create_user(db_session, "admin_override", "Admin")
-    today = date.today()
+    _create_user(db_session, "payroll_override", "Payroll")
+    today = business_today()
     e1 = Employee(
         eid="EMP70",
         employee_name="Ian",
@@ -358,6 +373,7 @@ def test_manager_cannot_modify_submitted_grade(client: TestClient, db_session: S
     db_session.commit()
 
     _login(client, "mgr_locked")
+    open_current_window(db_session)
     quarters = client.get("/api/v1/grading/quarters").json()
     open_q = next(q for q in quarters if q["is_window_open"])
 
@@ -428,16 +444,16 @@ def test_manager_cannot_modify_submitted_grade(client: TestClient, db_session: S
     assert resubmit_res.status_code == 200
     assert resubmit_res.json()["saved_count"] == 0
 
-    # 6. Admin CAN override or modify a submitted grade
-    admin_client = TestClient(client.app, raise_server_exceptions=False)
-    _login(admin_client, "admin_override")
-    admin_res = admin_client.post(
-        "/api/v1/grading/save",
-        json={
-            "quarter_id": open_q["id"],
-            "status": "Submitted",
-            "items": [{"employee_id": e1.id, "grade": "Grade B"}],
-        },
-    )
-    assert admin_res.status_code == 200
-    assert admin_res.json()["saved_count"] == 1
+    # 6. Neither Admin nor Payroll can grade or override a submitted grade
+    for username in ("admin_override", "payroll_override"):
+        other = TestClient(client.app, raise_server_exceptions=False)
+        _login(other, username)
+        res = other.post(
+            "/api/v1/grading/save",
+            json={
+                "quarter_id": open_q["id"],
+                "status": "Submitted",
+                "items": [{"employee_id": e1.id, "grade": "Grade B"}],
+            },
+        )
+        assert res.status_code == 403

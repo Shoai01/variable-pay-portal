@@ -84,3 +84,31 @@ export function formatPercentage(value, decimals = 0) {
   if (isNaN(num)) return "0%";
   return `${num.toFixed(decimals)}%`;
 }
+
+/**
+ * Format ISO datetime string into human-readable relative or calendar date-time.
+ * E.g., "Today at 11:20 AM" or "26 Oct, 11:20 AM".
+ * @param {string | Date | null | undefined} dateInput
+ * @returns {string}
+ */
+export function formatDateTime(dateInput) {
+  if (!dateInput) return "-";
+  try {
+    const d = new Date(dateInput);
+    if (isNaN(d.getTime())) return String(dateInput);
+    const now = new Date();
+    const isToday =
+      d.getDate() === now.getDate() &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear();
+    const timeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (isToday) {
+      return `Today at ${timeStr}`;
+    }
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = MONTH_NAMES[d.getMonth()];
+    return `${day} ${month}, ${timeStr}`;
+  } catch {
+    return String(dateInput);
+  }
+}

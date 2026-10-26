@@ -15,7 +15,12 @@ import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { employeeApi } from "../api/employeeApi.js";
 
-export function EmployeeImportModal({ isOpen, onClose, onSuccess }) {
+export function EmployeeImportModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  onImportSuccess,
+}) {
   const [step, setStep] = useState("upload"); // 'upload' | 'preview' | 'committing' | 'success'
   const [file, setFile] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -107,7 +112,8 @@ export function EmployeeImportModal({ isOpen, onClose, onSuccess }) {
       const result = await employeeApi.commitImport(validRows);
       setCommitResult(result);
       setStep("success");
-      if (onSuccess) onSuccess();
+      const notifySuccess = onSuccess || onImportSuccess;
+      if (notifySuccess) notifySuccess();
     } catch (err) {
       setErrorMsg(
         err.message || "Transaction failed while committing records.",

@@ -1,9 +1,9 @@
-from datetime import date, datetime
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ForbiddenError, NotFoundError
+from app.core.errors import BadRequestError, ForbiddenError, NotFoundError
 from app.db.models.audit_log import AuditLog
 from app.db.models.quarter import Quarter
 from app.db.models.user import User
@@ -13,61 +13,44 @@ from app.schemas.notifications import (
     SendReminderRequest,
     SendReminderResponse,
 )
-from app.services.grading_service import ensure_default_quarters
 from app.services.grading_stats import get_manager_grading_stats
+from app.services.quarter_service import (
+    business_today,
+    days_remaining,
+    ensure_default_quarters,
+    get_pending_window_quarters,
+    is_window_open,
+    resolve_quarter,
+)
 
 
 def check_payroll_or_admin(user: User) -> None:
-    if user.role not in ("Admin", "Payroll"):
-        raise ForbiddenError(
-            "Access denied: Reminder management is restricted to Payroll and Admin roles."
-        )
+    if user.role != "Payroll":
+        raise ForbiddenError("Access denied: Reminder management is restricted to Payroll.")
 
 
 def _resolve_target_quarter(db: Session, quarter_id: int | None = None) -> Quarter | None:
     ensure_default_quarters(db)
-    if quarter_id is not None:
-        return db.scalar(select(Quarter).where(Quarter.id == quarter_id))
-
-    # Prefer quarter with active grading window, otherwise latest active quarter
-    today = date.today()
-    open_q = db.scalar(
-        select(Quarter)
-        .where(
-            Quarter.is_active.is_(True),
-            Quarter.grading_start_date <= today,
-            today <= Quarter.grading_end_date,
-        )
-        .order_by(Quarter.id.desc())
-    )
-    if open_q:
-        return open_q
-
-    return db.scalar(select(Quarter).where(Quarter.is_active.is_(True)).order_by(Quarter.id.desc()))
+    return resolve_quarter(db, quarter_id, business_today())
 
 
 def get_active_grading_alerts(db: Session, user: User) -> list[GradingAlertItem]:
-    """Retrieve operational grading deadline alerts for the current user."""
+    """Grading window alerts for the current user.
+
+    A window raises an alert as soon as Payroll opens it (or schedules it) and for as long as
+    the user still has grades pending: Managers see their own team, Payroll sees the whole
+    organisation. Admin does not grade and receives no alerts.
+    """
     ensure_default_quarters(db)
-    today = date.today()
-
-    # Find quarters with active or upcoming grading windows
-    quarters = db.scalars(
-        select(Quarter)
-        .where(
-            Quarter.is_active.is_(True),
-            Quarter.grading_start_date <= today,
-            today <= Quarter.grading_end_date,
-        )
-        .order_by(Quarter.grading_end_date.asc())
-    ).all()
-
+    today = business_today()
     alerts: list[GradingAlertItem] = []
+    if user.role == "Admin":
+        return alerts  # Admin manages accounts only and has no grading work.
 
-    for quarter in quarters:
-        days_left = max(0, (quarter.grading_end_date - today).days)
+    for quarter in get_pending_window_quarters(db, today):
+        if quarter.grading_start_date is None or quarter.grading_end_date is None:
+            continue
         is_manager = user.role == "Manager"
-
         stats = get_manager_grading_stats(
             db, quarter.id, manager_id=user.id if is_manager else None
         )
@@ -75,32 +58,39 @@ def get_active_grading_alerts(db: Session, user: User) -> list[GradingAlertItem]
         if pending <= 0:
             continue
 
+        label = f"{quarter.financial_year} {quarter.quarter}"
+        start_str = quarter.grading_start_date.strftime("%d %b %Y")
         end_str = quarter.grading_end_date.strftime("%d %b %Y")
+        is_open = is_window_open(quarter, today)
+        days_left = days_remaining(quarter, today) or 0
+
         if is_manager:
-            # Manager-scoped: pending direct reports
             unit = "employee grade" if pending == 1 else "employee grades"
-            msg = (
-                f"{quarter.financial_year} {quarter.quarter} grading closes in {days_left} "
-                f"days ({end_str}). You have {pending} {unit} awaiting submission."
-            )
+            subject = f"You have {pending} {unit} awaiting submission."
             action_url = "/grading"
         else:
-            # Admin & Payroll: organization-wide pending count
             unit = "grade" if pending == 1 else "grades"
-            msg = (
-                f"{quarter.financial_year} {quarter.quarter} window closes in {days_left} "
-                f"days ({end_str}). {pending} employee {unit} pending across all teams."
-            )
+            subject = f"{pending} employee {unit} pending across all teams."
             action_url = "/dashboard"
+
+        if is_open:
+            day_word = "day" if days_left == 1 else "days"
+            msg = (
+                f"{label} grading is open until {end_str} ({days_left} {day_word} left). {subject}"
+            )
+        else:
+            msg = f"{label} grading opens on {start_str} and closes on {end_str}. {subject}"
 
         alerts.append(
             GradingAlertItem(
                 quarter_id=quarter.id,
                 financial_year=quarter.financial_year,
                 quarter=quarter.quarter,
+                grading_start_date=quarter.grading_start_date,
                 grading_end_date=quarter.grading_end_date,
+                window_status="Open" if is_open else "Scheduled",
                 days_remaining=days_left,
-                is_urgent=days_left <= 5,
+                is_urgent=is_open and days_left <= 5,
                 pending_count=pending,
                 message=msg,
                 action_url=action_url,
@@ -129,7 +119,7 @@ def get_pending_managers_summary(
         for t in get_manager_grading_stats(db, quarter.id)
         if t.manager_id is not None
         and t.manager_is_active
-        and t.manager_role in ("Manager", "Admin")
+        and t.manager_role == "Manager"
         and t.pending > 0
     ]
 
@@ -140,7 +130,7 @@ def get_pending_managers_summary(
             for entity_id, created_at in db.execute(
                 select(AuditLog.entity_id, func.max(AuditLog.created_at))
                 .where(
-                    AuditLog.action == "grading_reminder_sent",
+                    AuditLog.action.in_(["grading_reminder_sent", "automated_reminder_dispatched"]),
                     AuditLog.entity_id.in_([t.manager_id for t in candidates]),
                 )
                 .group_by(AuditLog.entity_id)
@@ -176,6 +166,11 @@ def send_grading_reminders(
     quarter = _resolve_target_quarter(db, request.quarter_id)
     if not quarter:
         raise NotFoundError("Active quarter not found for reminder dispatch.")
+    if not is_window_open(quarter, business_today()):
+        raise BadRequestError(
+            f"The grading window for {quarter.financial_year} {quarter.quarter} is not open, "
+            "so reminders cannot be sent."
+        )
 
     recipients: list[str] = []
 

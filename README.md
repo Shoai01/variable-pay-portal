@@ -1,4 +1,4 @@
-# Variable Pay Portal — Agent Starter Pack
+# Variable Pay Portal: Agent Starter Pack
 
 This is a project guardrails/documentation pack, not a production-ready application.
 

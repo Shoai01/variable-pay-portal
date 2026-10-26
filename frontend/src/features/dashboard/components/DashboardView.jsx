@@ -8,6 +8,7 @@ import {
   ArrowRight,
   AlertCircle,
   Bell,
+  Check,
   Send,
   X,
   Award,
@@ -24,7 +25,8 @@ import { Alert } from "../../../components/ui/Alert.jsx";
 import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { useAuth } from "../../../lib/auth/AuthContext.jsx";
-import { formatDate } from "../../../lib/formatters.js";
+import { UserListView } from "../../users/components/UserListView.jsx";
+import { formatDate, formatDateTime } from "../../../lib/formatters.js";
 import { useDashboard } from "../hooks/useDashboard.js";
 import { useNotifications } from "../../notifications/hooks/useNotifications.js";
 import { GradingReminderBanner } from "./GradingReminderBanner.jsx";
@@ -182,9 +184,9 @@ function OrgDashboardView({ onNavigate }) {
     alerts,
     pendingManagers,
     dispatchReminder,
-    feedbackMessage,
-    clearFeedback,
     isSending,
+    sendingTarget,
+    recentlyRemindedIds,
   } = useNotifications();
 
   const { pageItems: pagedManagers, paginationProps: managerPagination } =
@@ -227,6 +229,7 @@ function OrgDashboardView({ onNavigate }) {
 
   const activeQuarter = summary?.active_quarter;
   const isManager = user?.role === "Manager";
+  const canManageWindows = user?.role === "Payroll";
   const quarterLabel = activeQuarter
     ? `${activeQuarter.financial_year} ${activeQuarter.quarter}`
     : "Current Quarter";
@@ -240,14 +243,22 @@ function OrgDashboardView({ onNavigate }) {
             <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
               Dashboard
             </h1>
-            {activeQuarter ? (
+            {activeQuarter?.is_grading_open ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border border-[var(--color-status-success)]/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)] animate-pulse" />
-                {activeQuarter.financial_year} {activeQuarter.quarter} · Active Window
+                {activeQuarter.financial_year} {activeQuarter.quarter} · Window Open
+              </span>
+            ) : activeQuarter ? (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
+                {activeQuarter.financial_year} {activeQuarter.quarter} ·{" "}
+                {{
+                  Scheduled: "Window Scheduled",
+                  Closed: "Window Closed",
+                }[activeQuarter.window_status] || "Window Not Opened"}
               </span>
             ) : (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
-                No Active Quarter
+                No Quarter Configured
               </span>
             )}
           </div>
@@ -273,24 +284,6 @@ function OrgDashboardView({ onNavigate }) {
         </div>
       </div>
 
-      {/* Reminder Dispatch Feedback Message */}
-      {feedbackMessage && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{feedbackMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={clearFeedback}
-            className="text-emerald-700 dark:text-emerald-300 hover:opacity-75 focus-ring"
-            aria-label="Dismiss feedback"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
       {/* Active 20-Day Grading Window In-Portal Banner */}
       <GradingReminderBanner alerts={alerts} onNavigate={onNavigate} />
 
@@ -300,10 +293,10 @@ function OrgDashboardView({ onNavigate }) {
           <AlertCircle className="w-5 h-5 text-[var(--color-status-warning)] shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-xs text-[var(--color-text-primary)]">
-              No Active Financial Quarter Configured
+              No Financial Quarter Configured
             </p>
             <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-              Financial quarters have not been activated. Contact an administrator to initialize quarter windows.
+              No financial quarters exist yet. They are created automatically; if this persists, contact support.
             </p>
           </div>
         </div>
@@ -437,10 +430,21 @@ function OrgDashboardView({ onNavigate }) {
           </div>
           <div className="mt-4 pt-3 border-t border-[var(--color-border)]/50">
             <p className="text-[11px] text-[var(--color-text-muted)] truncate">
-              {activeQuarter
+              {activeQuarter?.is_grading_open
                 ? `Grading closes on ${formatDisplayDate(activeQuarter.grading_end_date)}`
-                : "No active grading window"}
+                : activeQuarter?.window_status === "Scheduled"
+                  ? `Grading opens on ${formatDisplayDate(activeQuarter.grading_start_date)}`
+                  : "No open grading window"}
             </p>
+            {canManageWindows && (
+              <button
+                type="button"
+                onClick={() => onNavigate && onNavigate("grading-windows")}
+                className="mt-1.5 text-[11px] font-semibold text-[var(--color-brand-orange)] hover:underline focus-ring rounded"
+              >
+                Manage grading windows
+              </button>
+            )}
           </div>
         </Card>
       </div>
@@ -547,20 +551,51 @@ function OrgDashboardView({ onNavigate }) {
                 </p>
               </div>
 
-              {!isManager && pendingManagers.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    dispatchReminder({ quarterId: activeQuarter?.id })
-                  }
-                  disabled={isSending}
-                  className="px-3 py-1.5 text-xs font-semibold bg-[#F26522] hover:bg-[#d95314] text-white rounded-md shadow-sm transition-colors flex items-center gap-1.5 focus-ring disabled:opacity-50"
-                  title="Send in-portal reminder to all pending managers"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Remind All Pending</span>
-                </button>
-              )}
+              {!isManager && pendingManagers.length > 0 && (() => {
+                const allReminded = pendingManagers.every(
+                  (p) =>
+                    p.last_reminded_at ||
+                    (p.manager_id && recentlyRemindedIds?.has(p.manager_id)),
+                );
+                const isSendingAll = isSending && sendingTarget === "all";
+
+                return (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      dispatchReminder({ quarterId: activeQuarter?.id })
+                    }
+                    disabled={isSending}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md shadow-sm transition-colors flex items-center gap-1.5 focus-ring disabled:opacity-50 ${
+                      allReminded
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20"
+                        : "bg-[#F26522] hover:bg-[#d95314] text-white"
+                    }`}
+                    title={
+                      allReminded
+                        ? "All pending managers have already been sent a reminder for this quarter. Click to re-send to all."
+                        : "Send in-portal reminder to all pending managers"
+                    }
+                  >
+                    {isSendingAll ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>Sending Reminders...</span>
+                      </>
+                    ) : allReminded ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span>All Reminded</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Remind All Pending</span>
+                      </>
+                    )}
+                  </button>
+                );
+              })()}
             </div>
 
             <div className="overflow-x-auto">
@@ -607,6 +642,14 @@ function OrgDashboardView({ onNavigate }) {
                           : p.manager_name === mgr.manager_name,
                       );
                       const canRemind = !isManager && mgr.pending > 0 && pm;
+                      const lastRemindedAt = pm?.last_reminded_at || mgr.last_reminded_at;
+                      const wasReminded = Boolean(
+                        lastRemindedAt ||
+                          (pm?.manager_id && recentlyRemindedIds?.has(pm.manager_id)) ||
+                          (mgr.manager_id && recentlyRemindedIds?.has(mgr.manager_id)),
+                      );
+                      const isCurrentManagerSending =
+                        isSending && (sendingTarget === pm?.manager_id || sendingTarget === "all");
 
                       return (
                         <tr
@@ -636,7 +679,7 @@ function OrgDashboardView({ onNavigate }) {
                             <div className="flex items-center gap-1.5 justify-center">
                               <div className="w-14 sm:w-20 bg-[var(--color-border)]/40 h-2 rounded-full overflow-hidden shrink-0">
                                 <div
-                                  className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                                   className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                                   style={{
                                     width: `${mgr.completion_percentage}%`,
                                   }}
@@ -663,11 +706,37 @@ function OrgDashboardView({ onNavigate }) {
                                       })
                                     }
                                     disabled={isSending}
-                                    className="px-2 py-0.5 text-[11px] font-semibold text-[#F26522] hover:bg-[#F26522]/10 border border-[#F26522]/30 rounded transition-colors focus-ring inline-flex items-center gap-1 disabled:opacity-50"
-                                    title={`Send reminder to ${mgr.manager_name}`}
+                                    className={`px-2 py-0.5 text-[11px] font-semibold rounded transition-colors focus-ring inline-flex items-center gap-1 disabled:opacity-50 ${
+                                      wasReminded
+                                        ? "text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30"
+                                        : "text-[#F26522] hover:bg-[#F26522]/10 border border-[#F26522]/30"
+                                    }`}
+                                    title={
+                                      isCurrentManagerSending
+                                        ? "Sending reminder..."
+                                        : wasReminded
+                                          ? lastRemindedAt
+                                            ? `Reminder sent ${formatDateTime(lastRemindedAt)}. Click to re-send if urgent.`
+                                            : "Reminder sent recently in this session. Click to re-send if urgent."
+                                          : `Send reminder to ${mgr.manager_name}`
+                                    }
                                   >
-                                    <Bell className="w-3 h-3" />
-                                    <span>Remind</span>
+                                    {isCurrentManagerSending ? (
+                                      <>
+                                        <RefreshCw className="w-3 h-3 animate-spin" />
+                                        <span>Sending...</span>
+                                      </>
+                                    ) : wasReminded ? (
+                                      <>
+                                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                        <span>Reminded</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Bell className="w-3 h-3" />
+                                        <span>Remind</span>
+                                      </>
+                                    )}
                                   </button>
                                 )}
                                 <button
@@ -726,7 +795,7 @@ function OrgDashboardView({ onNavigate }) {
                 const badgeClass = isOpen
                   ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border-[var(--color-status-success)]/30"
                   : isUpcoming
-                    ? "bg-[var(--color-status-info-bg)] text-[var(--color-status-info)] border-[var(--color-status-info)]/30"
+                    ? "bg-[var(--color-bg-app)] text-[var(--color-text-muted)] border-[var(--color-border)]/60"
                     : "bg-[var(--color-bg-app)] text-[var(--color-text-muted)] border-[var(--color-border)]";
 
                 return (
@@ -735,18 +804,32 @@ function OrgDashboardView({ onNavigate }) {
                     className={`p-3 rounded-lg border transition-colors flex items-center justify-between gap-3 ${
                       isOpen
                         ? "border-l-4 border-l-[var(--color-brand-orange)] border-[var(--color-border)] bg-[var(--color-brand-orange)]/5"
-                        : "border-[var(--color-border)] bg-[var(--color-bg-app)]/30"
+                        : isUpcoming
+                          ? "border-dashed border-[var(--color-border)]/60 bg-[var(--color-bg-app)]/20 opacity-60"
+                          : "border-[var(--color-border)] bg-[var(--color-bg-app)]/30"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-md bg-[var(--color-border)]/30 text-[var(--color-text-secondary)]">
+                      <div
+                        className={`p-2 rounded-md ${
+                          isUpcoming
+                            ? "bg-[var(--color-border)]/10 text-[var(--color-text-muted)]"
+                            : "bg-[var(--color-border)]/30 text-[var(--color-text-secondary)]"
+                        }`}
+                      >
                         <Calendar className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-xs font-semibold text-[var(--color-text-primary)]">
+                        <p
+                          className={`text-xs font-semibold ${
+                            isUpcoming
+                              ? "text-[var(--color-text-muted)] italic"
+                              : "text-[var(--color-text-primary)]"
+                          }`}
+                        >
                           {win.quarter_name}
                         </p>
-                        <p className="text-[11px] text-[var(--color-text-secondary)] mt-0.5">
+                        <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
                           {win.period_label}
                         </p>
                       </div>
@@ -777,19 +860,32 @@ function OrgDashboardView({ onNavigate }) {
         onRemind={dispatchReminder}
         onNavigate={onNavigate}
         isReminding={isSending}
+        pendingManagerInfo={pendingManagers.find((p) =>
+          selectedDrillDownManager?.manager_id != null
+            ? p.manager_id === selectedDrillDownManager.manager_id
+            : p.manager_name === selectedDrillDownManager?.manager_name,
+        )}
+        wasRecentlyReminded={Boolean(
+          selectedDrillDownManager?.manager_id &&
+            recentlyRemindedIds?.has(selectedDrillDownManager.manager_id),
+        )}
       />
     </div>
   );
 }
 
 /**
- * Role-aware entry point: managers get their own team dashboard, Admin/Payroll get the
- * organisation-wide view.
+ * Role-aware entry point: managers get their own team dashboard, Payroll gets the
+ * organisation-wide view, and Admin lands on user management.
  */
 export function DashboardView({ onNavigate }) {
   const { user } = useAuth();
   if (user?.role === "Manager") {
     return <ManagerDashboardView onNavigate={onNavigate} />;
+  }
+  if (user?.role === "Admin") {
+    // Admin only manages login accounts; there is no grading dashboard for it.
+    return <UserListView />;
   }
   return <OrgDashboardView onNavigate={onNavigate} />;
 }

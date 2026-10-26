@@ -1,6 +1,6 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequestError, ForbiddenError, NotFoundError
@@ -16,126 +16,17 @@ from app.schemas.grading import (
     GradingSheetResponse,
     GradingStats,
     HistoricalQuarterGrade,
-    QuarterResponse,
+)
+from app.services.quarter_service import (
+    business_today,
+    ensure_default_quarters,
+    is_window_open,
+    list_quarters,
+    resolve_quarter,
+    to_quarter_response,
 )
 
 ALLOWED_GRADES = {"Grade A", "Grade B", "Grade C", "Not Payable"}
-
-
-def ensure_default_quarters(db: Session) -> None:
-    """Seed standard financial quarters if the quarters table is empty."""
-    existing_count = db.scalar(select(func.count(Quarter.id))) or 0
-    if existing_count > 0:
-        return
-
-    # Seed FY26 (for history) and FY27 quarters (active operations)
-    default_quarters = [
-        Quarter(
-            financial_year="FY26",
-            quarter="Q1",
-            start_date=date(2025, 4, 1),
-            end_date=date(2025, 6, 30),
-            grading_start_date=date(2025, 7, 1),
-            grading_end_date=date(2025, 7, 21),
-            is_active=False,
-        ),
-        Quarter(
-            financial_year="FY26",
-            quarter="Q2",
-            start_date=date(2025, 7, 1),
-            end_date=date(2025, 9, 30),
-            grading_start_date=date(2025, 10, 1),
-            grading_end_date=date(2025, 10, 21),
-            is_active=False,
-        ),
-        Quarter(
-            financial_year="FY26",
-            quarter="Q3",
-            start_date=date(2025, 10, 1),
-            end_date=date(2025, 12, 31),
-            grading_start_date=date(2026, 1, 1),
-            grading_end_date=date(2026, 1, 21),
-            is_active=False,
-        ),
-        Quarter(
-            financial_year="FY26",
-            quarter="Q4",
-            start_date=date(2026, 1, 1),
-            end_date=date(2026, 3, 31),
-            grading_start_date=date(2026, 4, 1),
-            grading_end_date=date(2026, 4, 21),
-            is_active=False,
-        ),
-        Quarter(
-            financial_year="FY27",
-            quarter="Q1",
-            start_date=date(2026, 4, 1),
-            end_date=date(2026, 6, 30),
-            grading_start_date=date(2026, 7, 1),
-            grading_end_date=date(2026, 7, 21),
-            is_active=False,
-        ),
-        Quarter(
-            financial_year="FY27",
-            quarter="Q2",
-            start_date=date(2026, 7, 1),
-            end_date=date(2026, 9, 30),
-            # Set grading window open for active operations
-            grading_start_date=date(2026, 10, 1),
-            grading_end_date=date(2026, 11, 20),
-            is_active=True,
-        ),
-        Quarter(
-            financial_year="FY27",
-            quarter="Q3",
-            start_date=date(2026, 10, 1),
-            end_date=date(2026, 12, 31),
-            grading_start_date=date(2027, 1, 1),
-            grading_end_date=date(2027, 1, 21),
-            is_active=False,
-        ),
-        Quarter(
-            financial_year="FY27",
-            quarter="Q4",
-            start_date=date(2027, 1, 1),
-            end_date=date(2027, 3, 31),
-            grading_start_date=date(2027, 4, 1),
-            grading_end_date=date(2027, 4, 21),
-            is_active=False,
-        ),
-    ]
-    db.add_all(default_quarters)
-    db.commit()
-
-
-def to_quarter_response(quarter: Quarter, today: date | None = None) -> QuarterResponse:
-    today = today or date.today()
-    is_open = quarter.grading_start_date <= today <= quarter.grading_end_date
-    days_left = None
-    if is_open:
-        days_left = max(0, (quarter.grading_end_date - today).days)
-    elif today > quarter.grading_end_date:
-        days_left = 0
-
-    return QuarterResponse(
-        id=quarter.id,
-        financial_year=quarter.financial_year,
-        quarter=quarter.quarter,
-        start_date=quarter.start_date,
-        end_date=quarter.end_date,
-        grading_start_date=quarter.grading_start_date,
-        grading_end_date=quarter.grading_end_date,
-        is_active=quarter.is_active,
-        is_window_open=is_open,
-        days_remaining=days_left,
-    )
-
-
-def list_quarters(db: Session) -> list[QuarterResponse]:
-    ensure_default_quarters(db)
-    today = date.today()
-    quarters = db.scalars(select(Quarter).order_by(Quarter.start_date.asc())).all()
-    return [to_quarter_response(q, today) for q in quarters]
 
 
 def get_grading_sheet(
@@ -144,31 +35,21 @@ def get_grading_sheet(
     quarter_id: int | None = None,
     manager_id: int | None = None,
 ) -> GradingSheetResponse:
+    if user.role not in ("Manager", "Payroll"):
+        raise ForbiddenError("The grading sheet is available to Managers and Payroll only.")
     ensure_default_quarters(db)
-    today = date.today()
+    today = business_today()
 
     # 1. Resolve Quarter
-    if quarter_id is not None:
-        quarter = db.scalar(select(Quarter).where(Quarter.id == quarter_id))
-        if not quarter:
-            raise NotFoundError(f"Quarter with ID {quarter_id} not found.")
-    else:
-        quarter = db.scalar(
-            select(Quarter).where(Quarter.is_active.is_(True)).order_by(Quarter.id.desc()).limit(1)
-        )
-        if not quarter:
-            quarter = db.scalar(select(Quarter).order_by(Quarter.id.desc()).limit(1))
-            if not quarter:
-                raise NotFoundError("No financial quarters configured.")
+    quarter = resolve_quarter(db, quarter_id, today)
+    if not quarter:
+        raise NotFoundError("No financial quarters configured.")
 
     quarter_summary = to_quarter_response(quarter, today)
 
     # 2. Determine Scope
-    target_manager_id: int | None = None
-    if user.role == "Manager":
-        target_manager_id = user.id
-    elif user.role in ("Admin", "Payroll"):
-        target_manager_id = manager_id
+    # Managers see only their own team; Payroll can view everyone or filter by manager.
+    target_manager_id = user.id if user.role == "Manager" else manager_id
 
     # 3. Retrieve Employees
     emp_query = (
@@ -254,7 +135,7 @@ def get_grading_sheet(
         )
 
     all_quarters = list_quarters(db)
-    can_submit = (user.role in ("Manager", "Admin")) and quarter_summary.is_window_open
+    can_submit = user.role == "Manager" and quarter_summary.is_window_open
 
     return GradingSheetResponse(
         quarter=quarter_summary,
@@ -275,19 +156,25 @@ def save_employee_grades(
     user: User,
     request: GradeSaveRequest,
 ) -> GradeSaveResponse:
-    if user.role not in ("Manager", "Admin"):
-        raise ForbiddenError("Only Managers and Administrators can submit quarterly grades.")
+    if user.role != "Manager":
+        raise ForbiddenError("Only Managers can submit quarterly grades.")
 
     quarter = db.scalar(select(Quarter).where(Quarter.id == request.quarter_id))
     if not quarter:
         raise NotFoundError(f"Quarter with ID {request.quarter_id} not found.")
 
-    today = date.today()
-    if not (quarter.grading_start_date <= today <= quarter.grading_end_date):
-        raise BadRequestError(
-            f"The grading window for {quarter.financial_year} {quarter.quarter} is closed "
-            f"(closed on {quarter.grading_end_date.strftime('%d-%b-%Y')})."
-        )
+    today = business_today()
+    if not is_window_open(quarter, today):
+        label = f"{quarter.financial_year} {quarter.quarter}"
+        if quarter.grading_end_date is None or quarter.window_opened_at is None:
+            reason = "has not been opened by Payroll yet"
+        elif today < (quarter.grading_start_date or today):
+            reason = (
+                f"opens on {quarter.grading_start_date.strftime('%d-%b-%Y')}"  # type: ignore[union-attr]
+            )
+        else:
+            reason = "is closed"
+        raise BadRequestError(f"The grading window for {label} {reason}.")
 
     if not request.items:
         return GradeSaveResponse(
@@ -299,6 +186,8 @@ def save_employee_grades(
 
     # Validate items and verify manager scoping
     emp_ids = [item.employee_id for item in request.items]
+    if len(set(emp_ids)) != len(emp_ids):
+        raise BadRequestError("Each employee can appear only once in a grading request.")
     employees = db.scalars(select(Employee).where(Employee.id.in_(emp_ids))).all()
     emp_by_id = {e.id: e for e in employees}
 
@@ -316,8 +205,11 @@ def save_employee_grades(
         if not emp:
             raise NotFoundError(f"Employee with ID {item.employee_id} not found.")
 
+        if not emp.is_active:
+            raise BadRequestError(f"Employee {emp.eid} is inactive and cannot be graded.")
+
         # Manager scoping check (Rule 4: Verify object scope on every request)
-        if user.role == "Manager" and emp.manager_id != user.id:
+        if emp.manager_id != user.id:
             raise ForbiddenError(
                 f"Access denied: You are not authorized to grade employee {emp.eid}."
             )
@@ -347,7 +239,7 @@ def save_employee_grades(
         # Manager submission immutability check:
         # Once submitted, a manager cannot modify an employee's grade or revert to draft.
         existing = existing_map.get(item.employee_id)
-        if existing and existing.status == "Submitted" and user.role == "Manager":
+        if existing and existing.status == "Submitted":
             grade_changed = item.grade != existing.grade
             reason_changed = (item.not_payable_reason or "") != (existing.not_payable_reason or "")
             reverting_draft = request.status == "Draft"
@@ -368,7 +260,7 @@ def save_employee_grades(
         existing = existing_map.get(item.employee_id)
         if existing:
             # Skip unchanged submitted grades for managers without duplicate history
-            if existing.status == "Submitted" and user.role == "Manager":
+            if existing.status == "Submitted":
                 continue
 
             existing.grade = item.grade

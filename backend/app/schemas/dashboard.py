@@ -9,10 +9,11 @@ class ActiveQuarterSummary(BaseModel):
     quarter: str
     start_date: date
     end_date: date
-    grading_start_date: date
-    grading_end_date: date
+    grading_start_date: date | None = None
+    grading_end_date: date | None = None
     is_grading_open: bool
     days_remaining: int | None = None
+    window_status: str = "Not Opened"
 
 
 class AuditActivityItem(BaseModel):
@@ -38,12 +39,13 @@ class ManagerProgressItem(BaseModel):
     graded: int = 0
     pending: int = 0
     completion_percentage: float = 0.0
+    last_reminded_at: datetime | None = None
 
 
 class QuarterWindowItem(BaseModel):
     quarter_name: str
     period_label: str
-    status: str  # "Open" | "Upcoming" | "Closed"
+    status: str  # "Open" | "Scheduled" | "Not Opened" | "Upcoming" | "Closed"
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -85,5 +87,6 @@ class ManagerDrillDownResponse(BaseModel):
     draft_count: int = 0
     not_started_count: int = 0
     completion_percentage: float = 0.0
+    last_reminded_at: datetime | None = None
     grade_distribution: GradeDistribution = Field(default_factory=GradeDistribution)
     employees: list[ManagerDrillDownEmployee] = Field(default_factory=list)

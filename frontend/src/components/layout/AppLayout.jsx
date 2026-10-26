@@ -17,10 +17,12 @@ import {
   Bell,
   ChevronDown,
   Shield,
+  CalendarRange,
 } from "lucide-react";
 import { BrandLogo } from "../ui/BrandLogo.jsx";
 import { useAuth } from "../../lib/auth/AuthContext.jsx";
 import { apiFetch } from "../../lib/api/client.js";
+import { formatDate } from "../../lib/formatters.js";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications.js";
 
 export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
@@ -71,60 +73,78 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     }
   };
 
-  // Menu items matching Screen 1 of Variable Pay Portal UI Wireframes
+  // Menu items organized by operational lifecycle:
+  // 1. Overview -> 2. Master Data & Policies -> 3. Quarterly Review Cycle -> 4. Calculations & Disbursement
   const navItems = [
     {
       id: "dashboard",
       label: "Dashboard",
       icon: LayoutDashboard,
       active: true,
+      roles: ["Payroll", "Manager"],
     },
     {
       id: "employees",
       label: "Employee Management",
       icon: Users,
       active: true,
-    },
-    {
-      id: "grading",
-      label: "Quarterly Grading",
-      icon: Award,
-      active: true,
+      roles: ["Payroll", "Manager"],
     },
     {
       id: "salary",
       label: "Salary Increment",
       icon: TrendingUp,
       active: true,
-      roles: ["Admin", "Payroll"],
+      roles: ["Payroll"],
+    },
+    {
+      id: "policies",
+      label: "Policy Management",
+      icon: FileText,
+      active: true,
+      roles: ["Payroll"],
+    },
+    {
+      id: "grading-windows",
+      label: "Grading Windows",
+      icon: CalendarRange,
+      active: true,
+      roles: ["Payroll"],
+    },
+    {
+      id: "grading",
+      label: "Quarterly Grading",
+      icon: Award,
+      active: true,
+      roles: ["Payroll", "Manager"],
     },
     {
       id: "company-performance",
       label: "Company Performance",
       icon: Layers,
       active: true,
-      roles: ["Admin", "Payroll"],
-    },
-    {
-      id: "policies",
-      label: "Policy Management",
-      icon: FileText,
-      disabled: true,
-      stage: "Stage 5",
+      roles: ["Payroll"],
     },
     {
       id: "calculations",
       label: "Calculations",
       icon: Calculator,
-      disabled: true,
-      stage: "Stage 5",
+      active: true,
+      roles: ["Payroll"],
     },
     {
       id: "reports",
       label: "Reports",
       icon: FileBarChart,
-      disabled: true,
-      stage: "Stage 6",
+      active: true,
+      roles: ["Payroll"],
+    },
+    {
+      id: "users",
+      label: "User Management",
+      icon: UserCheck,
+      active: true,
+      roles: ["Admin"],
     },
   ];
 
@@ -384,15 +404,18 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                                   : "bg-amber-500/20 text-amber-600 dark:text-amber-400"
                               }`}
                             >
-                              {alert.days_remaining}{" "}
-                              {alert.days_remaining === 1 ? "day" : "days"} left
+                              {alert.window_status === "Scheduled"
+                                ? `Opens ${formatDate(alert.grading_start_date)}`
+                                : `${alert.days_remaining} ${alert.days_remaining === 1 ? "day" : "days"} left`}
                             </span>
                           </div>
                           <p className="text-[11px] text-[var(--color-text-secondary)] mt-1">
                             {alert.message}
                           </p>
                           <div className="mt-2 text-[11px] font-semibold text-[#F26522] hover:underline">
-                            Open grading sheet →
+                            {user?.role === "Manager"
+                              ? "Open grading sheet →"
+                              : "View progress →"}
                           </div>
                         </div>
                       ))
@@ -434,19 +457,6 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                       {user?.email}
                     </p>
                   </div>
-                  {user?.role === "Admin" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsUserMenuOpen(false);
-                        onNavigate && onNavigate("users");
-                      }}
-                      className="w-full text-left px-3 py-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] flex items-center gap-2 border-b border-[var(--color-border)] transition-colors font-medium"
-                    >
-                      <UserCheck className="w-3.5 h-3.5 text-[#F26522]" />
-                      <span>User Management</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => {

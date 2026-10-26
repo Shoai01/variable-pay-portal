@@ -1,21 +1,31 @@
 import React, { useState } from "react";
 import { AuthProvider, useAuth } from "../lib/auth/AuthContext.jsx";
 import { ErrorBoundary } from "../components/ui/ErrorBoundary.jsx";
+import { ToastProvider } from "../components/ui/Toast.jsx";
 import { LoginPage } from "../routes/LoginPage.jsx";
 import { AppLayout } from "../components/layout/AppLayout.jsx";
 import { DashboardView } from "../features/dashboard/components/DashboardView.jsx";
 import { EmployeeListView } from "../features/employees/components/EmployeeListView.jsx";
 import { GradingView } from "../features/grading/components/GradingView.jsx";
+import { GradingWindowsView } from "../features/grading-windows/components/GradingWindowsView.jsx";
 import { SalaryHistoryView } from "../features/salary-history/components/SalaryHistoryView.jsx";
 import { CompanyPerformanceView } from "../features/company-performance/components/CompanyPerformanceView.jsx";
 import { UserListView } from "../features/users/components/UserListView.jsx";
+import { PolicyManagementView } from "../features/policies/components/PolicyManagementView.jsx";
+import { PayoutCalculatorView } from "../features/calculations/components/PayoutCalculatorView.jsx";
+import { ReportsView } from "../features/reports/components/ReportsView.jsx";
 import { PrivacyPolicyPage } from "../routes/PrivacyPolicyPage.jsx";
 import { TermsPage } from "../routes/TermsPage.jsx";
 import { ResetPasswordPage } from "../routes/ResetPasswordPage.jsx";
 
 function AppContent() {
-  const { isAuthenticated, isLoading } = useAuth();
-  const [currentView, setCurrentView] = useState("dashboard");
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const [requestedView, setCurrentView] = useState("dashboard");
+  // Admin has no dashboard: it starts on, and is kept to, account management.
+  const currentView =
+    user?.role === "Admin" && requestedView === "dashboard"
+      ? "users"
+      : requestedView;
 
   // Check if browser is on password reset / activation route or has token param
   const searchParams =
@@ -73,8 +83,12 @@ function AppContent() {
       )}
       {currentView === "employees" && <EmployeeListView />}
       {currentView === "grading" && <GradingView />}
+      {currentView === "grading-windows" && <GradingWindowsView />}
       {currentView === "salary" && <SalaryHistoryView />}
       {currentView === "company-performance" && <CompanyPerformanceView />}
+      {currentView === "policies" && <PolicyManagementView />}
+      {currentView === "calculations" && <PayoutCalculatorView />}
+      {currentView === "reports" && <ReportsView />}
       {currentView === "users" && <UserListView />}
       {currentView === "privacy" && (
         <PrivacyPolicyPage onBack={() => setCurrentView("dashboard")} />
@@ -90,7 +104,9 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <AppContent />
+        <ToastProvider>
+          <AppContent />
+        </ToastProvider>
       </AuthProvider>
     </ErrorBoundary>
   );

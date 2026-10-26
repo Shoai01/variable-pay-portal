@@ -1,4 +1,4 @@
-# Open Questions — Do Not Silently Decide These
+# Open Questions: Do Not Silently Decide These
 
 ## Policy (blocks final calculation)
 - [ ] Is Grade D approved? Excel includes it; MoM mentions A/B/C.
@@ -13,7 +13,7 @@
 - [ ] Define correction, recalculation, policy effective dates and approval.
 
 ## Workflow
-- [ ] Calendar or working days for the 20-day grading window? Exact cutoff/time zone?
+- [ ] Calendar or working days for the 20-day grading window? Implemented as 20 calendar days counting both ends, in the Asia/Kolkata business time zone (BUSINESS_TIMEZONE); confirm with the business. Exact cutoff time is midnight at the end of the last day.
 - [ ] Can grades be edited/reopened? Who can authorize?
 - [ ] Is there an approval step?
 - [ ] Dashboard metrics, reminder recipients and schedule?
