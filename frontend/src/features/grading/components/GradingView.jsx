@@ -22,6 +22,7 @@ import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { useAuth } from "../../../lib/auth/AuthContext.jsx";
 import { formatDate } from "../../../lib/formatters.js";
 import { useGradingSheet } from "../hooks/useGradingSheet.js";
+import { NotPayableReasonModal } from "./NotPayableReasonModal.jsx";
 
 const GRADE_OPTIONS = ["Grade A", "Grade B", "Grade C", "Not Payable"];
 
@@ -80,6 +81,32 @@ export function GradingView() {
 
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
+  // Employee awaiting a Not Payable justification, plus the grade to restore on cancel.
+  const [pendingNotPayable, setPendingNotPayable] = useState(null);
+
+  const handleGradeChange = (emp, value, previousGrade) => {
+    updateGrade(emp.employee_id, value);
+    if (value === "Not Payable") {
+      setPendingNotPayable({ emp, previousGrade: previousGrade || "" });
+    }
+  };
+
+  const closeNotPayableModal = () => {
+    // Cancelling without a saved reason must not leave a reason-less Not Payable grade behind.
+    if (pendingNotPayable) {
+      const { emp, previousGrade } = pendingNotPayable;
+      const edit = gradeEdits[emp.employee_id];
+      if (!edit?.not_payable_reason?.trim()) {
+        updateGrade(emp.employee_id, previousGrade);
+      }
+    }
+    setPendingNotPayable(null);
+  };
+
+  const saveNotPayableReason = (reason) => {
+    updateReason(pendingNotPayable.emp.employee_id, reason);
+    setPendingNotPayable(null);
+  };
 
   const filteredEmployees = employees.filter((emp) => {
     const edit = gradeEdits[emp.employee_id];
@@ -422,7 +449,11 @@ export function GradingView() {
                             disabled={isRowLocked}
                             value={currentGrade || ""}
                             onChange={(e) =>
-                              updateGrade(emp.employee_id, e.target.value)
+                              handleGradeChange(
+                                emp,
+                                e.target.value,
+                                currentGrade,
+                              )
                             }
                             className={`h-9 w-full rounded-md border text-xs font-semibold px-2.5 focus-ring bg-[var(--color-bg-panel)] ${
                               currentGrade
@@ -568,6 +599,20 @@ export function GradingView() {
           </div>
         )}
       </div>
+
+      <NotPayableReasonModal
+        key={pendingNotPayable?.emp.employee_id ?? "closed"}
+        employee={pendingNotPayable?.emp ?? null}
+        quarterLabel={
+          quarter ? `${quarter.financial_year} ${quarter.quarter}` : ""
+        }
+        initialReason={
+          gradeEdits[pendingNotPayable?.emp.employee_id]?.not_payable_reason ||
+          ""
+        }
+        onSave={saveNotPayableReason}
+        onCancel={closeNotPayableModal}
+      />
     </div>
   );
 }

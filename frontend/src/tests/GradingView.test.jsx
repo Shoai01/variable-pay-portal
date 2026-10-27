@@ -136,6 +136,48 @@ describe("GradingView Component", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens the Not Payable popup, appends quick tags and saves the reason", async () => {
+    gradingApi.getGradingSheet.mockResolvedValueOnce(mockSheetData);
+    render(<GradingView />);
+    await screen.findByText("Priya Nair");
+
+    const priyaSelect = screen.getByLabelText("Grade for Priya Nair");
+    fireEvent.change(priyaSelect, { target: { value: "Not Payable" } });
+
+    expect(
+      screen.getByText("Mandatory Reason Required: Not Payable"),
+    ).toBeInTheDocument();
+    const saveBtn = screen.getByRole("button", { name: "Save Grade" });
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "SLA Breach" }));
+    fireEvent.click(screen.getByRole("button", { name: "PIP Issued" }));
+    const textarea = screen.getByLabelText(/Detailed Justification/i);
+    expect(textarea).toHaveValue("SLA Breach, PIP Issued");
+    expect(saveBtn).toBeEnabled();
+
+    fireEvent.click(saveBtn);
+    expect(screen.queryByText(/Mandatory Reason Required: Not Payable/)).toBeNull();
+    expect(
+      screen.getByPlaceholderText("State specific reason for Not Payable..."),
+    ).toHaveValue("SLA Breach, PIP Issued");
+  });
+
+  it("reverts the grade when the Not Payable popup is cancelled without a reason", async () => {
+    gradingApi.getGradingSheet.mockResolvedValueOnce(mockSheetData);
+    render(<GradingView />);
+    await screen.findByText("Priya Nair");
+
+    const priyaSelect = screen.getByLabelText("Grade for Priya Nair");
+    fireEvent.change(priyaSelect, { target: { value: "Not Payable" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(priyaSelect).toHaveValue("");
+    expect(
+      screen.queryByPlaceholderText("State specific reason for Not Payable..."),
+    ).toBeNull();
+  });
+
   it("validates that 'Not Payable' requires a non-empty reason when saving", async () => {
     gradingApi.getGradingSheet.mockResolvedValueOnce(mockSheetData);
 
