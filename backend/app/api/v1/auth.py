@@ -36,7 +36,7 @@ def _set_cookie(res: Response, token: str, settings: Settings) -> None:
         value=token,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         path="/",
         max_age=settings.session_absolute_hours * 3600,
     )
@@ -48,7 +48,7 @@ def _clear_cookie(res: Response, settings: Settings) -> None:
         path="/",
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
     )
 
 

@@ -42,6 +42,11 @@ export async function apiFetch(path, options = {}) {
     headers.set("Accept", "application/json");
   }
 
+  // Skip ngrok's browser interstitial when the API is reached through an ngrok tunnel
+  if (API_BASE_URL.includes("ngrok") && !headers.has("ngrok-skip-browser-warning")) {
+    headers.set("ngrok-skip-browser-warning", "1");
+  }
+
   // Include CSRF token on mutating requests if present
   if (!["GET", "HEAD", "OPTIONS"].includes(method) && inMemoryCsrfToken) {
     headers.set("X-CSRF-Token", inMemoryCsrfToken);
