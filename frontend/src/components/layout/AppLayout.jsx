@@ -14,6 +14,8 @@ import {
   Moon,
   Menu,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
   Bell,
   ChevronDown,
   Shield,
@@ -32,6 +34,14 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     () => localStorage.getItem("vp_theme") || "dark",
   );
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  // Desktop only: hides the side panel so the content can use the full width.
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("vp_sidebar_collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -59,6 +69,18 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("vp_theme", theme);
   }, [theme]);
+
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("vp_sidebar_collapsed", next ? "1" : "0");
+      } catch {
+        // Persistence is a convenience only.
+      }
+      return next;
+    });
+  };
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
@@ -172,19 +194,30 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
 
       {/* Vertical Sidebar / Side Panel (Matching Wireframe Screen 1) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 h-full border-r border-[var(--color-border)] bg-[var(--color-bg-panel)] flex flex-col justify-between transition-transform duration-200 ease-in-out overflow-y-auto lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 h-full border-r border-[var(--color-border)] bg-[var(--color-bg-panel)] flex flex-col justify-between transition-[transform,width] duration-300 ease-in-out motion-reduce:transition-none overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:translate-x-0 ${
           isMobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        } ${isSidebarCollapsed ? "lg:w-16" : ""}`}
       >
-        <div className="flex flex-col">
+        <div className="flex flex-col w-full min-w-0">
           {/* Sidebar Header with Brand */}
-          <div className="h-16 flex items-center justify-between px-5 border-b border-[var(--color-border)]">
+          <div
+            className={`h-16 flex items-center justify-between px-5 border-b border-[var(--color-border)] ${
+              isSidebarCollapsed ? "lg:justify-center lg:px-0" : ""
+            }`}
+          >
             <div className="flex items-center gap-2.5">
               <BrandLogo
                 variant="full"
-                className="h-6 w-auto"
+                className={`h-6 w-auto ${isSidebarCollapsed ? "lg:hidden" : ""}`}
                 alt="AutomationEdge"
               />
+              {isSidebarCollapsed && (
+                <BrandLogo
+                  variant="icon"
+                  className="hidden lg:block h-8 w-8"
+                  alt="AutomationEdge"
+                />
+              )}
             </div>
             <button
               type="button"
@@ -194,9 +227,39 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
             >
               <X className="w-5 h-5" />
             </button>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className={`hidden lg:inline-flex p-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-brand-orange)] hover:border-[var(--color-brand-orange)] focus-ring transition-colors ${
+                isSidebarCollapsed ? "lg:hidden" : ""
+              }`}
+              aria-label="Collapse side panel"
+              title="Collapse side panel"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="px-5 py-2.5 border-b border-[var(--color-border)]/50 bg-[var(--color-bg-app)]/30 flex items-center gap-2">
+          {/* Desktop only: expand control shown while the panel is a narrow icon rail */}
+          {isSidebarCollapsed && (
+            <div className="hidden lg:flex justify-center py-2.5 border-b border-[var(--color-border)]/50">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="p-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-brand-orange)] hover:border-[var(--color-brand-orange)] focus-ring transition-colors"
+                aria-label="Expand side panel"
+                title="Expand side panel"
+              >
+                <PanelLeftOpen className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <div
+            className={`px-5 py-2.5 border-b border-[var(--color-border)]/50 bg-[var(--color-bg-app)]/30 flex items-center gap-2 ${
+              isSidebarCollapsed ? "lg:justify-center lg:px-0" : ""
+            }`}
+          >
             <div
               className={`w-2 h-2 rounded-full transition-colors duration-300 ${
                 isBackendHealthy
@@ -212,7 +275,11 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                 isBackendHealthy ? "Engine Active" : "Backend Disconnected"
               }
             />
-            <span className="text-[11px] font-semibold tracking-wide uppercase text-[var(--color-text-muted)]">
+            <span
+              className={`text-[11px] font-semibold tracking-wide uppercase text-[var(--color-text-muted)] whitespace-nowrap ${
+                isSidebarCollapsed ? "lg:hidden" : ""
+              }`}
+            >
               Variable Pay Portal
             </span>
           </div>
@@ -248,14 +315,17 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                     key={item.id}
                     type="button"
                     onClick={() => handleNavClick(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-semibold relative transition-colors focus-ring ${
+                    title={item.label}
+                    aria-label={item.label}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-semibold whitespace-nowrap overflow-hidden relative transition-colors focus-ring ${
                       isActive
                         ? "bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)] shadow-sm"
                         : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)]"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-4 h-4 shrink-0" />
                       <span>{item.label}</span>
                     </div>
 
@@ -272,18 +342,24 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
         </div>
 
         {/* Sidebar Footer with Logout & Compliance Links (Pinned, Non-scrolling) */}
-        <div className="p-3 border-t border-[var(--color-border)] space-y-2">
+        <div className="p-3 border-t border-[var(--color-border)] space-y-2 w-full min-w-0">
           <button
             type="button"
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-status-error)] hover:bg-[var(--color-status-error-bg)] transition-colors focus-ring"
+            title="Logout"
+            aria-label="Logout"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium whitespace-nowrap overflow-hidden text-[var(--color-text-secondary)] hover:text-[var(--color-status-error)] hover:bg-[var(--color-status-error-bg)] transition-colors focus-ring"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 shrink-0" />
             <span>{isLoggingOut ? "Signing out..." : "Logout"}</span>
           </button>
 
-          <div className="pt-2 border-t border-[var(--color-border)]/50 flex items-center justify-center gap-2 text-[10px] text-[var(--color-text-muted)]">
+          <div
+            className={`pt-2 border-t border-[var(--color-border)]/50 flex items-center justify-center gap-2 text-[10px] text-[var(--color-text-muted)] whitespace-nowrap ${
+              isSidebarCollapsed ? "lg:hidden" : ""
+            }`}
+          >
             <button
               type="button"
               onClick={() => onNavigate && onNavigate("privacy")}
