@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -13,7 +13,21 @@ class AuditLog(Base):
     in the migration. `details` must never contain secrets or raw personal data."""
 
     __tablename__ = "audit_logs"
-    __table_args__ = (Index("ix_audit_logs_entity_type_entity_id", "entity_type", "entity_id"),)
+    __table_args__ = (
+        Index("ix_audit_logs_entity_type_entity_id", "entity_type", "entity_id"),
+        Index(
+            "uq_audit_logs_reminder_request",
+            "request_id",
+            "action",
+            unique=True,
+            postgresql_where=text(
+                "action IN ('grading_reminder_started', 'grading_reminder_finished')"
+            ),
+            sqlite_where=text(
+                "action IN ('grading_reminder_started', 'grading_reminder_finished')"
+            ),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True

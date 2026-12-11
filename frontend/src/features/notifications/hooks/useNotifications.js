@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { notificationsApi } from "../api/notificationsApi.js";
 import { useAuth } from "../../../lib/auth/AuthContext.jsx";
 import { useToast } from "../../../components/ui/Toast.jsx";
@@ -15,6 +15,7 @@ export function useNotifications() {
   const [sendingTarget, setSendingTarget] = useState(null);
   const [recentlyRemindedIds, setRecentlyRemindedIds] = useState(new Set());
   const [error, setError] = useState(null);
+  const reminderRequests = useRef(new Map());
 
   const fetchAlerts = useCallback(async () => {
     if (!user) return;
@@ -29,7 +30,7 @@ export function useNotifications() {
 
   const fetchPendingManagers = useCallback(
     async (quarterId = null) => {
-      if (!user || user.role === "Manager") return;
+      if (user?.role !== "Payroll") return;
       setIsLoading(true);
       try {
         const data = await notificationsApi.getPendingManagers({ quarterId });
@@ -45,7 +46,7 @@ export function useNotifications() {
 
   useEffect(() => {
     fetchAlerts();
-    if (user?.role && user.role !== "Manager") {
+    if (user?.role === "Payroll") {
       fetchPendingManagers();
     }
   }, [fetchAlerts, fetchPendingManagers, user]);
@@ -69,32 +70,36 @@ export function useNotifications() {
     quarterId = null,
     managerId = null,
   } = {}) => {
+    const scope = JSON.stringify([user?.id, quarterId, managerId]);
     setIsSending(true);
     setSendingTarget(managerId ?? "all");
     try {
+      const requestId =
+        reminderRequests.current.get(scope) ?? crypto.randomUUID();
+      reminderRequests.current.set(scope, requestId);
       const res = await notificationsApi.sendReminders({
         quarterId,
         managerId,
+        requestId,
       });
-      toast.success(res.message || "Reminder sent successfully.", {
-        title: "Reminder sent",
-      });
-      setRecentlyRemindedIds((prev) => {
-        const next = new Set(prev);
-        if (managerId != null) {
-          next.add(managerId);
-        } else {
-          pendingManagers.forEach((pm) => next.add(pm.manager_id));
-        }
-        return next;
-      });
+      reminderRequests.current.delete(scope);
+      if (res.emails_failed > 0) {
+        toast.warning(res.message, { title: "Email delivery incomplete" });
+      } else if (res.reminders_sent === 0) {
+        toast.info("There are no pending managers to remind.");
+      } else {
+        toast.success(res.message, { title: "Reminders recorded" });
+      }
+      setRecentlyRemindedIds(
+        (prev) => new Set([...prev, ...res.recipient_ids]),
+      );
       // Refresh pending managers list
       await fetchPendingManagers(quarterId);
       await fetchAlerts();
       return true;
     } catch (err) {
       toast.error(err.message || "Failed to send reminder.", {
-        title: "Reminder not sent",
+        title: "Reminder request failed",
       });
       return false;
     } finally {

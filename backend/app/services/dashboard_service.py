@@ -113,7 +113,7 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
     # Fetch last reminded timestamps for candidate managers
     candidate_mids = [user.id] if is_manager else [t.manager_id for t in team_stats if t.manager_id is not None]
     last_reminded: dict[int, datetime] = {}
-    if candidate_mids:
+    if quarter and candidate_mids:
         last_reminded = {
             entity_id: created_at
             for entity_id, created_at in db.execute(
@@ -121,6 +121,7 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
                 .where(
                     AuditLog.action.in_(["grading_reminder_sent", "automated_reminder_dispatched"]),
                     AuditLog.entity_id.in_(candidate_mids),
+                    AuditLog.details["quarter_id"].as_integer() == quarter.id,
                 )
                 .group_by(AuditLog.entity_id)
             ).all()
@@ -308,11 +309,12 @@ def get_manager_drilldown(
     )
 
     last_reminded_at: datetime | None = None
-    if resolved_mid is not None:
+    if quarter and resolved_mid is not None:
         last_reminded_at = db.scalar(
             select(func.max(AuditLog.created_at)).where(
                 AuditLog.action.in_(["grading_reminder_sent", "automated_reminder_dispatched"]),
                 AuditLog.entity_id == resolved_mid,
+                AuditLog.details["quarter_id"].as_integer() == quarter.id,
             )
         )
 

@@ -113,6 +113,11 @@ class Settings(BaseSettings):
             not origin.startswith("https://") for origin in self.cors_origins
         ):
             raise ValueError("ALLOWED_ORIGINS must use https in production")
+        if self.smtp_enabled:
+            if bool(self.smtp_user) != bool(self.smtp_password):
+                raise ValueError("SMTP_USER and SMTP_PASSWORD must be configured together")
+            if self.smtp_user and not self.smtp_tls:
+                raise ValueError("SMTP_TLS is required when using SMTP credentials")
         return self
 
     @property

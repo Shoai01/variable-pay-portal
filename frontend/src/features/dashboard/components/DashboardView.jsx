@@ -574,7 +574,7 @@ function OrgDashboardView({ onNavigate }) {
                     title={
                       allReminded
                         ? "All pending managers have already been sent a reminder for this quarter. Click to re-send to all."
-                        : "Send in-portal reminder to all pending managers"
+                        : "Remind all managers with pending grades"
                     }
                   >
                     {isSendingAll ? (

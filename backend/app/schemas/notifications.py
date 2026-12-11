@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,16 +38,23 @@ class PendingManagerItem(BaseModel):
 class SendReminderRequest(BaseModel):
     quarter_id: int | None = Field(
         default=None,
+        gt=0,
         description="Target quarter ID. Defaults to current active quarter.",
     )
     manager_id: int | None = Field(
         default=None,
+        gt=0,
         description="Specific manager ID to remind. If null, reminds all pending managers.",
     )
+    request_id: UUID | None = Field(default=None, description="Reuse this ID for a request retry.")
 
 
 class SendReminderResponse(BaseModel):
     reminders_sent: int
     quarter_label: str
     recipients: list[str]
+    recipient_ids: list[int]
+    email_enabled: bool
+    emails_accepted: int
+    emails_failed: int
     message: str

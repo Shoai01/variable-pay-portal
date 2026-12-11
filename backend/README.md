@@ -64,6 +64,23 @@ collide with another application's.
 `audit_logs` and `quarterly_grade_history` are append-only: a database trigger rejects
 UPDATE, DELETE and TRUNCATE.
 
+## Grading reminder email
+
+Payroll can use **Remind** or **Remind All Pending** in an open grading window. The
+same action records the in-portal reminder and, when enabled, emails active managers
+who have pending grades. Messages contain the quarter, deadline, pending count, and
+portal URL. They contain no employee names or grades.
+
+Apply Alembic through `a2b6c7d8e9f0` when deploying this version to an existing
+database. Configure the approved `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL`, and
+`FRONTEND_BASE_URL`, then set `SMTP_ENABLED=true`. If the relay requires credentials,
+set `SMTP_USER` and `SMTP_PASSWORD` with `SMTP_TLS=true` for STARTTLS. SMTP is off by
+default. The automatic email schedule is pending Payroll confirmation.
+
+The response distinguishes in-portal reminders from relay acceptance. Acceptance
+does not confirm inbox delivery. Retrying the same `request_id` returns the recorded
+result or a conflict if the outcome is unknown. It never sends again under that ID.
+
 ## PostgreSQL tests
 
 Tests that need a real server are skipped unless `TEST_DB_USER` and `TEST_DB_PASSWORD` are set

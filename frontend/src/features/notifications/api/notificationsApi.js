@@ -10,7 +10,7 @@ export const notificationsApi = {
 
   /**
    * Fetch list of managers with unsubmitted grades for a quarter.
-   * Restricted to Payroll and Administrator roles.
+   * Restricted to Payroll.
    */
   async getPendingManagers({ quarterId = null } = {}) {
     const params = new URLSearchParams();
@@ -20,15 +20,15 @@ export const notificationsApi = {
   },
 
   /**
-   * Dispatch in-portal grading reminders.
-   * Restricted to Payroll and Administrator roles.
+   * Dispatch grading reminders for Payroll. Reuse the request ID on retry.
    */
-  async sendReminders({ quarterId = null, managerId = null } = {}) {
+  async sendReminders({ quarterId = null, managerId = null, requestId } = {}) {
     return apiFetch("/api/v1/notifications/send-reminders", {
       method: "POST",
       body: JSON.stringify({
         quarter_id: quarterId,
         manager_id: managerId,
+        request_id: requestId,
       }),
     });
   },
