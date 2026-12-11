@@ -3,11 +3,6 @@ import {
   LayoutDashboard,
   Users,
   Award,
-  TrendingUp,
-  Layers,
-  FileText,
-  Calculator,
-  FileBarChart,
   UserCheck,
   LogOut,
   Sun,
@@ -19,6 +14,7 @@ import {
   Bell,
   ChevronDown,
   Shield,
+  FileText,
   CalendarRange,
 } from "lucide-react";
 import { BrandLogo } from "../ui/BrandLogo.jsx";
@@ -95,8 +91,6 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     }
   };
 
-  // Menu items organized by operational lifecycle:
-  // 1. Overview -> 2. Master Data & Policies -> 3. Quarterly Review Cycle -> 4. Calculations & Disbursement
   const navItems = [
     {
       id: "dashboard",
@@ -113,20 +107,6 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       roles: ["Payroll", "Manager"],
     },
     {
-      id: "salary",
-      label: "Salary Increment",
-      icon: TrendingUp,
-      active: true,
-      roles: ["Payroll"],
-    },
-    {
-      id: "policies",
-      label: "Policy Management",
-      icon: FileText,
-      active: true,
-      roles: ["Payroll"],
-    },
-    {
       id: "grading-windows",
       label: "Grading Windows",
       icon: CalendarRange,
@@ -139,27 +119,6 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       icon: Award,
       active: true,
       roles: ["Payroll", "Manager"],
-    },
-    {
-      id: "company-performance",
-      label: "Company Performance",
-      icon: Layers,
-      active: true,
-      roles: ["Payroll"],
-    },
-    {
-      id: "calculations",
-      label: "Calculations",
-      icon: Calculator,
-      active: true,
-      roles: ["Payroll"],
-    },
-    {
-      id: "reports",
-      label: "Reports",
-      icon: FileBarChart,
-      active: true,
-      roles: ["Payroll"],
     },
     {
       id: "users",

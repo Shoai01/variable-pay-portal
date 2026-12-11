@@ -252,8 +252,7 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
             ))}
           </select>
           <p className="text-[11px] text-[var(--color-text-muted)] mt-1">
-            Managers evaluate employee performance grades for quarterly payout
-            cycles.
+            The assigned manager grades this employee each quarter.
           </p>
         </div>
 

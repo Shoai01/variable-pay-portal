@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_db
+from app.api.v1.salary_history import router
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.base import Base
@@ -38,6 +39,7 @@ def db_session() -> Generator[Session, None, None]:
 def test_app(db_session: Session) -> FastAPI:
     settings = make_settings(allowed_origins="http://localhost:5173")
     app = create_app(settings)
+    app.include_router(router, prefix=settings.api_prefix)
 
     def _override_get_db() -> Generator[Session, None, None]:
         yield db_session

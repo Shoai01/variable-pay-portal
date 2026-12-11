@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_db
+from app.api.v1.reports import retired_router
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.base import Base
@@ -46,6 +47,7 @@ def db_session() -> Generator[Session, None, None]:
 def test_app(db_session: Session) -> FastAPI:
     settings = make_settings(allowed_origins="http://localhost:5173")
     app = create_app(settings)
+    app.include_router(retired_router, prefix=settings.api_prefix)
 
     def _override_get_db() -> Generator[Session, None, None]:
         yield db_session
@@ -237,23 +239,25 @@ def test_payout_csv_export_and_sanitization(client: TestClient, db_session: Sess
 
 
 def test_manager_compliance_report(client: TestClient, db_session: Session) -> None:
-    quarter, payroll, admin, _ = _seed_reporting_data(db_session)
+    quarter, _, _, _ = _seed_reporting_data(db_session)
+    url = f"/api/v1/reports/managers?quarter_id={quarter.id}"
 
-    # Both Payroll and Admin can access manager compliance
-    for username in ("payroll_rep", "admin_rep"):
+    for username in ("admin_rep", "manager_rep"):
         _login(client, username)
-        res = client.get(f"/api/v1/reports/managers?quarter_id={quarter.id}")
-        assert res.status_code == 200
-        data = res.json()
-        assert data["quarter_label"] == "FY27 Q1"
-        assert data["total_managers"] >= 1
-        assert data["total_graded"] == 1
-        assert len(data["items"]) >= 1
-        mgr_item = next(i for i in data["items"] if i["manager_name"] == "Manager Rep")
-        assert mgr_item["total_reports"] == 1
-        assert mgr_item["graded_count"] == 1
-        assert mgr_item["pending_count"] == 0
-        assert mgr_item["grade_a_count"] == 1
+        assert client.get(url).status_code == 403
+
+    _login(client, "payroll_rep")
+    res = client.get(url)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["quarter_label"] == "FY27 Q1"
+    assert data["total_managers"] >= 1
+    assert data["total_graded"] == 1
+    mgr_item = next(i for i in data["items"] if i["manager_name"] == "Manager Rep")
+    assert mgr_item["total_reports"] == 1
+    assert mgr_item["graded_count"] == 1
+    assert mgr_item["pending_count"] == 0
+    assert mgr_item["grade_a_count"] == 1
 
 
 def test_audit_trail_report_and_csv(client: TestClient, db_session: Session) -> None:

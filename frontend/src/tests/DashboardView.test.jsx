@@ -59,7 +59,6 @@ describe("DashboardView Component", () => {
       not_payable_count: 10,
       completion_percentage: 72.0,
       pending_percentage: 24.0,
-      active_policy_version: "v1.0",
       grade_distribution: {
         grade_a: 80,
         grade_b: 60,
@@ -174,7 +173,6 @@ describe("DashboardView Component", () => {
       not_payable_count: 0,
       completion_percentage: 0.0,
       pending_percentage: 0.0,
-      active_policy_version: null,
       grade_distribution: {
         grade_a: 0,
         grade_b: 0,
@@ -233,7 +231,6 @@ describe("DashboardView Component", () => {
       not_payable_count: 0,
       completion_percentage: 0,
       pending_percentage: 0,
-      active_policy_version: null,
       grade_distribution: { grade_a: 0, grade_b: 0, grade_c: 0, grade_d: 0, not_payable: 0 },
       manager_progress: [],
       quarter_windows: [],
@@ -280,7 +277,6 @@ describe("DashboardView Component", () => {
       not_payable_count: 0,
       completion_percentage: 90.0,
       pending_percentage: 10.0,
-      active_policy_version: "v1.0",
       grade_distribution: {
         grade_a: 20,
         grade_b: 16,

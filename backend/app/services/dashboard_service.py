@@ -7,7 +7,6 @@ from app.core.errors import ForbiddenError, NotFoundError
 from app.db.models.audit_log import AuditLog
 from app.db.models.employee import Employee
 from app.db.models.grade import QuarterlyGrade
-from app.db.models.policy import PolicyVersion
 from app.db.models.quarter import Quarter
 from app.db.models.user import User
 from app.schemas.dashboard import (
@@ -158,15 +157,7 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
     # 5. Important Dates / Quarter Windows
     quarter_windows = get_quarter_windows(db, today)
 
-    # 6. Active Policy Version
-    active_policy = db.scalar(
-        select(PolicyVersion.version)
-        .where(PolicyVersion.status == "Active")
-        .order_by(PolicyVersion.id.desc())
-        .limit(1)
-    )
-
-    # 7. Recent Activity
+    # 6. Recent Activity
     act_query = select(AuditLog).where(AuditLog.user_id == user.id)
     recent_logs = db.scalars(act_query.order_by(AuditLog.id.desc()).limit(5)).all()
 
@@ -190,7 +181,6 @@ def get_dashboard_summary(db: Session, user: User) -> DashboardSummaryResponse:
         not_payable_count=not_payable_count,
         completion_percentage=completion_pct,
         pending_percentage=pending_pct,
-        active_policy_version=active_policy,
         grade_distribution=grade_dist,
         manager_progress=manager_items,
         quarter_windows=quarter_windows,

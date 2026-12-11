@@ -187,7 +187,7 @@ export function CreateUserModal({
               >
                 <option value="Manager">Manager (Grades Assigned Team)</option>
                 <option value="Payroll">
-                  Payroll / HR (Master & Calculations)
+                  Payroll / HR (Employees & Grading)
                 </option>
                 <option value="Admin">Admin (Full System Access)</option>
               </select>

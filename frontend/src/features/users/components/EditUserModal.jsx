@@ -187,7 +187,7 @@ export function EditUserModal({
               >
                 <option value="Manager">Manager (Quarterly Grading)</option>
                 <option value="Payroll">
-                  Payroll / HR (Master & Calculations)
+                  Payroll / HR (Employees & Grading)
                 </option>
                 <option value="Admin">Admin (Full System Access)</option>
               </select>

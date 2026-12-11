@@ -199,8 +199,8 @@ export function EmployeeImportModal({
                 EID, Employee Name, Joined on, Resigned on, Exit on, Manager
               </p>
               <p className="text-[11px] text-slate-500">
-                Grades and salary history are never modified or erased by an
-                employee import.
+                Existing grades are never modified or erased by an employee
+                import.
               </p>
             </div>
           </div>

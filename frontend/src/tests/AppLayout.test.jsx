@@ -60,7 +60,7 @@ describe("AppLayout Profile Menu & Navigation", () => {
     }
   });
 
-  it("shows Payroll the pay process pages and not User Management", () => {
+  it("shows Payroll only the grading workflow pages", () => {
     currentUser = {
       id: 3,
       username: "pay",
@@ -78,16 +78,21 @@ describe("AppLayout Profile Menu & Navigation", () => {
       "Dashboard",
       "Employee Management",
       "Quarterly Grading",
-      "Salary Increment",
       "Grading Windows",
+    ]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+
+    for (const label of [
+      "Salary Increment",
       "Company Performance",
       "Policy Management",
       "Calculations",
       "Reports",
+      "User Management",
     ]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
-    expect(screen.queryByText("User Management")).not.toBeInTheDocument();
   });
 
   it("shows Managers only their grading pages", () => {

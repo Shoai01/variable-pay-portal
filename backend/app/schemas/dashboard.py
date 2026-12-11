@@ -58,7 +58,6 @@ class DashboardSummaryResponse(BaseModel):
     not_payable_count: int = 0
     completion_percentage: float = 0.0
     pending_percentage: float = 0.0
-    active_policy_version: str | None = None
     grade_distribution: GradeDistribution = Field(default_factory=GradeDistribution)
     manager_progress: list[ManagerProgressItem] = Field(default_factory=list)
     quarter_windows: list[QuarterWindowItem] = Field(default_factory=list)

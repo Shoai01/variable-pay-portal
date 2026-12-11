@@ -1,9 +1,4 @@
-"""Reporting and Payroll Exports API Router.
-
-Stage 6 Implementation: Secure payout disbursement reporting, safe Excel/CSV
-exports with formula-injection defenses, manager grading distribution analysis,
-and system audit logs.
-"""
+"""Grading reports and the unmounted payout and system audit routes."""
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
@@ -27,19 +22,17 @@ from app.services.report_service import (
 )
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+retired_router = APIRouter(prefix="/reports", tags=["reports"])
 
 
 def require_payroll(user: User = Depends(get_current_user)) -> User:
-    """Restricts financial disbursement and calculation reports strictly to Payroll."""
     if user.role != "Payroll":
-        raise ForbiddenError(
-            "Access denied: Variable pay disbursement reporting is strictly restricted to Payroll."
-        )
+        raise ForbiddenError("Access denied: Reports are restricted to Payroll.")
     return user
 
 
 def require_payroll_or_admin(user: User = Depends(get_current_user)) -> User:
-    """Restricts administrative and compliance reports to Payroll and Admin roles."""
+    """Role check for the retired system audit routes."""
     if user.role not in ("Payroll", "Admin"):
         raise ForbiddenError(
             "Access denied: You do not have permission to view administrative reports."
@@ -47,7 +40,7 @@ def require_payroll_or_admin(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-@router.get("/payouts", response_model=PayoutReportResponse)
+@retired_router.get("/payouts", response_model=PayoutReportResponse)
 def get_quarterly_payout_report(
     quarter_id: int = Query(..., gt=0, description="Target quarter ID"),
     db: Session = Depends(get_db),
@@ -57,7 +50,7 @@ def get_quarterly_payout_report(
     return get_payout_report(db=db, quarter_id=quarter_id)
 
 
-@router.get("/payouts/export/excel")
+@retired_router.get("/payouts/export/excel")
 def export_payouts_excel(
     quarter_id: int = Query(..., gt=0, description="Target quarter ID"),
     db: Session = Depends(get_db),
@@ -72,7 +65,7 @@ def export_payouts_excel(
     )
 
 
-@router.get("/payouts/export/csv")
+@retired_router.get("/payouts/export/csv")
 def export_payouts_csv(
     quarter_id: int = Query(..., gt=0, description="Target quarter ID"),
     db: Session = Depends(get_db),
@@ -91,13 +84,13 @@ def export_payouts_csv(
 def get_manager_grading_compliance(
     quarter_id: int = Query(..., gt=0, description="Target quarter ID"),
     db: Session = Depends(get_db),
-    user: User = Depends(require_payroll_or_admin),
+    user: User = Depends(require_payroll),
 ) -> ManagerComplianceResponse:
     """Retrieve manager performance grading completion progress and grade distributions."""
     return get_manager_compliance_report(db=db, quarter_id=quarter_id)
 
 
-@router.get("/audit", response_model=AuditReportResponse)
+@retired_router.get("/audit", response_model=AuditReportResponse)
 def get_system_audit_trail(
     entity_type: str | None = Query(None, description="Optional entity type filter"),
     action: str | None = Query(None, description="Optional action filter substring"),
@@ -111,7 +104,7 @@ def get_system_audit_trail(
     )
 
 
-@router.get("/audit/export/csv")
+@retired_router.get("/audit/export/csv")
 def export_audit_trail_csv(
     entity_type: str | None = Query(None, description="Optional entity type filter"),
     action: str | None = Query(None, description="Optional action filter substring"),

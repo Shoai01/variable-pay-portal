@@ -1,4 +1,4 @@
-"""Role boundaries: Admin manages accounts only; Payroll runs the pay process."""
+"""Role boundaries for the grading release."""
 
 from collections.abc import Generator
 
@@ -77,12 +77,11 @@ def _login(client: TestClient, username: str) -> None:
 
 PAYROLL_ONLY_REQUESTS = [
     ("get", "/api/v1/employees", None),
-    ("get", "/api/v1/salary-history", None),
-    ("get", "/api/v1/company-performance", None),
     ("get", "/api/v1/grading/quarters", None),
     ("get", "/api/v1/grading/sheet", None),
     ("get", "/api/v1/dashboard/summary", None),
     ("get", "/api/v1/notifications/pending-managers", None),
+    ("get", "/api/v1/reports/managers?quarter_id=1", None),
     ("post", "/api/v1/notifications/send-reminders", {}),
     ("post", "/api/v1/grading/quarters/1/window/open", {}),
     ("post", "/api/v1/grading/quarters/1/window/close", None),
@@ -148,11 +147,34 @@ def test_payroll_can_use_its_endpoints(client: TestClient, db_session: Session) 
 
     for url in (
         "/api/v1/employees",
-        "/api/v1/salary-history",
-        "/api/v1/company-performance",
         "/api/v1/grading/quarters",
         "/api/v1/grading/sheet",
         "/api/v1/dashboard/summary",
         "/api/v1/notifications/pending-managers",
     ):
         assert client.get(url).status_code == 200, url
+
+    assert "active_policy_version" not in client.get("/api/v1/dashboard/summary").json()
+
+
+def test_retired_routes_are_unavailable_to_payroll(client: TestClient, db_session: Session) -> None:
+    _create_user(db_session, "grading_payroll", "Payroll")
+    _login(client, "grading_payroll")
+
+    for method, url in (
+        ("get", "/salary-history"),
+        ("get", "/salary-history/template"),
+        ("post", "/salary-history/import/commit"),
+        ("get", "/company-performance"),
+        ("post", "/company-performance"),
+        ("get", "/policies/active"),
+        ("post", "/policies/1/activate"),
+        ("get", "/calculations/preview"),
+        ("post", "/calculations/run"),
+        ("get", "/reports/payouts"),
+        ("get", "/reports/payouts/export/excel"),
+        ("get", "/reports/payouts/export/csv"),
+        ("get", "/reports/audit"),
+        ("get", "/reports/audit/export/csv"),
+    ):
+        assert _call(client, method, f"/api/v1{url}", None) == 404, (method, url)
