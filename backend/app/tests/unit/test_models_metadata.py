@@ -19,6 +19,9 @@ EXPECTED_TABLES = {
     "user_credentials",
     "user_action_tokens",
     "login_failures",
+    "external_identities",
+    "sso_link_invitations",
+    "oidc_flows",
 }
 
 

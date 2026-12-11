@@ -25,6 +25,16 @@ class Settings(BaseSettings):
 
     app_env: AppEnv = "development"
     app_name: str = "Variable Pay Portal"
+    google_sso_enabled: bool = False
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    google_workspace_domain: str = ""
+    microsoft_sso_enabled: bool = False
+    microsoft_client_id: str = ""
+    microsoft_client_secret: SecretStr = SecretStr("")
+    microsoft_tenant_id: str = ""
+    sso_callback_origin: str = ""
+    sso_local_mock: bool = False
     api_prefix: str = "/api/v1"
     # Database connection parts; the URL is assembled (and escaped) in `database_url`.
     db_user: str | None = None

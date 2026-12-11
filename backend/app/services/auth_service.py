@@ -137,6 +137,9 @@ def get_active_session(
         return None
 
     session, user = row[0], row[1]
+    if session.auth_method in {"google", "microsoft"} and user.role != "Manager":
+        revoke_session(db, session, reason="manager_access_removed")
+        return None
     now = datetime.now(UTC)
 
     if now > _as_utc(session.absolute_expires_at):

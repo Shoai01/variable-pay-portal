@@ -70,6 +70,8 @@ Start the external setup below alongside step 1. Once scope cleanup passes its c
 
 ### 5. Add Google and Microsoft SSO for managers
 
+The implementation and local provider simulator are available. The checkbox remains open for IT test-environment verification. See [Manager SSO setup](MANAGER_SSO.md).
+
 - [ ] Implement manager login through both providers, match approved identities to existing active manager accounts, and reuse the portal session and CSRF model. Supply placeholder configuration in `.env.example`. Follow the [auth plan](AUTH_PLAN.md).
 - Start with the [auth router](../backend/app/api/v1/auth.py), [auth service](../backend/app/services/auth_service.py), [settings](../backend/app/core/config.py), and [LoginPage.jsx](../frontend/src/routes/LoginPage.jsx).
 - Done when both providers work in the test environment, identities outside the approved account rules are denied, logout works, and existing Payroll and Admin access follows the approved role rules.
@@ -79,6 +81,8 @@ Start the external setup below alongside step 1. Once scope cleanup passes its c
 - [ ] Wire the approved email relay to the existing grading reminder workflow. Use the agreed recipient rules, triggers, and cadence. Track delivery attempts and failures separately from in-portal alerts, and guard against duplicate delivery on retry.
 - Start with the [notification service](../backend/app/services/notification_service.py), [notification router](../backend/app/api/v1/notifications.py), [reminder job](../backend/app/jobs/reminders.py), and [notification tests](../backend/app/tests/integration/test_notifications.py).
 - Done when eligible test managers receive reminders, failures are recorded accurately, retries do not duplicate messages, and completed or ineligible managers are excluded according to the approved rules.
+- The manual Payroll action now supports configurable email delivery. Email remains disabled by default. Automatic timing and the approved relay and sender still need confirmation.
+- Verified the manual path with fake SMTP, the browser retry flow, and PostgreSQL migration and concurrency checks.
 
 ### 7. Match employee import to the approved template
 

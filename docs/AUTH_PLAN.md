@@ -1,5 +1,7 @@
 # Authentication and Session Plan (Stage 1)
 
+Implementation update: the grading release supports local passwords alongside Manager-only Google and Microsoft OIDC. See the [configuration and account-link procedure](MANAGER_SSO.md) for implemented behavior. The original proposal follows.
+
 Status: proposal for review. Nothing here is implemented. Values marked **(confirm)** are proposed
 defaults, not approved policy; they are tracked in `OPEN_QUESTIONS.md`.
 

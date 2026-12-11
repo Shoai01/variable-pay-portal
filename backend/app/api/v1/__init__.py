@@ -9,12 +9,14 @@ from app.api.v1 import (
     imports,
     notifications,
     reports,
+    sso,
     users,
 )
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
+api_router.include_router(sso.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(employees.router)
 api_router.include_router(imports.router)

@@ -11,6 +11,7 @@ import { Button } from "../components/ui/Button.jsx";
 import { Alert } from "../components/ui/Alert.jsx";
 import { BrandLogo } from "../components/ui/BrandLogo.jsx";
 import { LoginForm } from "../features/auth/components/LoginForm.jsx";
+import { ManagerSso } from "../features/auth/components/ManagerSso.jsx";
 import { useAuth } from "../lib/auth/AuthContext.jsx";
 import { apiFetch } from "../lib/api/client.js";
 import { PrivacyPolicyPage } from "./PrivacyPolicyPage.jsx";
@@ -165,6 +166,7 @@ export function LoginPage() {
                     setLoginSuccessMessage(true);
                   }}
                 />
+                <ManagerSso />
               </>
             )}
           </CardContent>

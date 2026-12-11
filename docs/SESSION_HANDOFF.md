@@ -4,6 +4,8 @@ Snapshot taken on 2026-12-11. Start with [AGENTS.md](../AGENTS.md) and its requi
 
 ## Manager grading release
 
+Step 5 adds Manager SSO. Its migration `b3c7d8e9f0a1` follows reminder revision `a2b6c7d8e9f0`, committed in `ea4328f`. Both SSO providers are disabled by default. The commit review passed 61 targeted backend tests, 19 PostgreSQL tests, 9 targeted frontend tests, and the production build. See [Manager SSO](MANAGER_SSO.md) for mock development, Admin invitations, and IT acceptance.
+
 Use the [Manager Grading Implementation Plan](MANAGER_GRADING_IMPLEMENTATION_PLAN.md) on `feature/manager-grading`. The full portal, including the now-committed employee enrollment feature, is preserved on the local `archive/full-portal` branch at `53f4ae4`. The original snapshot below describes the state before that archive was created.
 
 Scope cleanup removed the compensation screens and their registered APIs from the grading release. Payroll retains the manager compliance API, and grading and audit records are preserved. The system-wide audit report and export are unavailable in the grading release. Alembic migrations and stored records were left intact.
@@ -11,6 +13,8 @@ Scope cleanup removed the compensation screens and their registered APIs from th
 Final grade submission asks the manager to confirm. On the grading sheet, Payroll can now reopen one submitted grade in the selected open window with a required comment of up to 255 characters. The assigned manager sees the comment, can save correction drafts, and locks the grade again by resubmitting. Grade history preserves the prior grade and comment and is linked from the audit event. After-close corrections still require Payroll's decision.
 
 The grading changes are in separate commits on `feature/manager-grading`. Apply migration `f1a5b6c7d8e9` before running the updated backend against an existing database. The Payroll export uses a proposed layout pending approval of the file format, columns, and included grades.
+
+The manual Payroll reminder action now supports optional SMTP delivery for active managers with pending grades in an open window. Apply migration `a2b6c7d8e9f0` for reminder request deduplication. Email stays off until IT supplies the relay and sender. Automatic timing is still open. See the [backend setup](../backend/README.md#grading-reminder-email).
 
 The review passed 218 backend tests in the default suite and the 18 PostgreSQL tests on a disposable PostgreSQL 16 instance. Database coverage includes the migration, schema drift, append-only history, and concurrent reopen requests. The combined frontend passed all 140 tests and the production build. Full lint and type-check cleanup remains pending.
 

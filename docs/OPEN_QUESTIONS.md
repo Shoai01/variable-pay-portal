@@ -17,25 +17,25 @@
 - [ ] Calendar or working days for the 20-day grading window? Implemented as 20 calendar days counting both ends, in the Asia/Kolkata business time zone (BUSINESS_TIMEZONE); confirm with the business. Exact cutoff time is midnight at the end of the last day.
 - [ ] Can Payroll reopen an individual submitted grade after the grading window closes? Reopening and correction currently require an open window. If Payroll approves after-close corrections, confirm the correction deadline and how Payroll ends the exception.
 - [ ] Is there an approval step?
-- [ ] Dashboard metrics? Email reminders are in scope. Confirm recipients, triggers and schedule.
+- [ ] Dashboard metrics? For grading emails, confirm whether to send automatically when a window opens or before its deadline, and confirm the schedule and any recipient rules beyond active managers with pending grades. The manual Payroll action uses the existing open-window eligibility rules.
 - [ ] Confirm grading export format, columns and included grade statuses. Built as a proposal: Excel (.xlsx); EID, Employee Name, Manager (whoever submitted the grade), Quarter, Grade, Not Payable Reason, Submitted On (Asia/Kolkata date); submitted grades only.
 
 ## Data
 - [ ] Excel import: insert/update, update-only, or replacement?
 - [ ] What if an employee is missing from a later workbook?
-- [ ] How is manager identity matched?
+- [x] For Manager SSO, an Admin approves a directory identifier for a specific active Manager and provider. First login requires the matching signed identity and invitation. Repeat login uses the stored issuer and subject.
 - [ ] Salary history fields/source?
 - [ ] EID uniqueness and immutability?
 - [ ] Retention/deletion requirements?
 
 ## Technical
-- [ ] Is company SSO/OIDC available?
+- [ ] IT to provide Google Workspace and Microsoft Entra app registrations, approved domain and tenant, HTTPS callbacks and test identities for live verification.
 - [ ] Hosting environment and deployment standards?
 - [ ] Backup, audit and logging requirements?
 - [ ] Who can view salary details, policies, calculations and exports?
 
 ## Authentication and sessions (see AUTH_PLAN.md)
-- [ ] Which IdP/protocol (OIDC or SAML)? If none, is local-password login acceptable?
+- [x] This phase supports Google and Microsoft OIDC for Managers and retains existing password login.
 - [ ] Are users provisioned manually, by import, or just-in-time from the IdP?
 - [ ] Idle and absolute session timeouts? (proposed 30 min / 8 h)
 - [ ] Allow several concurrent sessions per user?

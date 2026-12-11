@@ -9,6 +9,7 @@ from app.db.models.grade import QuarterlyGrade, QuarterlyGradeHistory
 from app.db.models.policy import GradeRule, PolicyVersion
 from app.db.models.quarter import Quarter
 from app.db.models.salary_history import SalaryHistory
+from app.db.models.sso import ExternalIdentity, LinkInvitation, OidcFlow
 from app.db.models.user import User
 
 __all__ = [
@@ -16,6 +17,9 @@ __all__ = [
     "AuthSession",
     "CompanyPerformance",
     "Employee",
+    "ExternalIdentity",
+    "LinkInvitation",
+    "OidcFlow",
     "GradeRule",
     "LoginFailure",
     "PayoutCalculation",
