@@ -6,6 +6,8 @@ Build a secure, maintainable, professional Variable Pay Portal. Optimize for cor
 ## Read first
 Read `docs/PRODUCT_REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/UI_DESIGN_SYSTEM.md`, `docs/DEVELOPMENT_WORKFLOW.md`, and `docs/OPEN_QUESTIONS.md`.
 
+For the last verified project state and work in progress, read `docs/SESSION_HANDOFF.md` and refresh its snapshot with `git status --short --branch` and `git log -5 --oneline`.
+
 ## Non-negotiable rules
 1. Do not invent business rules. Record uncertainty in `docs/OPEN_QUESTIONS.md`.
 2. Never hardcode unapproved payout percentages, salary bands, weighting, eligibility or proration.

@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Users,
   UserCheck,
   UserX,
   Upload,
+  UserPlus,
   RefreshCw,
   Search,
   CheckCircle2,
@@ -16,6 +17,7 @@ import { Badge } from "../../../components/ui/Badge.jsx";
 import { StatCard } from "../../../components/ui/StatCard.jsx";
 import { DataTable } from "../../../components/data-table/DataTable.jsx";
 import { EmployeeImportModal } from "./EmployeeImportModal.jsx";
+import { CreateEmployeeModal } from "./CreateEmployeeModal.jsx";
 import { formatDate } from "../../../lib/formatters.js";
 import { useEmployees } from "../hooks/useEmployees.js";
 import { useAuth } from "../../../lib/auth/AuthContext.jsx";
@@ -23,6 +25,7 @@ import { useAuth } from "../../../lib/auth/AuthContext.jsx";
 export function EmployeeListView() {
   const { user } = useAuth();
   const isManager = user?.role === "Manager";
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const {
     employees,
@@ -72,7 +75,9 @@ export function EmployeeListView() {
         <span className="text-slate-700 dark:text-slate-300">
           {val || (
             <span className="text-slate-400 italic">
-              {row.raw_manager_name ? `${row.raw_manager_name} (Pending)` : "Unassigned"}
+              {row.raw_manager_name
+                ? `${row.raw_manager_name} (Pending)`
+                : "Unassigned"}
             </span>
           )}
         </span>
@@ -135,14 +140,24 @@ export function EmployeeListView() {
             Refresh
           </Button>
           {!isManager && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setIsImportModalOpen(true)}
-              icon={Upload}
-            >
-              Import Employees
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsImportModalOpen(true)}
+                icon={Upload}
+              >
+                Import Employees
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsCreateModalOpen(true)}
+                icon={UserPlus}
+              >
+                Enroll Employee
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -229,13 +244,22 @@ export function EmployeeListView() {
 
       {/* Excel / CSV Import Modal */}
       {!isManager && (
-        <EmployeeImportModal
-          isOpen={isImportModalOpen}
-          onClose={() => setIsImportModalOpen(false)}
-          onSuccess={() => {
-            refetch();
-          }}
-        />
+        <>
+          <EmployeeImportModal
+            isOpen={isImportModalOpen}
+            onClose={() => setIsImportModalOpen(false)}
+            onSuccess={() => {
+              refetch();
+            }}
+          />
+          <CreateEmployeeModal
+            isOpen={isCreateModalOpen}
+            onClose={() => setIsCreateModalOpen(false)}
+            onSuccess={() => {
+              refetch();
+            }}
+          />
+        </>
       )}
     </div>
   );

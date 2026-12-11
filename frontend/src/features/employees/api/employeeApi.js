@@ -21,6 +21,23 @@ export const employeeApi = {
   },
 
   /**
+   * Fetch active managers for reporting assignment
+   */
+  async getActiveManagers() {
+    return apiFetch("/api/v1/employees/managers");
+  },
+
+  /**
+   * Directly enroll a single employee into the portal
+   */
+  async createEmployee(data) {
+    return apiFetch("/api/v1/employees", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
    * Upload an Excel (.xlsx) or CSV file to get a row validation preview
    */
   async previewImport(file) {

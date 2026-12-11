@@ -1,5 +1,11 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { EmployeeListView } from "../features/employees/components/EmployeeListView.jsx";
 import { employeeApi } from "../features/employees/api/employeeApi.js";
@@ -15,12 +21,24 @@ vi.mock("../features/employees/api/employeeApi.js", () => ({
     getEmployees: vi.fn(),
     previewImport: vi.fn(),
     commitImport: vi.fn(),
+    getActiveManagers: vi.fn(),
+    createEmployee: vi.fn(),
   },
+}));
+
+vi.mock("../components/ui/Toast.jsx", () => ({
+  useToast: () => ({
+    success: vi.fn(),
+    error: vi.fn(),
+  }),
 }));
 
 describe("EmployeeListView Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    employeeApi.getActiveManagers.mockResolvedValue([
+      { id: 10, name: "Anita Sharma", email: "anita@example.com" },
+    ]);
   });
 
   const mockResponse = {
@@ -102,5 +120,53 @@ describe("EmployeeListView Component", () => {
     expect(
       screen.getByText(/Click to browse or drag and drop/i),
     ).toBeInTheDocument();
+  });
+
+  it("opens enroll modal and creates a single employee", async () => {
+    employeeApi.getEmployees.mockResolvedValue(mockResponse);
+    employeeApi.createEmployee.mockResolvedValueOnce({
+      id: 3,
+      eid: "AE-1026",
+      employee_name: "Vikram Malhotra",
+      joining_date: "2024-05-01",
+      manager_id: 10,
+      is_active: true,
+    });
+
+    render(<EmployeeListView />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /enroll employee/i }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /enroll employee/i }));
+
+    expect(screen.getByText("Enroll Single Employee")).toBeInTheDocument();
+
+    const eidInput = screen.getByPlaceholderText(/e\.g\. AE-1026/i);
+    const nameInput = screen.getByPlaceholderText(/e\.g\. Rahul Deshmukh/i);
+    const dateInput = screen.getByLabelText(/joining date/i);
+
+    fireEvent.change(eidInput, { target: { value: "AE-1026" } });
+    fireEvent.change(nameInput, { target: { value: "Vikram Malhotra" } });
+    fireEvent.change(dateInput, { target: { value: "2024-05-01" } });
+
+    const dialog = screen.getByRole("dialog");
+    const submitBtn = within(dialog).getByRole("button", {
+      name: /enroll employee/i,
+    });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(employeeApi.createEmployee).toHaveBeenCalledWith({
+        eid: "AE-1026",
+        employee_name: "Vikram Malhotra",
+        joining_date: "2024-05-01",
+        manager_id: null,
+        is_active: true,
+      });
+    });
   });
 });

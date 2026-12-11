@@ -337,3 +337,220 @@ def test_employee_search_treats_wildcards_literally(
 def test_employee_page_size_is_capped_by_the_api(authenticated_client: TestClient) -> None:
     assert authenticated_client.get("/api/v1/employees?page_size=101").status_code == 422
     assert authenticated_client.get("/api/v1/employees?page=0").status_code == 422
+
+
+def test_get_manager_options_success_and_role_boundary(
+    authenticated_client: TestClient, test_app: FastAPI, db_session: Session
+) -> None:
+    # 1. Seed managers and non-managers
+    mgr_active = User(
+        username="active_mgr",
+        full_name="Active Manager",
+        email="mgr_act@example.com",
+        role="Manager",
+        is_active=True,
+    )
+    mgr_inactive = User(
+        username="inactive_mgr",
+        full_name="Inactive Manager",
+        email="mgr_inact@example.com",
+        role="Manager",
+        is_active=False,
+    )
+    admin_user = User(
+        username="super_admin",
+        full_name="Super Admin",
+        email="admin@example.com",
+        role="Admin",
+        is_active=True,
+    )
+    db_session.add_all([mgr_active, mgr_inactive, admin_user])
+    db_session.commit()
+
+    # 2. Payroll client can retrieve managers
+    res = authenticated_client.get("/api/v1/employees/managers")
+    assert res.status_code == 200
+    managers = res.json()
+    mgr_ids = [m["id"] for m in managers]
+    assert mgr_active.id in mgr_ids
+    assert mgr_inactive.id not in mgr_ids
+    assert admin_user.id not in mgr_ids
+
+    # 3. Manager role cannot access manager listing (403 Forbidden)
+    db_session.add(UserCredential(user_id=mgr_active.id, password_hash=hash_password("Pass123!")))
+    db_session.commit()
+
+    mgr_client = TestClient(test_app)
+    login_res = mgr_client.post(
+        "/api/v1/auth/login",
+        json={"username": "active_mgr", "password": "Pass123!"},
+    )
+    assert login_res.status_code == 200
+    mgr_csrf = login_res.json()["csrf_token"]
+    mgr_client.headers.update({"X-CSRF-Token": mgr_csrf})
+
+    mgr_res = mgr_client.get("/api/v1/employees/managers")
+    assert mgr_res.status_code == 403
+
+
+def test_create_single_employee_success(
+    authenticated_client: TestClient, db_session: Session
+) -> None:
+    from app.db.models.audit_log import AuditLog
+
+    mgr = User(
+        username="reporting_mgr",
+        full_name="Reporting Manager",
+        email="reporting@example.com",
+        role="Manager",
+        is_active=True,
+    )
+    db_session.add(mgr)
+    db_session.commit()
+
+    payload = {
+        "eid": "AE-1099",
+        "employee_name": "Rohan Deshmukh",
+        "joining_date": "2024-06-01",
+        "manager_id": mgr.id,
+        "is_active": True,
+    }
+    res = authenticated_client.post("/api/v1/employees", json=payload)
+    assert res.status_code == 201
+    data = res.json()
+    assert data["eid"] == "AE-1099"
+    assert data["employee_name"] == "Rohan Deshmukh"
+    assert data["manager_id"] == mgr.id
+    assert data["manager_name"] == "Reporting Manager"
+    assert data["is_active"] is True
+
+    # Check database
+    emp = db_session.query(Employee).filter(Employee.eid == "AE-1099").first()
+    assert emp is not None
+    assert emp.employee_name == "Rohan Deshmukh"
+    assert emp.manager_id == mgr.id
+
+    # Check AuditLog
+    audit = (
+        db_session.query(AuditLog)
+        .filter(AuditLog.action == "CREATE_EMPLOYEE", AuditLog.entity_id == emp.id)
+        .first()
+    )
+    assert audit is not None
+    assert audit.details["eid"] == "AE-1099"
+
+
+def test_create_single_employee_without_manager(
+    authenticated_client: TestClient, db_session: Session
+) -> None:
+    payload = {
+        "eid": "AE-1100",
+        "employee_name": "Unassigned Specialist",
+        "joining_date": "2024-07-15",
+        "manager_id": None,
+        "is_active": True,
+    }
+    res = authenticated_client.post("/api/v1/employees", json=payload)
+    assert res.status_code == 201
+    data = res.json()
+    assert data["eid"] == "AE-1100"
+    assert data["manager_id"] is None
+    assert data["manager_name"] is None
+
+
+def test_create_single_employee_duplicate_eid_rejected(
+    authenticated_client: TestClient, db_session: Session
+) -> None:
+    db_session.add(
+        Employee(
+            eid="AE-1200",
+            employee_name="Existing Employee",
+            joining_date=date(2024, 1, 1),
+            is_active=True,
+        )
+    )
+    db_session.commit()
+
+    payload = {
+        "eid": "ae-1200",  # Case-insensitive duplicate check
+        "employee_name": "Duplicate Attempt",
+        "joining_date": "2024-08-01",
+    }
+    res = authenticated_client.post("/api/v1/employees", json=payload)
+    assert res.status_code == 409
+    assert "already exists" in res.json()["error"]["message"]
+
+
+def test_create_single_employee_invalid_manager_rejected(
+    authenticated_client: TestClient,
+) -> None:
+    payload = {
+        "eid": "AE-1300",
+        "employee_name": "Phantom Manager Report",
+        "joining_date": "2024-08-01",
+        "manager_id": 99999,
+    }
+    res = authenticated_client.post("/api/v1/employees", json=payload)
+    assert res.status_code == 404
+    assert "not found" in res.json()["error"]["message"].lower()
+
+
+def test_create_single_employee_forbidden_for_manager(
+    test_app: FastAPI, db_session: Session
+) -> None:
+    mgr = User(
+        username="lead_mgr",
+        full_name="Lead Manager",
+        email="lead@example.com",
+        role="Manager",
+        is_active=True,
+    )
+    db_session.add(mgr)
+    db_session.flush()
+    db_session.add(UserCredential(user_id=mgr.id, password_hash=hash_password("Pass123!")))
+    db_session.commit()
+
+    client = TestClient(test_app)
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"username": "lead_mgr", "password": "Pass123!"},
+    )
+    csrf_token = login_res.json()["csrf_token"]
+    client.headers.update({"X-CSRF-Token": csrf_token})
+
+    payload = {
+        "eid": "AE-1400",
+        "employee_name": "Forbidden Add",
+        "joining_date": "2024-09-01",
+    }
+    res = client.post("/api/v1/employees", json=payload)
+    assert res.status_code == 403
+
+
+def test_create_single_employee_requires_csrf(test_app: FastAPI, db_session: Session) -> None:
+    user = User(
+        username="hr_user2",
+        full_name="HR User Two",
+        email="hr2@example.com",
+        role="Payroll",
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.flush()
+    db_session.add(UserCredential(user_id=user.id, password_hash=hash_password("Pass123!")))
+    db_session.commit()
+
+    client = TestClient(test_app)
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"username": "hr_user2", "password": "Pass123!"},
+    )
+    assert login_res.status_code == 200
+    # Do NOT set X-CSRF-Token header
+    payload = {
+        "eid": "AE-1500",
+        "employee_name": "No CSRF",
+        "joining_date": "2024-09-01",
+    }
+    res = client.post("/api/v1/employees", json=payload)
+    assert res.status_code == 403
