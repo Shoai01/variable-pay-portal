@@ -1,5 +1,6 @@
 import React from "react";
 import { Send } from "lucide-react";
+import { Alert } from "../../../components/ui/Alert.jsx";
 import { Modal } from "../../../components/ui/Modal.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 
@@ -23,6 +24,9 @@ export function SubmitGradesModal({
       title="Submit grades?"
     >
       <div className="space-y-3 text-sm text-[var(--color-text-secondary)]">
+        <Alert variant="warning" title="Submitted grades will be locked">
+          Review your grades before confirming.
+        </Alert>
         <p>
           You are submitting{" "}
           <b className="text-[var(--color-text-primary)]">
@@ -30,7 +34,6 @@ export function SubmitGradesModal({
           </b>{" "}
           for {quarterLabel}.
         </p>
-        <p>Submitted grades are locked until Payroll reopens them.</p>
         {pendingCount > 0 && (
           <p>
             {pendingCount === 1

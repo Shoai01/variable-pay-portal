@@ -49,7 +49,7 @@ Start the external setup below alongside step 1. Once scope cleanup passes its c
 
 ### 2. Confirm final grade submission
 
-- [x] Add a confirmation dialog to **Submit Grades**. Explain that submitted grades are locked until Payroll reopens them. Cancel returns to the sheet with edits intact. **Save as Draft** keeps its existing flow.
+- [x] Add a confirmation dialog to **Submit Grades**. Warn managers that submitted grades will be locked and show how many employees will remain pending. Cancel returns to the sheet with edits intact. **Save as Draft** keeps its existing flow.
 - Reuse the existing modal and grade-save path. Start with [GradingView.jsx](../frontend/src/features/grading/components/GradingView.jsx), [useGradingSheet.js](../frontend/src/features/grading/hooks/useGradingSheet.js), and [GradingView.test.jsx](../frontend/src/tests/GradingView.test.jsx).
 - Done when clicking Submit opens the dialog, cancelling sends no save request, confirming submits once, and the existing backend lock and `Not Payable` validation still pass.
 - The confirmation submits the exact set of grades shown in the dialog. The production build and all 16 grading view tests passed during review.

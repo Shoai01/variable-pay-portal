@@ -1,5 +1,11 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ToastProvider } from "../components/ui/Toast.jsx";
 import { GradingView } from "../features/grading/components/GradingView.jsx";
@@ -252,10 +258,11 @@ describe("GradingView Component", () => {
     fireEvent.click(screen.getByRole("button", { name: /Submit Grades/i }));
 
     const dialog = screen.getByRole("dialog");
+    const warning = within(dialog).getByRole("alert");
+    expect(warning).toHaveTextContent("Submitted grades will be locked");
+    expect(warning).toHaveTextContent("Review your grades before confirming.");
     expect(dialog).toHaveTextContent("You are submitting 1 grade for FY27 Q2.");
-    expect(dialog).toHaveTextContent(
-      "Submitted grades are locked until Payroll reopens them.",
-    );
+    expect(dialog).not.toHaveTextContent(/Payroll|reopen/i);
     expect(dialog).toHaveTextContent(
       "1 employee has no grade and will stay pending.",
     );
