@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 /**
  * Client-side pagination for lists that are already fully loaded in memory
@@ -16,14 +16,17 @@ export function useClientPagination(
 ) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSizeState] = useState(initialPageSize);
+  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+
+  // Reset before the new results are shown, so a pending effect cannot undo a page click.
+  if (!Object.is(previousResetKey, resetKey)) {
+    setPreviousResetKey(resetKey);
+    setPage(1);
+  }
 
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, totalPages);
-
-  useEffect(() => {
-    setPage(1);
-  }, [resetKey]);
 
   const pageItems = useMemo(() => {
     const start = (currentPage - 1) * pageSize;

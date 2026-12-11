@@ -100,14 +100,13 @@ export function useGradingSheet() {
     }));
   };
 
-  const saveGrades = async (status) => {
-    if (!sheetData?.quarter?.id) return;
-    setErrorMsg("");
-
+  // Returns the grades that a save would send, or null (after telling the user why)
+  // when there is nothing valid to send.
+  const collectGrades = () => {
     const items = [];
     const validationErrors = [];
 
-    (sheetData.employees || []).forEach((emp) => {
+    (sheetData?.employees || []).forEach((emp) => {
       const isAlreadySubmitted = emp.status === "Submitted";
       if (isManager && isAlreadySubmitted) {
         // Submitted grades are locked and excluded from further manager updates
@@ -135,34 +134,47 @@ export function useGradingSheet() {
 
     if (validationErrors.length > 0) {
       toast.error(validationErrors[0], { title: "Cannot save grades" });
-      return false;
+      return null;
     }
 
     if (items.length === 0) {
       if (
         isManager &&
-        (sheetData.employees || []).some((e) => e.status === "Submitted")
+        (sheetData?.employees || []).some((e) => e.status === "Submitted")
       ) {
         toast.info(
           "All selected employee grades have already been submitted and finalized.",
         );
       } else {
-        toast.warning("Please select at least one employee grade before saving.");
+        toast.warning(
+          "Please select at least one employee grade before saving.",
+        );
       }
-      return false;
+      return null;
     }
+
+    return items;
+  };
+
+  const saveGrades = async (status, submission) => {
+    const quarterId = submission?.quarterId ?? sheetData?.quarter?.id;
+    if (!quarterId) return;
+    setErrorMsg("");
+
+    const items = submission?.items ?? collectGrades();
+    if (!items) return false;
 
     setIsSaving(true);
     try {
       const res = await gradingApi.saveGrades({
-        quarterId: sheetData.quarter.id,
+        quarterId,
         status,
         items,
       });
       toast.success(res.message || "Grades saved successfully.", {
         title: status === "Submitted" ? "Grades submitted" : "Draft saved",
       });
-      await loadSheet(sheetData.quarter.id);
+      await loadSheet(quarterId);
       return true;
     } catch (err) {
       toast.error(err.message || "Failed to save grades.", {
@@ -195,6 +207,7 @@ export function useGradingSheet() {
     changeQuarter,
     updateGrade,
     updateReason,
+    collectGrades,
     saveGrades,
     reload: () => loadSheet(selectedQuarterId),
     clearAlerts: () => setErrorMsg(""),

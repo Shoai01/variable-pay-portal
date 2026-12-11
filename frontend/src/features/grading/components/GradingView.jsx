@@ -23,9 +23,9 @@ import { useAuth } from "../../../lib/auth/AuthContext.jsx";
 import { formatDate } from "../../../lib/formatters.js";
 import { useGradingSheet } from "../hooks/useGradingSheet.js";
 import { NotPayableReasonModal } from "./NotPayableReasonModal.jsx";
+import { SubmitGradesModal } from "./SubmitGradesModal.jsx";
 
 const GRADE_OPTIONS = ["Grade A", "Grade B", "Grade C", "Not Payable"];
-
 function getGradeBadgeVariant(grade) {
   switch (grade) {
     case "Grade A":
@@ -59,6 +59,7 @@ export function GradingView() {
     changeQuarter,
     updateGrade,
     updateReason,
+    collectGrades,
     saveGrades,
     reload,
   } = useGradingSheet();
@@ -83,6 +84,25 @@ export function GradingView() {
   const [filterStatus, setFilterStatus] = useState("all");
   // Employee awaiting a Not Payable justification, plus the grade to restore on cancel.
   const [pendingNotPayable, setPendingNotPayable] = useState(null);
+  // Counts shown in the confirmation popup; null while it is closed.
+  const [pendingSubmission, setPendingSubmission] = useState(null);
+
+  const requestSubmission = () => {
+    const items = collectGrades();
+    if (!items) return;
+    const openCount = employees.filter((e) => e.status !== "Submitted").length;
+    setPendingSubmission({
+      quarterId: quarter.id,
+      quarterLabel: `${quarter.financial_year} ${quarter.quarter}`,
+      items,
+      pendingCount: Math.max(openCount - items.length, 0),
+    });
+  };
+
+  const confirmSubmission = () => {
+    setPendingSubmission(null);
+    saveGrades("Submitted", pendingSubmission);
+  };
 
   const handleGradeChange = (emp, value, previousGrade) => {
     updateGrade(emp.employee_id, value);
@@ -589,7 +609,7 @@ export function GradingView() {
                     employees.every((e) => e.status === "Submitted")) ||
                   isSaving
                 }
-                onClick={() => saveGrades("Submitted")}
+                onClick={requestSubmission}
                 isLoading={isSaving}
                 icon={Send}
               >
@@ -612,6 +632,15 @@ export function GradingView() {
         }
         onSave={saveNotPayableReason}
         onCancel={closeNotPayableModal}
+      />
+
+      <SubmitGradesModal
+        isOpen={Boolean(pendingSubmission)}
+        gradeCount={pendingSubmission?.items.length}
+        pendingCount={pendingSubmission?.pendingCount}
+        quarterLabel={pendingSubmission?.quarterLabel}
+        onConfirm={confirmSubmission}
+        onCancel={() => setPendingSubmission(null)}
       />
     </div>
   );

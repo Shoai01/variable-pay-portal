@@ -221,6 +221,7 @@ describe("GradingView Component", () => {
 
     const submitBtn = screen.getByRole("button", { name: /Submit Grades/i });
     fireEvent.click(submitBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Submission" }));
 
     // The outcome is a toast, not a banner at the top of the page.
     expect(
@@ -242,6 +243,120 @@ describe("GradingView Component", () => {
         }),
       );
     });
+  });
+
+  it("asks for confirmation before submitting and sends nothing yet", async () => {
+    render(<GradingView />);
+    await screen.findByText("Aarav Sharma");
+
+    fireEvent.click(screen.getByRole("button", { name: /Submit Grades/i }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("You are submitting 1 grade for FY27 Q2.");
+    expect(dialog).toHaveTextContent(
+      "Submitted grades are locked until Payroll reopens them.",
+    );
+    expect(dialog).toHaveTextContent(
+      "1 employee has no grade and will stay pending.",
+    );
+    expect(gradingApi.saveGrades).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "the Cancel button",
+      () => fireEvent.click(screen.getByRole("button", { name: "Cancel" })),
+    ],
+    ["the Escape key", () => fireEvent.keyDown(document, { key: "Escape" })],
+  ])(
+    "keeps edits and sends nothing when closed with %s",
+    async (_label, close) => {
+      render(<GradingView />);
+      await screen.findByText("Priya Nair");
+
+      const priyaSelect = screen.getByLabelText("Grade for Priya Nair");
+      fireEvent.change(priyaSelect, { target: { value: "Grade C" } });
+      fireEvent.click(screen.getByRole("button", { name: /Submit Grades/i }));
+      close();
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(priyaSelect).toHaveValue("Grade C");
+      expect(gradingApi.saveGrades).not.toHaveBeenCalled();
+    },
+  );
+
+  it("submits exactly once when confirmed", async () => {
+    gradingApi.saveGrades.mockResolvedValue({ message: "Saved." });
+    render(<GradingView />);
+    await screen.findByText("Aarav Sharma");
+
+    fireEvent.click(screen.getByRole("button", { name: /Submit Grades/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Submission" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Wait for the reload that follows a successful save.
+    await waitFor(() =>
+      expect(gradingApi.getGradingSheet).toHaveBeenCalledTimes(2),
+    );
+    expect(gradingApi.saveGrades).toHaveBeenCalledTimes(1);
+  });
+
+  it("submits only the grades shown when confirmation opened", async () => {
+    gradingApi.saveGrades.mockResolvedValue({ message: "Saved." });
+    render(<GradingView />);
+    await screen.findByText("Priya Nair");
+
+    fireEvent.click(screen.getByRole("button", { name: /Submit Grades/i }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("1 grade for FY27 Q2");
+
+    fireEvent.change(screen.getByLabelText("Grade for Priya Nair"), {
+      target: { value: "Grade C" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Submission" }));
+
+    await waitFor(() =>
+      expect(gradingApi.getGradingSheet).toHaveBeenCalledTimes(2),
+    );
+    expect(gradingApi.saveGrades).toHaveBeenCalledWith({
+      quarterId: 6,
+      status: "Submitted",
+      items: [{ employee_id: 101, grade: "Grade A", not_payable_reason: null }],
+    });
+  });
+
+  it("does not open the confirmation when a Not Payable reason is missing", async () => {
+    render(
+      <ToastProvider>
+        <GradingView />
+      </ToastProvider>,
+    );
+    await screen.findByText("Priya Nair");
+
+    fireEvent.change(screen.getByLabelText("Grade for Priya Nair"), {
+      target: { value: "Not Payable" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Submit Grades/i }));
+
+    expect(
+      await screen.findByText(/A non-empty reason is mandatory/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Submit grades?")).toBeNull();
+    expect(gradingApi.saveGrades).not.toHaveBeenCalled();
+  });
+
+  it("saves a draft without asking for confirmation", async () => {
+    gradingApi.saveGrades.mockResolvedValue({ message: "Draft saved." });
+    render(<GradingView />);
+    await screen.findByText("Aarav Sharma");
+
+    fireEvent.click(screen.getByRole("button", { name: /Save as Draft/i }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() =>
+      expect(gradingApi.saveGrades).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "Draft" }),
+      ),
+    );
   });
 
   it("disables grade controls when the grading window is closed", async () => {
