@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 GradeOption = Literal["Grade A", "Grade B", "Grade C", "Not Payable"]
 GradeStatus = Literal["Draft", "Submitted"]
@@ -66,6 +66,8 @@ class EmployeeGradingItem(BaseModel):
     current_grade_id: int | None = None
     grade: str | None = None
     not_payable_reason: str | None = None
+    grade_revision: int | None = None
+    reopen_comment: str | None = None
     status: str = "Unassigned"
     history: list[HistoricalQuarterGrade] = Field(default_factory=list)
 
@@ -101,4 +103,25 @@ class GradeSaveResponse(BaseModel):
     quarter_id: int
     saved_count: int
     status: str
+    message: str
+
+
+class GradeReopenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    revision: Annotated[int, Field(strict=True, ge=0)]
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+    @field_validator("comment")
+    @classmethod
+    def reject_null_character(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("The comment contains an invalid character.")
+        return value
+
+
+class GradeReopenResponse(BaseModel):
+    quarter_id: int
+    employee_id: int
+    status: Literal["Reopened"] = "Reopened"
     message: str

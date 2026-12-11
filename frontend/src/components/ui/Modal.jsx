@@ -22,7 +22,7 @@ export function Modal({
 
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
-        onClose();
+        onClose?.();
       }
     };
 

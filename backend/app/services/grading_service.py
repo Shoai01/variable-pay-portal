@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import BadRequestError, ForbiddenError, NotFoundError
+from app.core.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.db.models.audit_log import AuditLog
 from app.db.models.employee import Employee
 from app.db.models.grade import QuarterlyGrade, QuarterlyGradeHistory
@@ -11,6 +11,8 @@ from app.db.models.quarter import Quarter
 from app.db.models.user import User
 from app.schemas.grading import (
     EmployeeGradingItem,
+    GradeReopenRequest,
+    GradeReopenResponse,
     GradeSaveRequest,
     GradeSaveResponse,
     GradingSheetResponse,
@@ -100,6 +102,7 @@ def get_grading_sheet(
         status = current_g.status if current_g else "Unassigned"
         grade_val = current_g.grade if current_g else None
         reason_val = current_g.not_payable_reason if current_g else None
+        reopen_comment = current_g.reopen_comment if current_g else None
 
         if status == "Submitted":
             submitted_count += 1
@@ -129,7 +132,9 @@ def get_grading_sheet(
                 current_grade_id=current_g.id if current_g else None,
                 grade=grade_val,
                 not_payable_reason=reason_val,
-                status=status,
+                grade_revision=current_g.revision if current_g else None,
+                reopen_comment=reopen_comment,
+                status="Reopened" if reopen_comment else status,
                 history=history,
             )
         )
@@ -151,6 +156,77 @@ def get_grading_sheet(
     )
 
 
+def _lock_quarter_for_grading(db: Session, quarter_id: int) -> Quarter:
+    # Share the window lock across grading transactions, while serializing with window updates.
+    quarter = db.scalar(select(Quarter).where(Quarter.id == quarter_id).with_for_update(read=True))
+    if not quarter:
+        raise NotFoundError(f"Quarter with ID {quarter_id} not found.")
+    return quarter
+
+
+def reopen_employee_grade(
+    db: Session,
+    user: User,
+    quarter_id: int,
+    employee_id: int,
+    request: GradeReopenRequest,
+) -> GradeReopenResponse:
+    if user.role != "Payroll":
+        raise ForbiddenError("Only Payroll can reopen a submitted grade.")
+
+    quarter = _lock_quarter_for_grading(db, quarter_id)
+    if not is_window_open(quarter, business_today()):
+        raise BadRequestError("A grade can only be reopened while its grading window is open.")
+
+    employee = db.scalar(select(Employee).where(Employee.id == employee_id).with_for_update())
+    if not employee or not employee.is_active:
+        raise NotFoundError("Active employee not found.")
+
+    grade = db.scalar(
+        select(QuarterlyGrade).where(
+            QuarterlyGrade.quarter_id == quarter_id, QuarterlyGrade.employee_id == employee_id
+        )
+    )
+    if grade is None:
+        raise NotFoundError("No grade exists for this employee and quarter.")
+    if grade.status != "Submitted" or grade.revision != request.revision:
+        raise ConflictError("The grade has changed or is no longer submitted. Refresh the sheet.")
+
+    grade.status = "Draft"
+    grade.revision += 1
+    grade.reopen_comment = request.comment
+    history = QuarterlyGradeHistory(
+        quarterly_grade_id=grade.id,
+        grade=grade.grade,
+        not_payable_reason=grade.not_payable_reason,
+        status=grade.status,
+        reopen_comment=request.comment,
+        changed_by=user.id,
+        changed_at=datetime.now(UTC),
+    )
+    db.add(history)
+    db.flush()
+    # Keep the comment with protected grade history. The audit event references that entry.
+    db.add(
+        AuditLog(
+            user_id=user.id,
+            action="grading_reopened",
+            entity_type="QuarterlyGrade",
+            entity_id=grade.id,
+            details={
+                "quarter_id": quarter_id,
+                "employee_id": employee_id,
+                "history_id": history.id,
+            },
+        )
+    )
+    db.commit()
+
+    return GradeReopenResponse(
+        quarter_id=quarter_id, employee_id=employee_id, message="Grade reopened for correction."
+    )
+
+
 def save_employee_grades(
     db: Session,
     user: User,
@@ -159,9 +235,7 @@ def save_employee_grades(
     if user.role != "Manager":
         raise ForbiddenError("Only Managers can submit quarterly grades.")
 
-    quarter = db.scalar(select(Quarter).where(Quarter.id == request.quarter_id))
-    if not quarter:
-        raise NotFoundError(f"Quarter with ID {request.quarter_id} not found.")
+    quarter = _lock_quarter_for_grading(db, request.quarter_id)
 
     today = business_today()
     if not is_window_open(quarter, today):
@@ -169,9 +243,7 @@ def save_employee_grades(
         if quarter.grading_end_date is None or quarter.window_opened_at is None:
             reason = "has not been opened by Payroll yet"
         elif today < (quarter.grading_start_date or today):
-            reason = (
-                f"opens on {quarter.grading_start_date.strftime('%d-%b-%Y')}"  # type: ignore[union-attr]
-            )
+            reason = f"opens on {quarter.grading_start_date.strftime('%d-%b-%Y')}"  # type: ignore[union-attr]
         else:
             reason = "is closed"
         raise BadRequestError(f"The grading window for {label} {reason}.")
@@ -188,7 +260,10 @@ def save_employee_grades(
     emp_ids = [item.employee_id for item in request.items]
     if len(set(emp_ids)) != len(emp_ids):
         raise BadRequestError("Each employee can appear only once in a grading request.")
-    employees = db.scalars(select(Employee).where(Employee.id.in_(emp_ids))).all()
+    # Lock in a consistent order so overlapping saves and reopening serialize per employee.
+    employees = db.scalars(
+        select(Employee).where(Employee.id.in_(emp_ids)).order_by(Employee.id).with_for_update()
+    ).all()
     emp_by_id = {e.id: e for e in employees}
 
     # Retrieve existing grades
@@ -268,6 +343,9 @@ def save_employee_grades(
             existing.graded_by = user.id
             existing.graded_at = now
             existing.status = request.status
+            existing.revision += 1
+            if request.status == "Submitted":
+                existing.reopen_comment = None
             db.flush()
             grade_id = existing.id
         else:

@@ -23,9 +23,16 @@ import { useAuth } from "../../../lib/auth/AuthContext.jsx";
 import { formatDate } from "../../../lib/formatters.js";
 import { useGradingSheet } from "../hooks/useGradingSheet.js";
 import { NotPayableReasonModal } from "./NotPayableReasonModal.jsx";
+import { ReopenGradeModal } from "./ReopenGradeModal.jsx";
 import { SubmitGradesModal } from "./SubmitGradesModal.jsx";
 
 const GRADE_OPTIONS = ["Grade A", "Grade B", "Grade C", "Not Payable"];
+const STATUS_VARIANTS = {
+  Submitted: "success",
+  Draft: "warning",
+  Reopened: "info",
+};
+
 function getGradeBadgeVariant(grade) {
   switch (grade) {
     case "Grade A":
@@ -61,6 +68,7 @@ export function GradingView() {
     updateReason,
     collectGrades,
     saveGrades,
+    reopenGrade,
     reload,
   } = useGradingSheet();
 
@@ -86,6 +94,7 @@ export function GradingView() {
   const [pendingNotPayable, setPendingNotPayable] = useState(null);
   // Counts shown in the confirmation popup; null while it is closed.
   const [pendingSubmission, setPendingSubmission] = useState(null);
+  const [pendingReopen, setPendingReopen] = useState(null);
 
   const requestSubmission = () => {
     const items = collectGrades();
@@ -142,6 +151,7 @@ export function GradingView() {
     if (filterStatus === "unassigned") return !currentGrade;
     if (filterStatus === "draft")
       return emp.status === "Draft" || (edit?.touched && currentGrade);
+    if (filterStatus === "reopened") return emp.status === "Reopened";
     if (filterStatus === "submitted") return emp.status === "Submitted";
 
     return true;
@@ -299,7 +309,7 @@ export function GradingView() {
           variant="green"
         />
         <StatCard
-          title="In Draft"
+          title="Draft / Reopened"
           value={sheetData?.stats?.draft_count ?? 0}
           variant="amber"
         />
@@ -336,6 +346,7 @@ export function GradingView() {
             <option value="all">All Employees</option>
             <option value="unassigned">Unassigned Only</option>
             <option value="draft">In Draft</option>
+            <option value="reopened">Reopened</option>
             <option value="submitted">Submitted</option>
           </select>
         </div>
@@ -406,6 +417,8 @@ export function GradingView() {
                   const isReasonEmpty =
                     isNotPayable && !edit.not_payable_reason?.trim();
                   const isSubmitted = emp.status === "Submitted";
+                  const canReopen =
+                    user?.role === "Payroll" && isWindowOpen && isSubmitted;
                   const isRowLocked =
                     !canEdit || (user?.role === "Manager" && isSubmitted);
 
@@ -524,13 +537,7 @@ export function GradingView() {
                       <td className="py-3.5 px-4 align-top whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <Badge
-                            variant={
-                              emp.status === "Submitted"
-                                ? "success"
-                                : emp.status === "Draft"
-                                  ? "warning"
-                                  : "neutral"
-                            }
+                            variant={STATUS_VARIANTS[emp.status] ?? "neutral"}
                             size="sm"
                           >
                             {emp.status}
@@ -548,6 +555,31 @@ export function GradingView() {
                             </span>
                           )}
                         </div>
+                        {emp.reopen_comment && (
+                          <p className="mt-2 max-w-64 whitespace-pre-wrap break-words text-xs text-[var(--color-text-secondary)]">
+                            <span className="block font-semibold">
+                              Payroll comment
+                            </span>
+                            {emp.reopen_comment}
+                          </p>
+                        )}
+                        {canReopen && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="mt-2"
+                            aria-label={`Reopen grade for ${emp.employee_name}`}
+                            onClick={() =>
+                              setPendingReopen({
+                                employee: emp,
+                                quarterId: quarter.id,
+                                quarterLabel: `${quarter.financial_year} ${quarter.quarter}`,
+                              })
+                            }
+                          >
+                            Reopen grade
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -642,6 +674,20 @@ export function GradingView() {
         onConfirm={confirmSubmission}
         onCancel={() => setPendingSubmission(null)}
       />
+      {pendingReopen && (
+        <ReopenGradeModal
+          employee={pendingReopen.employee}
+          quarterLabel={pendingReopen.quarterLabel}
+          onClose={() => setPendingReopen(null)}
+          onReopen={(comment) =>
+            reopenGrade(
+              pendingReopen.quarterId,
+              pendingReopen.employee,
+              comment,
+            )
+          }
+        />
+      )}
     </div>
   );
 }

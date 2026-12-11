@@ -186,6 +186,17 @@ export function useGradingSheet() {
     }
   };
 
+  const reopenGrade = async (quarterId, employee, comment) => {
+    const result = await gradingApi.reopenGrade({
+      quarterId,
+      employeeId: employee.employee_id,
+      revision: employee.grade_revision,
+      comment,
+    });
+    toast.success(result.message, { title: "Grade reopened" });
+    await loadSheet(quarterId);
+  };
+
   const quarter = sheetData?.quarter;
   const isWindowOpen = quarter?.is_window_open ?? false;
   const daysLeft = quarter?.days_remaining;
@@ -209,6 +220,7 @@ export function useGradingSheet() {
     updateReason,
     collectGrades,
     saveGrades,
+    reopenGrade,
     reload: () => loadSheet(selectedQuarterId),
     clearAlerts: () => setErrorMsg(""),
   };

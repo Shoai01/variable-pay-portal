@@ -20,6 +20,13 @@ export const gradingApi = {
     return apiFetch(`/api/v1/grading/sheet${qs}`);
   },
 
+  async reopenGrade({ quarterId, employeeId, revision, comment }) {
+    return apiFetch(
+      `/api/v1/grading/quarters/${quarterId}/employees/${employeeId}/reopen`,
+      { method: "POST", body: JSON.stringify({ revision, comment }) },
+    );
+  },
+
   /**
    * Save or submit employee quarterly grades.
    * @param {Object} payload

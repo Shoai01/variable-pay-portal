@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Query
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -6,6 +8,8 @@ from app.api.v1.auth import get_current_user, require_csrf
 from app.core.errors import ForbiddenError
 from app.db.models.user import User
 from app.schemas.grading import (
+    GradeReopenRequest,
+    GradeReopenResponse,
     GradeSaveRequest,
     GradeSaveResponse,
     GradingSheetResponse,
@@ -13,7 +17,11 @@ from app.schemas.grading import (
     OpenWindowRequest,
     QuarterResponse,
 )
-from app.services.grading_service import get_grading_sheet, save_employee_grades
+from app.services.grading_service import (
+    get_grading_sheet,
+    reopen_employee_grade,
+    save_employee_grades,
+)
 from app.services.quarter_service import (
     close_grading_window,
     list_quarters,
@@ -88,3 +96,18 @@ def save_grades(
         user=user,
         request=req,
     )
+
+
+@router.post(
+    "/quarters/{quarter_id}/employees/{employee_id}/reopen", response_model=GradeReopenResponse
+)
+def reopen_grade(
+    quarter_id: Annotated[int, Path(gt=0)],
+    employee_id: Annotated[int, Path(gt=0)],
+    req: GradeReopenRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: None = Depends(require_csrf),
+) -> GradeReopenResponse:
+    """Reopen one submitted grade for correction by the assigned Manager."""
+    return reopen_employee_grade(db, user, quarter_id, employee_id, req)

@@ -19,6 +19,7 @@ Permissions must be confirmed; do not assume every Admin may view all salary dat
 7. Configurable variable-pay policy and internal calculation.
 8. Salary increment history for last three financial years.
 9. Dashboard, reminders, reports and audit trail.
+10. During an open grading window, Payroll can reopen one submitted employee grade for the selected quarter with a required comment. The assigned manager can see the comment, correct the grade and submit it again. Resubmission locks the grade. Preserve the prior grade, comment, actor and timestamp in grade history and link the history entry from the audit log.
 
 ## Excel fields observed
 EID, Employee Name, Joined on, Resigned on, Exit on, Manager, FY27 Q1, FY27 Q2, FY27 Q3, FY27 Q4. Notes say Payroll maintains columns A–F. Decide import semantics before implementation.

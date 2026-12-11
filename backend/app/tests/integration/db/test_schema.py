@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
@@ -52,6 +52,7 @@ def _quarter(session: Session) -> Quarter:
         end_date=date(2026, 6, 30),
         grading_start_date=date(2026, 7, 1),
         grading_end_date=date(2026, 7, 20),
+        window_opened_at=datetime(2026, 7, 1, tzinfo=UTC),
     )
     session.add(quarter)
     session.flush()

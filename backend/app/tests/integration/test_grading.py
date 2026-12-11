@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -12,6 +12,7 @@ from app.api.deps import get_db
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.base import Base
+from app.db.models.audit_log import AuditLog
 from app.db.models.auth import UserCredential
 from app.db.models.employee import Employee
 from app.db.models.grade import QuarterlyGradeHistory
@@ -20,7 +21,7 @@ from app.db.models.user import User
 from app.main import create_app
 from app.services.quarter_service import business_today
 from app.tests.conftest import make_settings
-from app.tests.helpers import open_current_window
+from app.tests.helpers import open_current_window, open_window
 
 
 @pytest.fixture
@@ -457,3 +458,189 @@ def test_manager_cannot_modify_submitted_grade(client: TestClient, db_session: S
             },
         )
         assert res.status_code == 403
+
+
+def test_payroll_reopens_only_the_selected_grade_and_manager_can_resubmit(
+    client: TestClient, db_session: Session
+) -> None:
+    manager = _create_user(db_session, "correction_manager", "Manager")
+    payroll = _create_user(db_session, "correction_payroll", "Payroll")
+    _create_user(db_session, "correction_admin", "Admin")
+    _create_user(db_session, "another_manager", "Manager")
+    today = business_today()
+    employees = [
+        Employee(
+            eid=f"TEST{n}",
+            employee_name=f"Test employee {n}",
+            joining_date=today,
+            manager_id=manager.id,
+        )
+        for n in range(3)
+    ]
+    db_session.add_all(employees)
+    quarter = open_current_window(db_session)
+    previous_quarter = open_window(
+        Quarter(
+            financial_year="FY25",
+            quarter="Q1",
+            start_date=today - timedelta(days=500),
+            end_date=today - timedelta(days=410),
+        ),
+        today,
+        today + timedelta(days=2),
+    )
+    db_session.add(previous_quarter)
+    db_session.commit()
+    target, teammate, draft = employees
+
+    _login(client, manager.username)
+    save_path = "/api/v1/grading/save"
+    assert (
+        client.post(
+            save_path,
+            json={
+                "quarter_id": quarter.id,
+                "status": "Submitted",
+                "items": [
+                    {
+                        "employee_id": target.id,
+                        "grade": "Not Payable",
+                        "not_payable_reason": "Test reason",
+                    },
+                    {"employee_id": teammate.id, "grade": "Grade B"},
+                ],
+            },
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            save_path,
+            json={
+                "quarter_id": quarter.id,
+                "status": "Draft",
+                "items": [{"employee_id": draft.id, "grade": "Grade B"}],
+            },
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            save_path,
+            json={
+                "quarter_id": previous_quarter.id,
+                "status": "Submitted",
+                "items": [{"employee_id": target.id, "grade": "Grade A"}],
+            },
+        ).status_code
+        == 200
+    )
+
+    others = {}
+    for username in (payroll.username, "correction_admin", "another_manager"):
+        other = TestClient(client.app, raise_server_exceptions=False)
+        _login(other, username)
+        others[username] = other
+    payroll_client = others[payroll.username]
+    other_manager = others["another_manager"]
+    sheet_path = f"/api/v1/grading/sheet?quarter_id={quarter.id}"
+    reopen_path = f"/api/v1/grading/quarters/{quarter.id}/employees/{target.id}/reopen"
+    original = payroll_client.get(sheet_path).json()["employees"][0]
+    payload = {"revision": original["grade_revision"], "comment": "  Please confirm the rating.  "}
+
+    assert client.post(reopen_path, json=payload).status_code == 403
+    assert others["correction_admin"].post(reopen_path, json=payload).status_code == 403
+    assert (
+        payroll_client.post(reopen_path, json=payload, headers={"X-CSRF-Token": ""}).status_code
+        == 403
+    )
+    for comment in (None, " \t\n ", "x" * 256, "comment\x00"):
+        invalid = {**payload, "comment": comment}
+        assert payroll_client.post(reopen_path, json=invalid).status_code == 422
+    assert (
+        payroll_client.post(reopen_path, json={"revision": payload["revision"]}).status_code == 422
+    )
+    other_quarter_path = (
+        f"/api/v1/grading/quarters/{previous_quarter.id}/employees/{teammate.id}/reopen"
+    )
+    assert payroll_client.post(other_quarter_path, json=payload).status_code == 404
+    draft_path = f"/api/v1/grading/quarters/{quarter.id}/employees/{draft.id}/reopen"
+    assert payroll_client.post(draft_path, json=payload).status_code == 409
+
+    reopened = payroll_client.post(reopen_path, json=payload)
+    assert reopened.status_code == 200
+    assert reopened.json()["status"] == "Reopened"
+    assert payroll_client.post(reopen_path, json=payload).status_code == 409
+    for viewer in (client, payroll_client):
+        sheet = viewer.get(sheet_path).json()
+        assert [row["status"] for row in sheet["employees"]] == ["Reopened", "Submitted", "Draft"]
+        current = sheet["employees"][0]
+        assert current["reopen_comment"] == "Please confirm the rating."
+        assert current["grade"] == "Not Payable"
+        assert current["not_payable_reason"] == "Test reason"
+        assert sheet["stats"]["submitted_count"] == 1
+        assert sheet["stats"]["draft_count"] == 2
+    assert other_manager.get(f"{sheet_path}&manager_id={manager.id}").json()["employees"] == []
+    previous = payroll_client.get(f"/api/v1/grading/sheet?quarter_id={previous_quarter.id}").json()
+    assert previous["employees"][0]["status"] == "Submitted"
+    assert previous["employees"][0]["grade"] == "Grade A"
+    assert previous["employees"][0]["reopen_comment"] is None
+
+    correction = {
+        "quarter_id": quarter.id,
+        "status": "Submitted",
+        "items": [{"employee_id": target.id, "grade": "Grade C"}],
+    }
+    assert other_manager.post(save_path, json=correction).status_code == 403
+    combined = {
+        **correction,
+        "items": [*correction["items"], {"employee_id": teammate.id, "grade": "Grade A"}],
+    }
+    assert client.post(save_path, json=combined).status_code == 400
+    assert client.get(sheet_path).json()["employees"][0]["grade"] == "Not Payable"
+    assert client.post(save_path, json={**correction, "status": "Draft"}).status_code == 200
+    assert client.get(sheet_path).json()["employees"][0]["status"] == "Reopened"
+    assert client.post(save_path, json=correction).status_code == 200
+    corrected = client.get(sheet_path).json()["employees"][0]
+    assert corrected["status"] == "Submitted"
+    assert corrected["grade"] == "Grade C"
+    assert corrected["reopen_comment"] is None
+    assert client.post(save_path, json={**correction, "status": "Draft"}).status_code == 400
+    assert payroll_client.post(reopen_path, json=payload).status_code == 409
+
+    history = db_session.scalars(
+        select(QuarterlyGradeHistory)
+        .where(QuarterlyGradeHistory.quarterly_grade_id == original["current_grade_id"])
+        .order_by(QuarterlyGradeHistory.id)
+    ).all()
+    assert [(row.status, row.grade) for row in history] == [
+        ("Submitted", "Not Payable"),
+        ("Draft", "Not Payable"),
+        ("Draft", "Grade C"),
+        ("Submitted", "Grade C"),
+    ]
+    reopened_history = history[1]
+    assert reopened_history.not_payable_reason == "Test reason"
+    assert reopened_history.reopen_comment == "Please confirm the rating."
+    assert reopened_history.changed_by == payroll.id
+    assert reopened_history.changed_at is not None
+    audit = db_session.scalars(select(AuditLog).where(AuditLog.action == "grading_reopened")).one()
+    assert audit.user_id == payroll.id
+    assert audit.entity_id == original["current_grade_id"]
+    assert audit.details == {
+        "quarter_id": quarter.id,
+        "employee_id": target.id,
+        "history_id": reopened_history.id,
+    }
+
+    # A fresh request still follows the quarter window rules.
+    assert (
+        payroll_client.post(f"/api/v1/grading/quarters/{quarter.id}/window/close").status_code
+        == 200
+    )
+    assert (
+        payroll_client.post(
+            reopen_path, json={**payload, "revision": corrected["grade_revision"]}
+        ).status_code
+        == 400
+    )
