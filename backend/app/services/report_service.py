@@ -7,14 +7,18 @@ manager grading distribution analytics, and system audit trail exports.
 import csv
 import io
 import json
+from datetime import UTC, date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import openpyxl
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.config import get_settings
 from app.core.errors import NotFoundError
 from app.db.models.audit_log import AuditLog
 from app.db.models.calculation import PayoutCalculation
@@ -34,6 +38,19 @@ from app.schemas.report import (
 
 MONEY_PLACES = Decimal("0.01")
 
+# Grading export layout. Proposed, not yet confirmed by Payroll (docs/OPEN_QUESTIONS.md).
+GRADING_EXPORT_STATUSES = ("Submitted",)
+GRADING_EXPORT_COLUMNS = (
+    # (header, column width)
+    ("EID", 14),
+    ("Employee Name", 28),
+    ("Manager", 24),
+    ("Quarter", 12),
+    ("Grade", 14),
+    ("Not Payable Reason", 44),
+    ("Submitted On", 16),
+)
+
 
 def _sanitize_for_export(val: Any) -> Any:
     """Prepend single quote to values starting with formula triggers (=, +, -, @)
@@ -46,6 +63,86 @@ def _sanitize_for_export(val: Any) -> Any:
     if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
         return f"'{s}"
     return s
+
+
+def _business_date(value: datetime | None) -> date | None:
+    """Calendar date of a stored UTC timestamp in the business time zone."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(ZoneInfo(get_settings().business_timezone)).date()
+
+
+def generate_grading_export(db: Session, quarter_id: int, user: User) -> tuple[bytes, str]:
+    """Build the Payroll Excel export of one quarter's grades and audit the download.
+
+    "Manager" is whoever submitted the grade, which stays correct if the employee is
+    later reassigned.
+    """
+    quarter = db.get(Quarter, quarter_id)
+    if not quarter:
+        raise NotFoundError("Quarter not found.")
+
+    rows = (
+        db.query(QuarterlyGrade, Employee, User)
+        .join(Employee, Employee.id == QuarterlyGrade.employee_id)
+        .join(User, User.id == QuarterlyGrade.graded_by)
+        .filter(
+            QuarterlyGrade.quarter_id == quarter.id,
+            QuarterlyGrade.status.in_(GRADING_EXPORT_STATUSES),
+        )
+        .order_by(Employee.eid)
+        .all()
+    )
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = f"Grades {quarter.financial_year} {quarter.quarter}"
+    ws.append([header for header, _ in GRADING_EXPORT_COLUMNS])
+    for index, (_, width) in enumerate(GRADING_EXPORT_COLUMNS, start=1):
+        ws.cell(row=1, column=index).font = Font(bold=True)
+        ws.column_dimensions[openpyxl.utils.get_column_letter(index)].width = width
+    ws.freeze_panes = "A2"
+
+    quarter_label = f"{quarter.financial_year} {quarter.quarter}"
+    for grade, employee, manager in rows:
+        text_values = (
+            employee.eid,
+            employee.employee_name,
+            manager.full_name or manager.username,
+            quarter_label,
+            grade.grade,
+            grade.not_payable_reason,
+        )
+        # Control characters would make openpyxl reject the whole file.
+        ws.append(
+            [
+                *(_sanitize_for_export(ILLEGAL_CHARACTERS_RE.sub("", v or "")) for v in text_values),
+                _business_date(grade.graded_at),
+            ]
+        )
+        ws.cell(row=ws.max_row, column=len(GRADING_EXPORT_COLUMNS)).number_format = "yyyy-mm-dd"
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+
+    db.add(
+        AuditLog(
+            user_id=user.id,
+            action="grading_export_downloaded",
+            entity_type="Quarter",
+            entity_id=quarter.id,
+            details={
+                "financial_year": quarter.financial_year,
+                "quarter": quarter.quarter,
+                "row_count": len(rows),
+            },
+        )
+    )
+    db.commit()
+
+    return buffer.getvalue(), f"Grades_{quarter.financial_year}_{quarter.quarter}.xlsx"
 
 
 def get_payout_report(db: Session, quarter_id: int) -> PayoutReportResponse:

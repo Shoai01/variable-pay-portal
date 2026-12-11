@@ -82,6 +82,7 @@ PAYROLL_ONLY_REQUESTS = [
     ("get", "/api/v1/dashboard/summary", None),
     ("get", "/api/v1/notifications/pending-managers", None),
     ("get", "/api/v1/reports/managers?quarter_id=1", None),
+    ("get", "/api/v1/reports/grades/export?quarter_id=1", None),
     ("post", "/api/v1/notifications/send-reminders", {}),
     ("post", "/api/v1/grading/quarters/1/window/open", {}),
     ("post", "/api/v1/grading/quarters/1/window/close", None),

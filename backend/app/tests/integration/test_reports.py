@@ -175,6 +175,116 @@ def _seed_reporting_data(db: Session) -> tuple[Quarter, User, User, Employee]:
     return quarter, payroll, admin, emp
 
 
+def _add_graded_employee(
+    db: Session, eid: str, manager: User, quarter: Quarter, **grade_fields: object
+) -> None:
+    employee = Employee(
+        eid=eid,
+        employee_name=f"Sample {eid}",
+        manager_id=manager.id,
+        joining_date=date(2025, 1, 1),
+        is_active=True,
+    )
+    db.add(employee)
+    db.flush()
+    db.add(
+        QuarterlyGrade(
+            employee_id=employee.id,
+            quarter_id=quarter.id,
+            graded_by=manager.id,
+            **grade_fields,
+        )
+    )
+    db.commit()
+
+
+def test_grading_export_has_only_the_quarters_submitted_grades(
+    client: TestClient, db_session: Session
+) -> None:
+    quarter, payroll, _, _ = _seed_reporting_data(db_session)
+    manager = db_session.query(User).filter(User.username == "manager_rep").one()
+    other_quarter = Quarter(
+        financial_year="FY27",
+        quarter="Q2",
+        start_date=date(2026, 7, 1),
+        end_date=date(2026, 9, 30),
+    )
+    db_session.add(other_quarter)
+    db_session.commit()
+
+    _add_graded_employee(
+        db_session,
+        "EMP002",
+        manager,
+        quarter,
+        grade="Not Payable",
+        not_payable_reason="=HYPERLINK(1)\x07 left early",
+        status="Submitted",
+        # 20:00 UTC is already the next day in Asia/Kolkata.
+        graded_at=datetime(2026, 7, 10, 20, 0, tzinfo=timezone.utc),
+    )
+    _add_graded_employee(db_session, "EMP003", manager, quarter, grade="Grade B", status="Draft")
+    _add_graded_employee(
+        db_session, "EMP004", manager, other_quarter, grade="Grade C", status="Submitted"
+    )
+
+    _login(client, "payroll_rep")
+    res = client.get(f"/api/v1/reports/grades/export?quarter_id={quarter.id}")
+
+    assert res.status_code == 200
+    assert 'filename="Grades_FY27_Q1.xlsx"' in res.headers["content-disposition"]
+    sheet = openpyxl.load_workbook(io.BytesIO(res.content)).active
+    rows = list(sheet.iter_rows(values_only=True))
+    assert rows[0] == (
+        "EID",
+        "Employee Name",
+        "Manager",
+        "Quarter",
+        "Grade",
+        "Not Payable Reason",
+        "Submitted On",
+    )
+    by_eid = {row[0]: row for row in rows[1:]}
+    # Drafts and other quarters are left out; formula-leading text is neutralised.
+    assert set(by_eid) == {"'=EMP001", "EMP002"}
+    assert by_eid["'=EMP001"][1] == "'@Malicious Formula User"
+    assert by_eid["EMP002"][2:6] == (
+        "Manager Rep",
+        "FY27 Q1",
+        "Not Payable",
+        "'=HYPERLINK(1) left early",
+    )
+    assert by_eid["EMP002"][6].date() == date(2026, 7, 11)
+    assert all(cell.data_type != "f" for row in sheet.iter_rows() for cell in row)
+
+    audit = db_session.query(AuditLog).filter(AuditLog.action == "grading_export_downloaded").one()
+    assert audit.user_id == payroll.id
+    assert audit.entity_id == quarter.id
+    assert audit.details["row_count"] == 2
+
+
+def test_grading_export_is_payroll_only(client: TestClient, db_session: Session) -> None:
+    quarter, _, _, _ = _seed_reporting_data(db_session)
+    url = f"/api/v1/reports/grades/export?quarter_id={quarter.id}"
+
+    assert client.get(url).status_code == 401
+    for username in ("admin_rep", "manager_rep"):
+        _login(client, username)
+        assert client.get(url).status_code == 403
+
+    assert (
+        db_session.query(AuditLog).filter(AuditLog.action == "grading_export_downloaded").count()
+        == 0
+    )
+
+
+def test_grading_export_unknown_quarter(client: TestClient, db_session: Session) -> None:
+    _seed_reporting_data(db_session)
+    _login(client, "payroll_rep")
+
+    assert client.get("/api/v1/reports/grades/export?quarter_id=999").status_code == 404
+
+
 def test_payout_report_permissions(client: TestClient, db_session: Session) -> None:
     quarter, payroll, admin, emp = _seed_reporting_data(db_session)
     manager = _create_user(db_session, "other_mgr", "Manager")

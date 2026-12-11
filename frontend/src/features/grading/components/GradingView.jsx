@@ -25,6 +25,7 @@ import { useGradingSheet } from "../hooks/useGradingSheet.js";
 import { NotPayableReasonModal } from "./NotPayableReasonModal.jsx";
 import { ReopenGradeModal } from "./ReopenGradeModal.jsx";
 import { SubmitGradesModal } from "./SubmitGradesModal.jsx";
+import { ExportGradesButton } from "./ExportGradesButton.jsx";
 
 const GRADE_OPTIONS = ["Grade A", "Grade B", "Grade C", "Not Payable"];
 const STATUS_VARIANTS = {
@@ -230,6 +231,10 @@ export function GradingView() {
           >
             Refresh
           </Button>
+
+          {user?.role === "Payroll" && (
+            <ExportGradesButton quarter={quarter} disabled={isLoading} />
+          )}
         </div>
       </div>
 

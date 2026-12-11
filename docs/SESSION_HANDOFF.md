@@ -2,6 +2,18 @@
 
 Snapshot taken on 2026-12-11. Start with [AGENTS.md](../AGENTS.md) and its required reading. Confirm the current branch and worktree before acting on this snapshot. Update the handoff after meaningful changes so the next session has current context.
 
+## Manager grading release
+
+Use the [Manager Grading Implementation Plan](MANAGER_GRADING_IMPLEMENTATION_PLAN.md) on `feature/manager-grading`. The full portal, including the now-committed employee enrollment feature, is preserved on the local `archive/full-portal` branch at `53f4ae4`. The original snapshot below describes the state before that archive was created.
+
+Scope cleanup removed the compensation screens and their registered APIs from the grading release. Payroll retains the manager compliance API, and grading and audit records are preserved. The system-wide audit report and export are unavailable in the grading release. Alembic migrations and stored records were left intact.
+
+Final grade submission asks the manager to confirm. On the grading sheet, Payroll can now reopen one submitted grade in the selected open window with a required comment of up to 255 characters. The assigned manager sees the comment, can save correction drafts, and locks the grade again by resubmitting. Grade history preserves the prior grade and comment and is linked from the audit event. After-close corrections still require Payroll's decision.
+
+The grading changes are in separate commits on `feature/manager-grading`. Apply migration `f1a5b6c7d8e9` before running the updated backend against an existing database. The Payroll export uses a proposed layout pending approval of the file format, columns, and included grades.
+
+The review passed 218 backend tests in the default suite and the 18 PostgreSQL tests on a disposable PostgreSQL 16 instance. Database coverage includes the migration, schema drift, append-only history, and concurrent reopen requests. The combined frontend passed all 140 tests and the production build. Full lint and type-check cleanup remains pending.
+
 ## Product and code map
 
 The portal is an internal FY27 compensation workflow. Payroll maintains employee data, grading windows, salary history, company performance, policy versions and payout runs. Managers grade assigned employees within Payroll-controlled windows. The product requirements limit Admin to account management. [Open questions](OPEN_QUESTIONS.md) tracks business decisions still awaiting confirmation.
@@ -11,7 +23,7 @@ The portal is an internal FY27 compensation workflow. Payroll maintains employee
 - **Implemented flows:** Local-password sessions and account onboarding, employee spreadsheet preview and commit, manager-scoped employee lists and grading, grading windows and history, dashboards, salary history and import, company performance, policy versioning, payout preview/run, reminders and reports. Audit reporting is registered under `/api/v1/reports`. The starter READMEs and some architecture stage labels predate these features. Consult the code and tests for current behavior.
 - **Grading and imports:** The default window spans 20 calendar days inclusive in `Asia/Kolkata` pending business confirmation. `Not Payable` requires a reason. Preserve grades and salary history during employee imports. Keep upload limits, validation, preview and transactional audit behavior intact.
 
-## Work in progress
+## Archived enrollment snapshot
 
 - At inspection, `main` was one commit ahead of the local `origin/main` tracking ref. `HEAD` was `c318a15` (`feat(grading): Not Payable reason popup with quick tags`).
 - The worktree already contained an uncommitted manual enrollment feature. It adds a Payroll-only active manager selector (`GET /api/v1/employees/managers`) and a Payroll-only, CSRF-protected employee create route (`POST /api/v1/employees`) with an audit entry. The employee list opens the enrollment form and refreshes after creation.

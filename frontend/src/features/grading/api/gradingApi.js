@@ -1,4 +1,8 @@
-import { apiFetch } from "../../../lib/api/client.js";
+import {
+  apiDownload,
+  apiFetch,
+  triggerBlobDownload,
+} from "../../../lib/api/client.js";
 
 export const gradingApi = {
   /**
@@ -24,6 +28,19 @@ export const gradingApi = {
     return apiFetch(
       `/api/v1/grading/quarters/${quarterId}/employees/${employeeId}/reopen`,
       { method: "POST", body: JSON.stringify({ revision, comment }) },
+    );
+  },
+
+  /**
+   * Download a quarter's submitted grades as an Excel file (Payroll only).
+   */
+  async downloadGradeExport(quarterId, quarterLabel) {
+    const blob = await apiDownload(
+      `/api/v1/reports/grades/export?quarter_id=${quarterId}`,
+    );
+    triggerBlobDownload(
+      blob,
+      `Grades_${quarterLabel.replace(/\s+/g, "_")}.xlsx`,
     );
   },
 

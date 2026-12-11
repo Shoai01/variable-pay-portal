@@ -14,6 +14,7 @@ from app.schemas.report import (
 )
 from app.services.report_service import (
     generate_audit_csv,
+    generate_grading_export,
     generate_payout_csv,
     generate_payout_excel,
     get_audit_trail_report,
@@ -76,6 +77,21 @@ def export_payouts_csv(
     return Response(
         content=content,
         media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/grades/export")
+def export_grades(
+    quarter_id: int = Query(..., gt=0, description="Target quarter ID"),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_payroll),
+) -> Response:
+    """Download one quarter's submitted grades as an Excel file."""
+    content, filename = generate_grading_export(db=db, quarter_id=quarter_id, user=user)
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
