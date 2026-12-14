@@ -33,6 +33,8 @@ import { GradingReminderBanner } from "./GradingReminderBanner.jsx";
 import { GradeDistributionChart } from "./GradeDistributionChart.jsx";
 import { ManagerDashboardView } from "./ManagerDashboardView.jsx";
 import { ManagerDrillDownModal } from "./ManagerDrillDownModal.jsx";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
+import { tableHeadRow, tableTh, tableBody, tableRow } from "../../../components/data-table/tableStyles.js";
 
 function formatDisplayDate(dateStr) {
   return formatDate(dateStr, "N/A");
@@ -236,53 +238,41 @@ function OrgDashboardView({ onNavigate }) {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Top Header Row / Operational Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-              Dashboard
-            </h1>
-            {activeQuarter?.is_grading_open ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border border-[var(--color-status-success)]/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)] animate-pulse" />
-                {activeQuarter.financial_year} {activeQuarter.quarter} · Window Open
-              </span>
-            ) : activeQuarter ? (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
-                {activeQuarter.financial_year} {activeQuarter.quarter} ·{" "}
-                {{
-                  Scheduled: "Window Scheduled",
-                  Closed: "Window Closed",
-                }[activeQuarter.window_status] || "Window Not Opened"}
-              </span>
-            ) : (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
-                No Quarter Configured
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-1">
-            Operational status and evaluation telemetry for{" "}
-            <strong className="text-[var(--color-text-primary)]">
-              {user?.full_name || user?.username}
-            </strong>{" "}
-            ({user?.role})
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchSummary}
-            icon={RefreshCw}
-            className="text-xs font-medium border-[var(--color-border)] hover:bg-[var(--color-bg-panel)] text-[var(--color-text-secondary)]"
-          >
-            Refresh
-          </Button>
-        </div>
-      </div>
+      {/* Slim title row: page name, window status and refresh */}
+      <PageHeader
+        title="Dashboard"
+        description={`Operational status and evaluation telemetry for ${user?.full_name || user?.username} (${user?.role})`}
+        status={
+          activeQuarter?.is_grading_open ? (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border border-[var(--color-status-success)]/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)] animate-pulse" />
+              {activeQuarter.financial_year} {activeQuarter.quarter} · Window Open
+            </span>
+          ) : activeQuarter ? (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
+              {activeQuarter.financial_year} {activeQuarter.quarter} ·{" "}
+              {{
+                Scheduled: "Window Scheduled",
+                Closed: "Window Closed",
+              }[activeQuarter.window_status] || "Window Not Opened"}
+            </span>
+          ) : (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
+              No Quarter Configured
+            </span>
+          )
+        }
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={fetchSummary}
+          icon={RefreshCw}
+          className="text-xs font-medium border-[var(--color-border)] hover:bg-[var(--color-bg-panel)] text-[var(--color-text-secondary)] shrink-0"
+        >
+          Refresh
+        </Button>
+      </PageHeader>
 
       {/* Active 20-Day Grading Window In-Portal Banner */}
       <GradingReminderBanner alerts={alerts} onNavigate={onNavigate} />
@@ -601,28 +591,28 @@ function OrgDashboardView({ onNavigate }) {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)]/50 text-[var(--color-text-secondary)]">
-                    <th className="py-2.5 px-3 font-semibold">Manager</th>
-                    <th className="py-2.5 px-2 font-semibold text-center">
+                  <tr className={tableHeadRow}>
+                    <th className={`${tableTh}`}>Manager</th>
+                    <th className={`${tableTh} text-center`}>
                       Total
                     </th>
-                    <th className="py-2.5 px-2 font-semibold text-center">
+                    <th className={`${tableTh} text-center`}>
                       Graded
                     </th>
-                    <th className="py-2.5 px-2 font-semibold text-center">
+                    <th className={`${tableTh} text-center`}>
                       Pending
                     </th>
-                    <th className="py-2.5 px-2 font-semibold text-center">
+                    <th className={`${tableTh} text-center`}>
                       Completion %
                     </th>
                     {!isManager && (
-                      <th className="py-2.5 px-2 font-semibold text-right">
+                      <th className={`${tableTh} text-right`}>
                         Action
                       </th>
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border)]/50">
+                <tbody className={tableBody}>
                   {summary?.manager_progress &&
                   summary.manager_progress.length > 0 ? (
                     pagedManagers.map((mgr) => {
@@ -655,10 +645,10 @@ function OrgDashboardView({ onNavigate }) {
                         <tr
                           key={mgr.manager_id ?? mgr.manager_name}
                           onClick={() => setSelectedDrillDownManager(mgr)}
-                          className="hover:bg-[var(--color-bg-app)]/50 transition-colors cursor-pointer"
+                          className={`${tableRow} cursor-pointer`}
                           title={`Click to inspect ${mgr.manager_name}'s direct report grading`}
                         >
-                          <td className="py-2 px-3 font-medium text-[var(--color-text-primary)]">
+                          <td className="py-3.5 px-4 font-medium text-[var(--color-text-primary)]">
                             <div className="flex items-center gap-2 max-w-[150px] min-w-0">
                               <span className="w-5 h-5 rounded bg-[var(--color-brand-orange)]/15 text-[var(--color-brand-orange)] font-bold text-[9px] flex items-center justify-center shrink-0">
                                 {getInitials(mgr.manager_name)}
@@ -666,16 +656,16 @@ function OrgDashboardView({ onNavigate }) {
                               <span className="truncate" title={mgr.manager_name}>{mgr.manager_name}</span>
                             </div>
                           </td>
-                          <td className="py-2 px-2 text-center text-[var(--color-text-secondary)]">
+                          <td className="py-3.5 px-4 text-center text-[var(--color-text-secondary)]">
                             {mgr.total_employees}
                           </td>
-                          <td className="py-2 px-2 text-center font-semibold text-[var(--color-status-success)]">
+                          <td className="py-3.5 px-4 text-center font-semibold text-[var(--color-status-success)]">
                             {mgr.graded}
                           </td>
-                          <td className="py-2 px-2 text-center text-[var(--color-status-warning)]">
+                          <td className="py-3.5 px-4 text-center text-[var(--color-status-warning)]">
                             {mgr.pending}
                           </td>
-                          <td className="py-2 px-2">
+                          <td className="py-3.5 px-4">
                             <div className="flex items-center gap-1.5 justify-center">
                               <div className="w-14 sm:w-20 bg-[var(--color-border)]/40 h-2 rounded-full overflow-hidden shrink-0">
                                 <div
@@ -691,7 +681,7 @@ function OrgDashboardView({ onNavigate }) {
                             </div>
                           </td>
                           {!isManager && (
-                            <td className="py-2 px-2 text-right">
+                            <td className="py-3.5 px-4 text-right">
                               <div
                                 className="flex items-center justify-end gap-1.5"
                                 onClick={(e) => e.stopPropagation()}

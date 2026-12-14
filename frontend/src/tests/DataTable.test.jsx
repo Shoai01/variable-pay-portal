@@ -60,6 +60,58 @@ describe("DataTable Primitive Component", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses the shared table look: shaded header, card, and pagination inside the card", () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={mockData}
+        pagination={{
+          page: 1,
+          pageSize: 10,
+          total: 2,
+          totalPages: 1,
+          onPageChange: vi.fn(),
+        }}
+      />,
+    );
+
+    const header = screen.getByText("Role").closest("th");
+    expect(header).toHaveClass(
+      "uppercase",
+      "tracking-wider",
+      "whitespace-nowrap",
+    );
+    expect(header.closest("tr")).toHaveClass("bg-slate-50/70");
+    const card = header.closest("table").parentElement.parentElement;
+    expect(card).toHaveClass("rounded-lg", "shadow-sm", "overflow-hidden");
+    // The footer sits inside the same card, below a rule, not floating under it.
+    expect(card).toContainElement(screen.getByText(/Page 1 of 1/));
+  });
+
+  it("lines each header up with its column, left by default and right when asked", () => {
+    render(
+      <DataTable
+        columns={[
+          { key: "name", label: "Name" },
+          {
+            key: "role",
+            label: "Actions",
+            headerClassName: "text-right",
+            className: "text-right",
+          },
+        ]}
+        data={mockData}
+      />,
+    );
+
+    // Browsers centre <th> unless told otherwise, which misaligns the values.
+    expect(screen.getByText("Name").closest("th")).toHaveClass("text-left");
+    const actions = screen.getByText("Actions").closest("th");
+    expect(actions).toHaveClass("text-right");
+    expect(actions).not.toHaveClass("text-left");
+    expect(actions.firstElementChild).toHaveClass("justify-end");
+  });
+
   it("renders pagination controls and triggers onPageChange", () => {
     const onPageChange = vi.fn();
     render(

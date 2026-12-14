@@ -27,6 +27,8 @@ import {
   formatDate,
   formatDateTime,
 } from "../../../lib/formatters.js";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
+import { tableHeadRow, tableTh, tableBody, tableRow } from "../../../components/data-table/tableStyles.js";
 
 export function ReportsView() {
   const {
@@ -158,15 +160,10 @@ export function ReportsView() {
   return (
     <div className="space-y-6">
       {/* Operational Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Reports & Payroll Exports
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Export audited payout spreadsheets, track manager grading compliance, and review system audit trails.
-          </p>
-        </div>
+      <PageHeader
+        title="Reports & Payroll Exports"
+        description="Export audited payout spreadsheets, track manager grading compliance, and review system audit trails."
+      >
         <Button
           variant="outline"
           size="sm"
@@ -176,7 +173,7 @@ export function ReportsView() {
           <RefreshCw className="w-4 h-4 text-slate-500" />
           <span>Refresh</span>
         </Button>
-      </div>
+      </PageHeader>
 
       {error && (
         <Alert variant="error" title="Reporting Error">
@@ -403,53 +400,53 @@ export function ReportsView() {
               <Card>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm border-collapse">
-                    <thead className="bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
-                      <tr>
-                        <th className="py-3 px-4">EID</th>
-                        <th className="py-3 px-4">Employee</th>
-                        <th className="py-3 px-4">Manager</th>
-                        <th className="py-3 px-4 text-right">Base CTC</th>
-                        <th className="py-3 px-4 text-right">Target</th>
-                        <th className="py-3 px-4 text-center">Grade</th>
-                        <th className="py-3 px-4 text-right">Ind. %</th>
-                        <th className="py-3 px-4 text-right">Co. %</th>
-                        <th className="py-3 px-4 text-right">Factor</th>
-                        <th className="py-3 px-4 text-right">Proration</th>
-                        <th className="py-3 px-4 text-right">Final Variable Pay</th>
-                        <th className="py-3 px-4 text-center">Status</th>
+                    <thead>
+                      <tr className={tableHeadRow}>
+                        <th className={`${tableTh}`}>EID</th>
+                        <th className={`${tableTh}`}>Employee</th>
+                        <th className={`${tableTh}`}>Manager</th>
+                        <th className={`${tableTh} text-right`}>Base CTC</th>
+                        <th className={`${tableTh} text-right`}>Target</th>
+                        <th className={`${tableTh} text-center`}>Grade</th>
+                        <th className={`${tableTh} text-right`}>Ind. %</th>
+                        <th className={`${tableTh} text-right`}>Co. %</th>
+                        <th className={`${tableTh} text-right`}>Factor</th>
+                        <th className={`${tableTh} text-right`}>Proration</th>
+                        <th className={`${tableTh} text-right`}>Final Variable Pay</th>
+                        <th className={`${tableTh} text-center`}>Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className={tableBody}>
                       {pagedPayoutItems.map((item) => (
-                        <tr key={item.calculation_id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3 px-4 font-mono text-xs text-slate-700">{item.eid}</td>
-                          <td className="py-3 px-4 font-medium text-slate-900">{item.employee_name}</td>
-                          <td className="py-3 px-4 text-slate-600 text-xs">{item.manager_name}</td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-slate-600">
+                        <tr key={item.calculation_id} className={tableRow}>
+                          <td className="py-3.5 px-4 font-mono text-xs text-slate-700">{item.eid}</td>
+                          <td className="py-3.5 px-4 font-medium text-slate-900">{item.employee_name}</td>
+                          <td className="py-3.5 px-4 text-slate-600 text-xs">{item.manager_name}</td>
+                          <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-600">
                             {formatCurrency(item.base_salary)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-slate-700">
+                          <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-700">
                             {formatCurrency(item.eligible_amount)}
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-3.5 px-4 text-center">
                             <span className="font-semibold text-xs text-slate-800">{item.grade}</span>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-slate-600">
+                          <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-600">
                             {formatPercentage(Number(item.grade_factor) * 100)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-slate-600">
+                          <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-600">
                             {formatPercentage(Number(item.company_factor) * 100)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-slate-700">
+                          <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-700">
                             {Number(item.performance_factor).toFixed(4)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-slate-600">
+                          <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-600">
                             {formatPercentage(Number(item.proration_factor) * 100)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs font-bold text-slate-900">
+                          <td className="py-3.5 px-4 text-right font-mono text-xs font-bold text-slate-900">
                             {formatCurrency(item.calculated_amount)}
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-3.5 px-4 text-center">
                             {item.status === "Calculated" ? (
                               <Badge variant="success">Calculated</Badge>
                             ) : (
@@ -596,34 +593,34 @@ export function ReportsView() {
               <Card>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm border-collapse">
-                    <thead className="bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
-                      <tr>
-                        <th className="py-3 px-4">Manager</th>
-                        <th className="py-3 px-4 text-center">Team Size</th>
-                        <th className="py-3 px-4 text-center">Graded</th>
-                        <th className="py-3 px-4 text-center">Pending</th>
-                        <th className="py-3 px-4 text-center">Progress</th>
-                        <th className="py-3 px-4 text-center">Grade A</th>
-                        <th className="py-3 px-4 text-center">Grade B</th>
-                        <th className="py-3 px-4 text-center">Grade C</th>
-                        <th className="py-3 px-4 text-center">Grade D</th>
-                        <th className="py-3 px-4 text-center">Not Payable</th>
+                    <thead>
+                      <tr className={tableHeadRow}>
+                        <th className={`${tableTh}`}>Manager</th>
+                        <th className={`${tableTh} text-center`}>Team Size</th>
+                        <th className={`${tableTh} text-center`}>Graded</th>
+                        <th className={`${tableTh} text-center`}>Pending</th>
+                        <th className={`${tableTh} text-center`}>Progress</th>
+                        <th className={`${tableTh} text-center`}>Grade A</th>
+                        <th className={`${tableTh} text-center`}>Grade B</th>
+                        <th className={`${tableTh} text-center`}>Grade C</th>
+                        <th className={`${tableTh} text-center`}>Grade D</th>
+                        <th className={`${tableTh} text-center`}>Not Payable</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className={tableBody}>
                       {pagedComplianceItems.map((mgr) => {
                         const isComplete = mgr.pending_count === 0;
                         return (
-                          <tr key={mgr.manager_id} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="py-3 px-4 font-medium text-slate-900">{mgr.manager_name}</td>
-                            <td className="py-3 px-4 text-center font-mono text-xs">{mgr.total_reports}</td>
-                            <td className="py-3 px-4 text-center font-mono text-xs text-emerald-700 font-semibold">
+                          <tr key={mgr.manager_id} className={tableRow}>
+                            <td className="py-3.5 px-4 font-medium text-slate-900">{mgr.manager_name}</td>
+                            <td className="py-3.5 px-4 text-center font-mono text-xs">{mgr.total_reports}</td>
+                            <td className="py-3.5 px-4 text-center font-mono text-xs text-emerald-700 font-semibold">
                               {mgr.graded_count}
                             </td>
-                            <td className="py-3 px-4 text-center font-mono text-xs text-amber-700 font-semibold">
+                            <td className="py-3.5 px-4 text-center font-mono text-xs text-amber-700 font-semibold">
                               {mgr.pending_count}
                             </td>
-                            <td className="py-3 px-4 text-center">
+                            <td className="py-3.5 px-4 text-center">
                               {isComplete ? (
                                 <Badge variant="success">100% Complete</Badge>
                               ) : (
@@ -632,11 +629,11 @@ export function ReportsView() {
                                 </Badge>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_a_count}</td>
-                            <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_b_count}</td>
-                            <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_c_count}</td>
-                            <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_d_count}</td>
-                            <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">{mgr.not_payable_count}</td>
+                            <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_a_count}</td>
+                            <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_b_count}</td>
+                            <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_c_count}</td>
+                            <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-600">{mgr.grade_d_count}</td>
+                            <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-600">{mgr.not_payable_count}</td>
                           </tr>
                         );
                       })}
@@ -724,35 +721,35 @@ export function ReportsView() {
             <Card>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm border-collapse">
-                  <thead className="bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4">Event ID</th>
-                      <th className="py-3 px-4">Timestamp (UTC)</th>
-                      <th className="py-3 px-4">User</th>
-                      <th className="py-3 px-4">Role</th>
-                      <th className="py-3 px-4">Action</th>
-                      <th className="py-3 px-4">Entity</th>
-                      <th className="py-3 px-4">Entity ID</th>
-                      <th className="py-3 px-4">Details</th>
+                  <thead>
+                    <tr className={tableHeadRow}>
+                      <th className={`${tableTh}`}>Event ID</th>
+                      <th className={`${tableTh}`}>Timestamp (UTC)</th>
+                      <th className={`${tableTh}`}>User</th>
+                      <th className={`${tableTh}`}>Role</th>
+                      <th className={`${tableTh}`}>Action</th>
+                      <th className={`${tableTh}`}>Entity</th>
+                      <th className={`${tableTh}`}>Entity ID</th>
+                      <th className={`${tableTh}`}>Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className={tableBody}>
                     {pagedAuditEvents.map((ev) => (
-                      <tr key={ev.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-4 font-mono text-xs text-slate-500">#{ev.id}</td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
+                      <tr key={ev.id} className={tableRow}>
+                        <td className="py-3.5 px-4 font-mono text-xs text-slate-500">#{ev.id}</td>
+                        <td className="py-3.5 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
                           {formatDateTime(ev.created_at)}
                         </td>
-                        <td className="py-3 px-4 font-medium text-slate-900">{ev.username}</td>
-                        <td className="py-3 px-4">
+                        <td className="py-3.5 px-4 font-medium text-slate-900">{ev.username}</td>
+                        <td className="py-3.5 px-4">
                           <Badge variant="neutral">{ev.user_role}</Badge>
                         </td>
-                        <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-800">
+                        <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-800">
                           {ev.action}
                         </td>
-                        <td className="py-3 px-4 text-xs text-slate-600">{ev.entity_type}</td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-500">{ev.entity_id || "-"}</td>
-                        <td className="py-3 px-4 text-xs font-mono text-slate-500 max-w-xs truncate" title={JSON.stringify(ev.details)}>
+                        <td className="py-3.5 px-4 text-xs text-slate-600">{ev.entity_type}</td>
+                        <td className="py-3.5 px-4 font-mono text-xs text-slate-500">{ev.entity_id || "-"}</td>
+                        <td className="py-3.5 px-4 text-xs font-mono text-slate-500 max-w-xs truncate" title={JSON.stringify(ev.details)}>
                           {ev.details ? JSON.stringify(ev.details) : "-"}
                         </td>
                       </tr>

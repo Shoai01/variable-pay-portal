@@ -39,6 +39,10 @@ export const Button = React.forwardRef(function Button(
       "bg-transparent hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300",
     ghost:
       "bg-transparent hover:bg-slate-100 text-slate-700 active:bg-slate-200 border border-transparent",
+    // Soft orange: an attention-worthy but reversible action (e.g. reopening a
+    // submitted grade). Lighter than primary, so it can repeat on every row.
+    accent:
+      "bg-orange-50 hover:bg-orange-100 active:bg-orange-200 text-orange-700 border border-orange-300 font-semibold dark:bg-orange-950/40 dark:hover:bg-orange-950/70 dark:active:bg-orange-950 dark:text-orange-300 dark:border-orange-800",
     danger:
       "bg-[#E53935] hover:bg-red-700 active:bg-red-800 text-white shadow-sm border border-transparent",
   };

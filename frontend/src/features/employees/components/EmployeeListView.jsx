@@ -21,6 +21,7 @@ import { CreateEmployeeModal } from "./CreateEmployeeModal.jsx";
 import { formatDate } from "../../../lib/formatters.js";
 import { useEmployees } from "../hooks/useEmployees.js";
 import { useAuth } from "../../../lib/auth/AuthContext.jsx";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
 
 export function EmployeeListView() {
   const { user } = useAuth();
@@ -52,8 +53,7 @@ export function EmployeeListView() {
       key: "eid",
       label: "EID",
       sortable: true,
-      className:
-        "font-mono font-semibold text-slate-900 dark:text-slate-100 w-28",
+      className: "font-mono font-semibold text-slate-900 dark:text-slate-100",
     },
     {
       key: "employee_name",
@@ -66,7 +66,7 @@ export function EmployeeListView() {
       label: "Joining Date",
       sortable: true,
       render: (val) => formatDate(val),
-      className: "text-slate-600 dark:text-slate-400 text-xs w-32",
+      className: "text-slate-600 dark:text-slate-400 text-xs",
     },
     {
       key: "manager_name",
@@ -82,7 +82,6 @@ export function EmployeeListView() {
           )}
         </span>
       ),
-      className: "w-48",
     },
     {
       key: "is_active",
@@ -96,20 +95,19 @@ export function EmployeeListView() {
           {val ? "Active" : "Inactive"}
         </Badge>
       ),
-      className: "w-28",
     },
     {
       key: "resignation_date",
       label: "Resignation Date",
       render: (val) => formatDate(val),
-      className: "text-slate-500 text-xs hidden lg:table-cell w-36",
+      className: "text-slate-500 text-xs hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
     },
     {
       key: "exit_date",
       label: "Exit Date",
       render: (val) => formatDate(val),
-      className: "text-slate-500 text-xs hidden lg:table-cell w-32",
+      className: "text-slate-500 text-xs hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
     },
   ];
@@ -117,50 +115,44 @@ export function EmployeeListView() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            {isManager ? "My Team Directory" : "Employee Management"}
-          </h1>
-          <p className="text-xs text-[var(--color-text-muted)] mt-1">
-            {isManager
-              ? "View and monitor direct reports currently assigned to your team."
-              : "Maintain employee records, manager alignments, and import payroll master data."}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refetch}
-            disabled={isLoading}
-            icon={RefreshCw}
-          >
-            Refresh
-          </Button>
-          {!isManager && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsImportModalOpen(true)}
-                icon={Upload}
-              >
-                Import Employees
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setIsCreateModalOpen(true)}
-                icon={UserPlus}
-              >
-                Enroll Employee
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={isManager ? "My Team Directory" : "Employee Management"}
+        description={
+          isManager
+            ? "View and monitor direct reports currently assigned to your team."
+            : "Maintain employee records, manager alignments, and import payroll master data."
+        }
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={refetch}
+          disabled={isLoading}
+          icon={RefreshCw}
+        >
+          Refresh
+        </Button>
+        {!isManager && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsImportModalOpen(true)}
+              icon={Upload}
+            >
+              Import Employees
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsCreateModalOpen(true)}
+              icon={UserPlus}
+            >
+              Enroll Employee
+            </Button>
+          </>
+        )}
+      </PageHeader>
 
       {/* Summary KPI Badges using StatCard */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

@@ -21,6 +21,12 @@ import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { userApi } from "../api/userApi.js";
 import { useToast } from "../../../components/ui/Toast.jsx";
+import {
+  tableHeadRow,
+  tableTh,
+  tableBody,
+  tableRow,
+} from "../../../components/data-table/tableStyles.js";
 
 export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
   const [stage, setStage] = useState("upload"); // "upload" | "preview" | "success"
@@ -354,17 +360,17 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
               <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
                 <div className="max-h-64 overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/80 sticky top-0 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold">
-                      <tr>
-                        <th className="px-3 py-2.5 w-12 text-center">Row</th>
-                        <th className="px-3 py-2.5">Manager Name</th>
-                        <th className="px-3 py-2.5">Email</th>
-                        <th className="px-3 py-2.5">Username</th>
-                        <th className="px-3 py-2.5">Action</th>
-                        <th className="px-3 py-2.5">Status</th>
+                    <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+                      <tr className={tableHeadRow}>
+                        <th className={`${tableTh} w-12 text-center`}>Row</th>
+                        <th className={`${tableTh}`}>Manager Name</th>
+                        <th className={`${tableTh}`}>Email</th>
+                        <th className={`${tableTh}`}>Username</th>
+                        <th className={`${tableTh}`}>Action</th>
+                        <th className={`${tableTh}`}>Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className={tableBody}>
                       {previewRows.map((row) => (
                         <tr
                           key={row.row_number}
@@ -459,23 +465,20 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
               <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
                 <div className="max-h-72 overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/80 sticky top-0 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold">
-                      <tr>
-                        <th className="px-3 py-2.5">Manager</th>
-                        <th className="px-3 py-2.5">Username</th>
-                        <th className="px-3 py-2.5">Temp Password</th>
-                        <th className="px-3 py-2.5">Activation Link</th>
-                        <th className="px-3 py-2.5 text-center">
+                    <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+                      <tr className={tableHeadRow}>
+                        <th className={`${tableTh}`}>Manager</th>
+                        <th className={`${tableTh}`}>Username</th>
+                        <th className={`${tableTh}`}>Temp Password</th>
+                        <th className={`${tableTh}`}>Activation Link</th>
+                        <th className={`${tableTh} text-center`}>
                           Direct Reports
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className={tableBody}>
                       {credentialRows.map((mgr) => (
-                        <tr
-                          key={mgr.id}
-                          className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                        >
+                        <tr key={mgr.id} className={tableRow}>
                           <td className="px-3 py-2">
                             <div className="font-medium text-slate-900 dark:text-slate-100">
                               {mgr.full_name}

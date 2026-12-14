@@ -89,6 +89,7 @@ scratch/
 scripts/scratch/
 *.scratch.py
 sample_data/
+/docs/Manager Grading Portal Delivery Plan.docx
 
 # ---------------------------------------------------------------
 # Editors, IDEs and OS files

@@ -26,6 +26,7 @@ import {
 import { useSalaryHistory } from "../hooks/useSalaryHistory.js";
 import { SalaryImportModal } from "./SalaryImportModal.jsx";
 import { salaryHistoryApi } from "../api/salaryHistoryApi.js";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
 
 export function SalaryHistoryView() {
   const { user } = useAuth();
@@ -90,7 +91,7 @@ export function SalaryHistoryView() {
       label: "EID",
       sortable: true,
       className:
-        "font-mono font-semibold text-slate-900 dark:text-slate-100 w-28",
+        "font-mono font-semibold text-slate-900 dark:text-slate-100",
     },
     {
       key: "employee_name",
@@ -172,53 +173,44 @@ export function SalaryHistoryView() {
         ) : (
           <span className="text-xs text-slate-400">-</span>
         ),
-      className: "w-28 whitespace-nowrap",
+      className: "whitespace-nowrap",
     },
   ];
 
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Salary Increment History
-          </h1>
-          <p className="text-xs text-[var(--color-text-muted)] mt-1">
-            Displaying employee salary progression and annual increment
-            percentages for the last three financial years.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refetch}
-            disabled={isLoading}
-            icon={RefreshCw}
-          >
-            Refresh
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDownloadTemplate}
-            disabled={isDownloadingTemplate}
-            icon={Download}
-          >
-            {isDownloadingTemplate ? "Downloading..." : "Template"}
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsImportModalOpen(true)}
-            icon={Upload}
-          >
-            Import Salaries
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Salary Increment History"
+        description="Displaying employee salary progression and annual increment percentages for the last three financial years."
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={refetch}
+          disabled={isLoading}
+          icon={RefreshCw}
+        >
+          Refresh
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleDownloadTemplate}
+          disabled={isDownloadingTemplate}
+          icon={Download}
+        >
+          {isDownloadingTemplate ? "Downloading..." : "Template"}
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => setIsImportModalOpen(true)}
+          icon={Upload}
+        >
+          Import Salaries
+        </Button>
+      </PageHeader>
 
       {/* KPI Cards using StatCard */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

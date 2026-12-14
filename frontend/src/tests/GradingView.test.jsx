@@ -119,7 +119,7 @@ describe("GradingView Component", () => {
     expect(screen.getByText("EMP002")).toBeInTheDocument();
 
     // Check window banner
-    expect(screen.getByText(/18 Days Remaining/i)).toBeInTheDocument();
+    expect(screen.getByText(/18 days left/i)).toBeInTheDocument();
 
     // Check historical badges
     expect(screen.getAllByText("Grade B").length).toBeGreaterThan(0);
@@ -382,7 +382,13 @@ describe("GradingView Component", () => {
 
     await screen.findByText("Aarav Sharma");
 
-    expect(screen.getByText("Window Closed")).toBeInTheDocument();
+    const chip = screen.getByText(/FY27 Q2 · Window Closed/);
+    expect(chip).toBeInTheDocument();
+    // The explanation is in the chip's hover text and read out by screen readers.
+    expect(chip).toHaveAttribute(
+      "title",
+      expect.stringMatching(/Grading window closed. Entries are read-only./i),
+    );
     expect(
       screen.getByText(/Grading window closed. Entries are read-only./i),
     ).toBeInTheDocument();

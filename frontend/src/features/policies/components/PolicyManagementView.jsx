@@ -21,6 +21,8 @@ import { Alert } from "../../../components/ui/Alert.jsx";
 import { Modal } from "../../../components/ui/Modal.jsx";
 import { formatDate, formatDateTime, formatPercentage } from "../../../lib/formatters.js";
 import { CreatePolicyModal } from "./CreatePolicyModal.jsx";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
+import { tableHeadRow, tableTh, tableBody, tableRow } from "../../../components/data-table/tableStyles.js";
 
 export function PolicyManagementView() {
   const {
@@ -59,45 +61,37 @@ export function PolicyManagementView() {
   return (
     <div className="space-y-6 pb-12">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-              Policy Management
-            </h1>
-            {activePolicy && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                Active: {activePolicy.version}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-1">
-            Configure approved performance grade factors, component weightings, and proration rules governing automated payout calculations.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refetch}
-            icon={RefreshCw}
-            className="text-xs"
-          >
-            Refresh
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsCreateModalOpen(true)}
-            icon={Plus}
-            className="text-xs font-semibold"
-          >
-            Draft New Version
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Policy Management"
+        description="Configure approved performance grade factors, component weightings, and proration rules governing automated payout calculations."
+        status={
+          activePolicy && (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+              Active: {activePolicy.version}
+            </span>
+          )
+        }
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={refetch}
+          icon={RefreshCw}
+          className="text-xs"
+        >
+          Refresh
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => setIsCreateModalOpen(true)}
+          icon={Plus}
+          className="text-xs font-semibold"
+        >
+          Draft New Version
+        </Button>
+      </PageHeader>
 
       {error && (
         <Alert variant="error" title="Policy Error">
@@ -229,17 +223,17 @@ export function PolicyManagementView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)]/40 text-[var(--color-text-secondary)] font-semibold">
-                <th className="py-2.5 px-3">Version</th>
-                <th className="py-2.5 px-3">Name</th>
-                <th className="py-2.5 px-3">Effective Date</th>
-                <th className="py-2.5 px-3">Weights (Ind / Co)</th>
-                <th className="py-2.5 px-3">Target %</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Action</th>
+              <tr className={tableHeadRow}>
+                <th className={`${tableTh}`}>Version</th>
+                <th className={`${tableTh}`}>Name</th>
+                <th className={`${tableTh}`}>Effective Date</th>
+                <th className={`${tableTh}`}>Weights (Ind / Co)</th>
+                <th className={`${tableTh}`}>Target %</th>
+                <th className={`${tableTh}`}>Status</th>
+                <th className={`${tableTh} text-right`}>Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--color-border)]/50">
+            <tbody className={tableBody}>
               {policies.map((p) => {
                 const isActive = p.status === "Active";
                 const isDraft = p.status === "Draft";
@@ -247,24 +241,24 @@ export function PolicyManagementView() {
                 return (
                   <tr
                     key={p.id}
-                    className="hover:bg-[var(--color-bg-app)]/30 transition-colors"
+                    className={tableRow}
                   >
-                    <td className="py-2.5 px-3 font-mono font-bold text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-mono font-bold text-[var(--color-text-primary)]">
                       {p.version}
                     </td>
-                    <td className="py-2.5 px-3 font-medium text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-medium text-[var(--color-text-primary)]">
                       {p.name}
                     </td>
-                    <td className="py-2.5 px-3 text-[var(--color-text-secondary)]">
+                    <td className="py-3.5 px-4 text-[var(--color-text-secondary)]">
                       {formatDate(p.effective_from)}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-mono text-[var(--color-text-primary)]">
                       {formatPercentage(p.individual_weight_percentage, 0)} / {formatPercentage(p.company_weight_percentage, 0)}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-mono text-[var(--color-text-primary)]">
                       {formatPercentage(p.target_variable_percentage, 1)}
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-3.5 px-4">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${
                           isActive
@@ -277,7 +271,7 @@ export function PolicyManagementView() {
                         {p.status}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-3.5 px-4 text-right">
                       {isDraft ? (
                         <Button
                           variant="outline"

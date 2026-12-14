@@ -119,51 +119,119 @@ describe("GradingWindowsView", () => {
     expect(screen.getByText("Quarter not started")).toBeInTheDocument();
   });
 
-  it("shows the current financial year and the quarter before it, with the rest behind a toggle", async () => {
-    const older = quarter({
-      id: 10,
-      financial_year: "FY26",
-      quarter: "Q3",
-      start_date: "2025-10-01",
-      end_date: "2025-12-31",
-      status: "Closed",
-    });
-    const lastOfPrevYear = quarter({
-      id: 11,
-      financial_year: "FY26",
-      quarter: "Q4",
-      start_date: "2026-01-01",
-      end_date: "2026-03-31",
-      status: "Closed",
-    });
-    const nextYear = quarter({
-      id: 12,
-      financial_year: "FY28",
-      quarter: "Q1",
-      start_date: "2027-04-01",
-      end_date: "2027-06-30",
-      status: "Upcoming",
-      is_future: true,
-    });
-    gradingWindowsApi.getQuarters.mockResolvedValue([
-      older,
-      lastOfPrevYear,
-      ...QUARTERS,
-      nextYear,
-    ]);
-    render(<GradingWindowsView />);
+  describe("pagination", () => {
+    const closed = (fy, q, id) =>
+      quarter({ id, financial_year: fy, quarter: q, status: "Closed" });
+    const upcoming = (fy, q, id) =>
+      quarter({
+        id,
+        financial_year: fy,
+        quarter: q,
+        status: "Upcoming",
+        is_future: true,
+      });
+    const quartersOf = (fy, idBase, make) =>
+      ["Q1", "Q2", "Q3", "Q4"].map((q, i) => make(fy, q, idBase + i));
 
-    await screen.findByText("FY26 Q4");
-    expect(screen.queryByText("FY26 Q3")).not.toBeInTheDocument();
-    expect(screen.queryByText("FY28 Q1")).not.toBeInTheDocument();
+    // FY24..FY26 (12 closed quarters, oldest first) followed by the FY27 fixtures.
+    const history = [
+      ...quartersOf("FY24", 100, closed),
+      ...quartersOf("FY25", 104, closed),
+      ...quartersOf("FY26", 108, closed),
+    ];
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /show other financial years \(2 more quarters\)/i,
-      }),
-    );
-    expect(await screen.findByText("FY26 Q3")).toBeInTheDocument();
-    expect(screen.getByText("FY28 Q1")).toBeInTheDocument();
+    it("shows four quarters per page, newest first, with no financial-year toggle", async () => {
+      gradingWindowsApi.getQuarters.mockResolvedValue([...history, ...QUARTERS]);
+      render(<GradingWindowsView />);
+
+      // The current quarter (FY27 Q3) is on the first page here.
+      await screen.findByText("FY27 Q3");
+      expect(screen.getByText(/Page 1 of 4/)).toBeInTheDocument();
+      expect(screen.getByText("FY27 Q4")).toBeInTheDocument();
+      expect(screen.getByText("FY27 Q1")).toBeInTheDocument();
+      expect(screen.queryByText("FY26 Q4")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /financial year/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.getAllByRole("row")).toHaveLength(1 + 4); // header + rows
+    });
+
+    it("moves between pages and changes the rows per page", async () => {
+      gradingWindowsApi.getQuarters.mockResolvedValue([...history, ...QUARTERS]);
+      render(<GradingWindowsView />);
+      await screen.findByText("FY27 Q3");
+
+      fireEvent.click(screen.getByLabelText("Next page"));
+      expect(await screen.findByText(/Page 2 of 4/)).toBeInTheDocument();
+      expect(screen.getByText("FY26 Q4")).toBeInTheDocument();
+      expect(screen.getByText("FY26 Q1")).toBeInTheDocument();
+      expect(screen.queryByText("FY27 Q4")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText("Last page"));
+      expect(await screen.findByText(/Page 4 of 4/)).toBeInTheDocument();
+      expect(screen.getByText("FY24 Q1")).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("Rows per page"), {
+        target: { value: "10" },
+      });
+      expect(await screen.findByText(/Page 1 of 2/)).toBeInTheDocument();
+      expect(screen.getByText("FY27 Q4")).toBeInTheDocument();
+    });
+
+    it("puts the current financial year on page 1 and future years last, and keeps the page after an action", async () => {
+      // Newest-first would start with the four upcoming FY28 quarters.
+      gradingWindowsApi.getQuarters.mockResolvedValue([
+        ...history,
+        ...QUARTERS,
+        ...quartersOf("FY28", 200, upcoming),
+      ]);
+      gradingWindowsApi.openWindow.mockResolvedValue({ message: "opened" });
+      render(
+        <ToastProvider>
+          <GradingWindowsView />
+        </ToastProvider>,
+      );
+
+      expect(await screen.findByText(/Page 1 of 5/)).toBeInTheDocument();
+      const firstPage = screen
+        .getAllByRole("rowheader")
+        .map((th) => th.textContent);
+      expect(firstPage).toEqual([
+        "FY27 Q4",
+        "FY27 Q3Current",
+        "FY27 Q2",
+        "FY27 Q1",
+      ]);
+
+      // Earlier years follow, newest first; future years are last, nearest first.
+      fireEvent.click(screen.getByLabelText("Next page"));
+      expect(await screen.findByText("FY26 Q4")).toBeInTheDocument();
+      fireEvent.click(screen.getByLabelText("Last page"));
+      expect(await screen.findByText(/Page 5 of 5/)).toBeInTheDocument();
+      expect(
+        screen.getAllByRole("rowheader").map((th) => th.textContent),
+      ).toEqual(["FY28 Q1", "FY28 Q2", "FY28 Q3", "FY28 Q4"]);
+
+      // An action reloads the list but stays on the page it was taken from.
+      fireEvent.click(screen.getByLabelText("First page"));
+      fireEvent.click(await screen.findByLabelText("Next page"));
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: /reopen grading window for FY26 Q4/i,
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: /open window and notify managers/i,
+        }),
+      );
+      await waitFor(() =>
+        expect(gradingWindowsApi.getQuarters).toHaveBeenCalledTimes(2),
+      );
+      expect(await screen.findByText(/Page 2 of 5/)).toBeInTheDocument();
+      expect(screen.getByText("FY26 Q4")).toBeInTheDocument();
+    });
   });
 
   it("opens the default 20 day window without sending dates", async () => {

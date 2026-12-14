@@ -15,6 +15,7 @@ import { Modal } from "../../../components/ui/Modal.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { formatDate, formatDateTime } from "../../../lib/formatters.js";
 import { dashboardApi } from "../api/dashboardApi.js";
+import { tableHeadRow, tableTh, tableBody, tableRow } from "../../../components/data-table/tableStyles.js";
 
 /**
  * Manager-wise Grading Status Drill-Down Modal
@@ -267,15 +268,15 @@ export function ManagerDrillDownModal({
             <div className="border border-[var(--color-border)] rounded-md overflow-hidden max-h-80 overflow-y-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] sticky top-0 z-10">
-                    <th className="py-2.5 px-3 font-semibold">Employee</th>
-                    <th className="py-2.5 px-2 font-semibold">EID</th>
-                    <th className="py-2.5 px-2 font-semibold text-center">Status</th>
-                    <th className="py-2.5 px-2 font-semibold text-center">Grade</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Graded At</th>
+                  <tr className={tableHeadRow}>
+                    <th className={`${tableTh}`}>Employee</th>
+                    <th className={`${tableTh}`}>EID</th>
+                    <th className={`${tableTh} text-center`}>Status</th>
+                    <th className={`${tableTh} text-center`}>Grade</th>
+                    <th className={`${tableTh} text-right`}>Graded At</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border)]/50">
+                <tbody className={tableBody}>
                   {filteredEmployees.length > 0 ? (
                     filteredEmployees.map((emp) => {
                       const isSubmitted = emp.status === "Submitted";
@@ -284,7 +285,7 @@ export function ManagerDrillDownModal({
                       return (
                         <tr
                           key={emp.employee_id}
-                          className="hover:bg-[var(--color-bg-app)]/30 transition-colors"
+                          className={tableRow}
                         >
                           <td className="py-2 px-3 font-medium text-[var(--color-text-primary)]">
                             <div>{emp.employee_name}</div>

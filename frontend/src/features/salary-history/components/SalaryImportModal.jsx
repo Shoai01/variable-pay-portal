@@ -15,6 +15,7 @@ import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { formatCurrency, formatPercentage } from "../../../lib/formatters.js";
 import { salaryHistoryApi } from "../api/salaryHistoryApi.js";
+import { tableHeadRow, tableTh, tableBody } from "../../../components/data-table/tableStyles.js";
 
 export function SalaryImportModal({
   isOpen,
@@ -278,19 +279,19 @@ export function SalaryImportModal({
             {/* Scrollable Preview Table */}
             <div className="max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="px-3 py-2">Row</th>
-                    <th className="px-3 py-2">EID</th>
-                    <th className="px-3 py-2">Name</th>
-                    <th className="px-3 py-2">FY</th>
-                    <th className="px-3 py-2 text-right">Salary Amount</th>
-                    <th className="px-3 py-2 text-right">Increment %</th>
-                    <th className="px-3 py-2">Effective Date</th>
-                    <th className="px-3 py-2">Status / Action</th>
+                <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+                  <tr className={tableHeadRow}>
+                    <th className={`${tableTh}`}>Row</th>
+                    <th className={`${tableTh}`}>EID</th>
+                    <th className={`${tableTh}`}>Name</th>
+                    <th className={`${tableTh}`}>FY</th>
+                    <th className={`${tableTh} text-right`}>Salary Amount</th>
+                    <th className={`${tableTh} text-right`}>Increment %</th>
+                    <th className={`${tableTh}`}>Effective Date</th>
+                    <th className={`${tableTh}`}>Status / Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className={tableBody}>
                   {previewRows.map((row) => (
                     <tr
                       key={`preview-${row.row_number}`}

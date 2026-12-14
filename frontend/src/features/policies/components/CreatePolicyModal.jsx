@@ -3,6 +3,7 @@ import { Modal } from "../../../components/ui/Modal.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
 import { CheckCircle2, AlertTriangle, Scale, Percent } from "lucide-react";
+import { tableHeadRow, tableTh, tableBody } from "../../../components/data-table/tableStyles.js";
 
 const INITIAL_GRADES = [
   { grade: "Grade A", payout_percentage: "100.00", is_active: true },
@@ -297,13 +298,13 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
           </label>
           <div className="rounded-md border border-slate-200 dark:border-slate-800 overflow-hidden">
             <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="px-3 py-2">Grade</th>
-                  <th className="px-3 py-2 text-right">Payout Factor (%)</th>
+              <thead>
+                <tr className={tableHeadRow}>
+                  <th className={`${tableTh}`}>Grade</th>
+                  <th className={`${tableTh} text-right`}>Payout Factor (%)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className={tableBody}>
                 {gradeRules.map((gr) => (
                   <tr key={gr.grade}>
                     <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">

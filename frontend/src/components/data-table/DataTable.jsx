@@ -2,6 +2,17 @@ import React from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown, Inbox } from "lucide-react";
 import { Pagination } from "./Pagination.jsx";
 import { cn } from "../../lib/utils.js";
+import {
+  tableBase,
+  tableBody,
+  tableCard,
+  tableFooter,
+  tableHeadRow,
+  tableRow,
+  tableScroll,
+  tableTd,
+  tableTh,
+} from "./tableStyles.js";
 
 /**
  * Reusable, accessible Data Table component.
@@ -27,15 +38,12 @@ export function DataTable({
   };
 
   return (
-    <div className={cn("w-full space-y-3", className)}>
-      <div className="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-sm">
-        <table
-          className="w-full text-left text-sm border-collapse"
-          role="table"
-        >
+    <div className={cn("w-full", tableCard, className)}>
+      <div className={tableScroll}>
+        <table className={tableBase} role="table">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead>
-            <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)]/50 text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+            <tr className={tableHeadRow}>
               {columns.map((col) => {
                 const isSortable = Boolean(col.sortable && sort?.onSort);
                 const isSorted = sort?.key === col.key;
@@ -46,13 +54,22 @@ export function DataTable({
                     scope="col"
                     onClick={() => handleSort(col.key, isSortable)}
                     className={cn(
-                      "px-4 py-3.5 select-none font-medium",
+                      tableTh,
+                      "select-none",
                       isSortable &&
                         "cursor-pointer hover:text-[var(--color-text-primary)] transition-colors",
                       col.headerClassName,
                     )}
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div
+                      className={cn(
+                        "flex items-center gap-1.5",
+                        col.headerClassName?.includes("text-right") &&
+                          "justify-end",
+                        col.headerClassName?.includes("text-center") &&
+                          "justify-center",
+                      )}
+                    >
                       <span>{col.label}</span>
                       {isSortable && (
                         <span className="shrink-0 text-[var(--color-text-muted)]">
@@ -73,7 +90,7 @@ export function DataTable({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--color-border)]">
+          <tbody className={tableBody}>
             {isLoading ? (
               // Loading Skeleton Rows
               Array.from({
@@ -124,13 +141,14 @@ export function DataTable({
               data.map((row, rIdx) => (
                 <tr
                   key={row.id || row.eid || `row-${rIdx}`}
-                  className="hover:bg-[var(--color-bg-app)]/40 transition-colors"
+                  className={tableRow}
                 >
                   {columns.map((col) => (
                     <td
                       key={`${row.id || rIdx}-${col.key}`}
                       className={cn(
-                        "px-4 py-3.5 text-xs text-[var(--color-text-primary)]",
+                        tableTd,
+                        "text-xs text-[var(--color-text-primary)]",
                         col.className,
                       )}
                     >
@@ -147,7 +165,11 @@ export function DataTable({
       </div>
 
       {/* Pagination Footer */}
-      {pagination && <Pagination {...pagination} isLoading={isLoading} />}
+      {pagination && (
+        <div className={tableFooter}>
+          <Pagination {...pagination} isLoading={isLoading} />
+        </div>
+      )}
     </div>
   );
 }

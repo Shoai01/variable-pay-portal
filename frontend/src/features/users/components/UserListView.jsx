@@ -23,6 +23,7 @@ import { EditUserModal } from "./EditUserModal.jsx";
 import { ManagerImportModal } from "./ManagerImportModal.jsx";
 import { formatDate } from "../../../lib/formatters.js";
 import { useUsers } from "../hooks/useUsers.js";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
 
 function getRoleBadgeVariant(role) {
   switch (role) {
@@ -69,8 +70,7 @@ export function UserListView() {
       key: "username",
       label: "Username",
       sortable: true,
-      className:
-        "font-mono font-semibold text-slate-900 dark:text-slate-100 w-32",
+      className: "font-mono font-semibold text-slate-900 dark:text-slate-100",
     },
     {
       key: "full_name",
@@ -91,7 +91,6 @@ export function UserListView() {
           {val}
         </Badge>
       ),
-      className: "w-28",
     },
     {
       key: "is_active",
@@ -105,7 +104,6 @@ export function UserListView() {
           {val ? "Active" : "Inactive"}
         </Badge>
       ),
-      className: "w-28",
     },
     {
       key: "created_at",
@@ -128,7 +126,7 @@ export function UserListView() {
           Edit
         </Button>
       ),
-      className: "w-24 text-right",
+      className: "text-right",
       headerClassName: "text-right",
     },
   ];
@@ -136,45 +134,36 @@ export function UserListView() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Users & Role Management
-          </h1>
-          <p className="text-xs text-[var(--color-text-muted)] mt-1">
-            Manage system access, assign operational roles, and maintain
-            authentication security.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refetch}
-            disabled={isLoading}
-            icon={RefreshCw}
-          >
-            Refresh
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsImportOpen(true)}
-            icon={FileSpreadsheet}
-          >
-            Import Managers
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsCreateOpen(true)}
-            icon={UserPlus}
-          >
-            Add User
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Users & Role Management"
+        description="Manage system access, assign operational roles, and maintain authentication security."
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={refetch}
+          disabled={isLoading}
+          icon={RefreshCw}
+        >
+          Refresh
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setIsImportOpen(true)}
+          icon={FileSpreadsheet}
+        >
+          Import Managers
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => setIsCreateOpen(true)}
+          icon={UserPlus}
+        >
+          Add User
+        </Button>
+      </PageHeader>
 
       {/* Summary KPI Badges using StatCard */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

@@ -17,6 +17,14 @@ import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { Badge } from "../../../components/ui/Badge.jsx";
 import { formatDate, formatPercentage } from "../../../lib/formatters.js";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
+import {
+  tableBody,
+  tableCard,
+  tableHeadRow,
+  tableRow,
+  tableTh,
+} from "../../../components/data-table/tableStyles.js";
 
 export function CompanyPerformanceView() {
   const {
@@ -144,39 +152,29 @@ export function CompanyPerformanceView() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Company Performance
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] mt-1">
-            Maintain quarterly company achievement percentages for variable pay
-            calculations.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={fetchData}
-            disabled={isLoading}
-            className="p-2 border border-[var(--color-border)] rounded-lg hover:bg-[var(--color-bg-panel-hover)] text-[var(--color-text-secondary)] transition-colors focus-ring"
-            title="Refresh Data"
-            aria-label="Refresh Data"
-          >
-            <RefreshCw
-              className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
-            />
-          </button>
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="px-4 py-2 bg-[#F26522] hover:bg-[#d95314] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Record Performance</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Company Performance"
+        description="Maintain quarterly company achievement percentages for variable pay calculations."
+      >
+        <button
+          type="button"
+          onClick={fetchData}
+          disabled={isLoading}
+          className="p-2 border border-[var(--color-border)] rounded-lg hover:bg-[var(--color-bg-panel-hover)] text-[var(--color-text-secondary)] transition-colors focus-ring"
+          title="Refresh Data"
+          aria-label="Refresh Data"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+        </button>
+        <button
+          type="button"
+          onClick={openAddModal}
+          className="px-4 py-2 bg-[#F26522] hover:bg-[#d95314] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Record Performance</span>
+        </button>
+      </PageHeader>
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -267,21 +265,21 @@ export function CompanyPerformanceView() {
       </div>
 
       {/* Main Table */}
-      <div className="bg-[var(--color-bg-panel)] border border-[var(--color-border)] rounded-lg shadow-sm overflow-hidden">
+      <div className={tableCard}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-[var(--color-bg-app)]/50 border-b border-[var(--color-border)] text-[var(--color-text-secondary)] font-semibold uppercase tracking-wider text-[11px]">
-              <tr>
-                <th className="px-4 py-3">Quarter</th>
-                <th className="px-4 py-3">Period</th>
-                <th className="px-4 py-3 text-right">Achievement %</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Effective Date</th>
-                <th className="px-4 py-3">Auditable Remarks</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+            <thead>
+              <tr className={tableHeadRow}>
+                <th className={`${tableTh}`}>Quarter</th>
+                <th className={`${tableTh}`}>Period</th>
+                <th className={`${tableTh} text-right`}>Achievement %</th>
+                <th className={`${tableTh}`}>Status</th>
+                <th className={`${tableTh}`}>Effective Date</th>
+                <th className={`${tableTh}`}>Auditable Remarks</th>
+                <th className={`${tableTh} text-right`}>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--color-border)]/60 text-[var(--color-text-primary)]">
+            <tbody className={tableBody}>
               {isLoading ? (
                 <tr>
                   <td
@@ -317,10 +315,7 @@ export function CompanyPerformanceView() {
                   const pct = parseFloat(item.performance_percentage);
                   const isExceeded = pct >= 100;
                   return (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-[var(--color-bg-panel-hover)] transition-colors"
-                    >
+                    <tr key={item.id} className={tableRow}>
                       <td className="px-4 py-3.5 font-semibold text-[var(--color-text-primary)]">
                         {item.financial_year} {item.quarter}
                       </td>

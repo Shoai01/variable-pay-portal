@@ -105,7 +105,16 @@ describe("Individual grade reopening", () => {
       comment: reopened.reopen_comment,
     });
     expect(gradingApi.getGradingSheet).toHaveBeenLastCalledWith(quarter.id);
-    expect(screen.getByText(reopened.reopen_comment)).toBeInTheDocument();
+    // The comment is not printed in the table; it shows on hover.
+    expect(screen.queryByText(reopened.reopen_comment)).not.toBeInTheDocument();
+    fireEvent.mouseEnter(
+      screen.getByRole("button", {
+        name: `View the Payroll comment for ${target.employee_name}`,
+      }),
+    );
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      reopened.reopen_comment,
+    );
     expect(
       screen.getByRole("button", {
         name: `Reopen grade for ${other.employee_name}`,
@@ -150,9 +159,14 @@ describe("Individual grade reopening", () => {
     gradingApi.saveGrades.mockResolvedValue({ message: "Grade submitted." });
     render(<GradingView />);
 
-    expect(
-      await screen.findByText(reopened.reopen_comment),
-    ).toBeInTheDocument();
+    fireEvent.focus(
+      await screen.findByRole("button", {
+        name: `View the Payroll comment for ${target.employee_name}`,
+      }),
+    );
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      reopened.reopen_comment,
+    );
     expect(
       screen.queryByRole("button", { name: /Reopen grade for/ }),
     ).not.toBeInTheDocument();

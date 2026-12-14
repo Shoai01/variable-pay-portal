@@ -23,6 +23,8 @@ import { Modal } from "../../../components/ui/Modal.jsx";
 import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { formatCurrency, formatPercentage, formatDate, formatDateTime } from "../../../lib/formatters.js";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
+import { tableHeadRow, tableTh, tableBody, tableRow } from "../../../components/data-table/tableStyles.js";
 
 export function PayoutCalculatorView() {
   const {
@@ -103,87 +105,78 @@ export function PayoutCalculatorView() {
   return (
     <div className="space-y-6 pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-              Variable Pay Calculations
-            </h1>
-            {savedRecords.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                <Check className="w-3.5 h-3.5" />
-                Committed ({savedRecords.length} records)
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-1">
-            Calculate and commit quarterly variable payouts based on approved policy weights, employee grades, and corporate performance.
-          </p>
+      <PageHeader
+        title="Variable Pay Calculations"
+        description="Calculate and commit quarterly variable payouts based on approved policy weights, employee grades, and corporate performance."
+        status={
+          savedRecords.length > 0 && (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+              <Check className="w-3 h-3" />
+              Committed ({savedRecords.length} records)
+            </span>
+          )
+        }
+      >
+        {/* Quarter Selector */}
+        <div className="flex items-center gap-1.5">
+          <label
+            htmlFor="calc-quarter-select"
+            className="text-xs font-medium text-[var(--color-text-secondary)]"
+          >
+            Quarter:
+          </label>
+          <select
+            id="calc-quarter-select"
+            value={selectedQuarterId || ""}
+            onChange={handleQuarterChange}
+            className="h-8 px-2.5 text-xs font-semibold rounded border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[#F26522]"
+          >
+            {quarters.map((q) => {
+              const today = q.today || new Date().toISOString().split("T")[0];
+              const isEnded = !q.is_future && q.end_date < today;
+              const isOngoing = !q.is_future && q.start_date <= today && q.end_date >= today;
+              const isUpcoming = q.is_future || q.start_date > today;
+
+              let label = `${q.financial_year} ${q.quarter}`;
+              if (isEnded) {
+                label += ` (${q.status || "Closed"})`;
+              } else if (isOngoing) {
+                label += ` (Ongoing - Ends ${formatDate(q.end_date)})`;
+              } else if (isUpcoming) {
+                label += " (Upcoming - Not Started)";
+              }
+
+              return (
+                <option key={q.id} value={q.id} disabled={!isEnded}>
+                  {label}
+                </option>
+              );
+            })}
+          </select>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Quarter Selector */}
-          <div className="flex items-center gap-1.5">
-            <label
-              htmlFor="calc-quarter-select"
-              className="text-xs font-medium text-[var(--color-text-secondary)]"
-            >
-              Quarter:
-            </label>
-            <select
-              id="calc-quarter-select"
-              value={selectedQuarterId || ""}
-              onChange={handleQuarterChange}
-              className="h-8 px-2.5 text-xs font-semibold rounded border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[#F26522]"
-            >
-              {quarters.map((q) => {
-                const today = q.today || new Date().toISOString().split("T")[0];
-                const isEnded = !q.is_future && q.end_date < today;
-                const isOngoing = !q.is_future && q.start_date <= today && q.end_date >= today;
-                const isUpcoming = q.is_future || q.start_date > today;
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={refetch}
+          disabled={isLoadingPreview}
+          icon={RefreshCw}
+          className="text-xs"
+        >
+          Refresh
+        </Button>
 
-                let label = `${q.financial_year} ${q.quarter}`;
-                if (isEnded) {
-                  label += ` (${q.status || "Closed"})`;
-                } else if (isOngoing) {
-                  label += ` (Ongoing - Ends ${formatDate(q.end_date)})`;
-                } else if (isUpcoming) {
-                  label += " (Upcoming - Not Started)";
-                }
-
-                return (
-                  <option key={q.id} value={q.id} disabled={!isEnded}>
-                    {label}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refetch}
-            disabled={isLoadingPreview}
-            icon={RefreshCw}
-            className="text-xs"
-          >
-            Refresh
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsCommitModalOpen(true)}
-            disabled={isLoadingPreview || !summary || summary.total_employees === 0}
-            icon={ShieldCheck}
-            className="text-xs font-semibold"
-          >
-            Commit Payouts
-          </Button>
-        </div>
-      </div>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => setIsCommitModalOpen(true)}
+          disabled={isLoadingPreview || !summary || summary.total_employees === 0}
+          icon={ShieldCheck}
+          className="text-xs font-semibold"
+        >
+          Commit Payouts
+        </Button>
+      </PageHeader>
 
       {error && (
         <Alert variant="error" title="Calculation Error">
@@ -333,19 +326,19 @@ export function PayoutCalculatorView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)]/40 text-[var(--color-text-secondary)] font-semibold">
-                <th className="py-2.5 px-3">Employee</th>
-                <th className="py-2.5 px-3">Base CTC</th>
-                <th className="py-2.5 px-3">Quarter Target</th>
-                <th className="py-2.5 px-3">Grade & Multiplier</th>
-                <th className="py-2.5 px-3">Company Factor</th>
-                <th className="py-2.5 px-3">Combined</th>
-                <th className="py-2.5 px-3">Proration</th>
-                <th className="py-2.5 px-3 text-right">Calculated Payout</th>
-                <th className="py-2.5 px-3">Status</th>
+              <tr className={tableHeadRow}>
+                <th className={`${tableTh}`}>Employee</th>
+                <th className={`${tableTh}`}>Base CTC</th>
+                <th className={`${tableTh}`}>Quarter Target</th>
+                <th className={`${tableTh}`}>Grade & Multiplier</th>
+                <th className={`${tableTh}`}>Company Factor</th>
+                <th className={`${tableTh}`}>Combined</th>
+                <th className={`${tableTh}`}>Proration</th>
+                <th className={`${tableTh} text-right`}>Calculated Payout</th>
+                <th className={`${tableTh}`}>Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--color-border)]/50">
+            <tbody className={tableBody}>
               {isLoadingPreview ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-slate-500">
@@ -363,9 +356,9 @@ export function PayoutCalculatorView() {
                 pagedItems.map((item) => (
                   <tr
                     key={item.employee_id}
-                    className="hover:bg-[var(--color-bg-app)]/30 transition-colors"
+                    className={tableRow}
                   >
-                    <td className="py-2.5 px-3">
+                    <td className="py-3.5 px-4">
                       <div className="font-semibold text-[var(--color-text-primary)]">
                         {item.employee_name}
                       </div>
@@ -374,15 +367,15 @@ export function PayoutCalculatorView() {
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-3 font-mono text-[var(--color-text-secondary)]">
+                    <td className="py-3.5 px-4 font-mono text-[var(--color-text-secondary)]">
                       {formatCurrency(item.base_salary)}
                     </td>
 
-                    <td className="py-2.5 px-3 font-mono text-[var(--color-text-secondary)]">
+                    <td className="py-3.5 px-4 font-mono text-[var(--color-text-secondary)]">
                       {formatCurrency(item.eligible_amount)}
                     </td>
 
-                    <td className="py-2.5 px-3">
+                    <td className="py-3.5 px-4">
                       {item.grade ? (
                         <div>
                           <span className="font-semibold text-[var(--color-text-primary)]">
@@ -399,19 +392,19 @@ export function PayoutCalculatorView() {
                       )}
                     </td>
 
-                    <td className="py-2.5 px-3 font-mono text-[var(--color-text-secondary)]">
+                    <td className="py-3.5 px-4 font-mono text-[var(--color-text-secondary)]">
                       {item.company_factor !== null
                         ? formatPercentage(item.company_factor * 100, 1)
                         : "-"}
                     </td>
 
-                    <td className="py-2.5 px-3 font-mono font-semibold text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-mono font-semibold text-[var(--color-text-primary)]">
                       {item.performance_factor !== null
                         ? formatPercentage(item.performance_factor * 100, 1)
                         : "-"}
                     </td>
 
-                    <td className="py-2.5 px-3">
+                    <td className="py-3.5 px-4">
                       <div className="font-mono text-[var(--color-text-primary)]">
                         {item.proration_factor !== null
                           ? formatPercentage(item.proration_factor * 100, 1)
@@ -422,11 +415,11 @@ export function PayoutCalculatorView() {
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-sm text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-[var(--color-text-primary)]">
                       {formatCurrency(item.calculated_amount)}
                     </td>
 
-                    <td className="py-2.5 px-3">
+                    <td className="py-3.5 px-4">
                       <div className="flex flex-col gap-0.5">
                         <Badge
                           variant={

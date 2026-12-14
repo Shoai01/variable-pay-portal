@@ -15,6 +15,7 @@ vi.mock("../features/notifications/api/notificationsApi.js", () => ({
 describe("Grading Reminder Banner & Notification Features", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
   });
 
   const mockAlerts = [
@@ -68,6 +69,32 @@ describe("Grading Reminder Banner & Notification Features", () => {
 
     expect(screen.getByText(/Closing Soon/i)).toBeInTheDocument();
     expect(screen.getByText(/3 days left/i)).toBeInTheDocument();
+  });
+
+  it("remembers a dismissal for the session, so the banner stays hidden after remounting", () => {
+    const { unmount } = render(<GradingReminderBanner alerts={mockAlerts} />);
+    fireEvent.click(screen.getByRole("button", { name: /dismiss alert/i }));
+    expect(
+      screen.queryByText(/FY27 Q2 Grading Window Active/i),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    const { container } = render(<GradingReminderBanner alerts={mockAlerts} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("does not let an urgent alert be dismissed, even if the quarter was dismissed earlier", () => {
+    sessionStorage.setItem("vp_dismissed_grading_alerts", JSON.stringify([2]));
+    const urgentAlerts = [
+      { ...mockAlerts[0], days_remaining: 2, is_urgent: true },
+    ];
+
+    render(<GradingReminderBanner alerts={urgentAlerts} />);
+
+    expect(screen.getByText(/Closing Soon/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /dismiss alert/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not render when alerts list is empty", () => {

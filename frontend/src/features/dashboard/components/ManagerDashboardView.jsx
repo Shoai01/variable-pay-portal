@@ -23,6 +23,8 @@ import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { formatDate } from "../../../lib/formatters.js";
 import { GradeDistributionChart } from "./GradeDistributionChart.jsx";
 import { useManagerDashboard } from "../hooks/useManagerDashboard.js";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
+import { tableHeadRow, tableTh, tableBody, tableRow } from "../../../components/data-table/tableStyles.js";
 
 /**
  * Manager Dashboard View
@@ -82,7 +84,6 @@ export function ManagerDashboardView({ onNavigate }) {
   }
 
   const {
-    manager_name = "Manager",
     quarter = {},
     available_quarters = [],
     team = {
@@ -127,79 +128,71 @@ export function ManagerDashboardView({ onNavigate }) {
   return (
     <div className="space-y-6 pb-12">
       {/* Header and Operational Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--color-border)] pb-5">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-              My Team Dashboard
-            </h1>
-            <span
-              className={`text-xs font-semibold px-2.5 py-0.5 rounded border ${
-                isWindowOpen
-                  ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border-[var(--color-status-success)]/30"
-                  : "bg-[var(--color-bg-app)] text-[var(--color-text-muted)] border-[var(--color-border)]"
-              }`}
-            >
-              {windowBadgeText}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] mt-1">
-            Welcome back, <strong className="text-[var(--color-text-primary)]">{manager_name}</strong>. Track evaluation progress and submit ratings for your direct reports.
-          </p>
+      <PageHeader
+        title="My Team Dashboard"
+        description="Track evaluation progress and submit ratings for your direct reports."
+        status={
+          <span
+            className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+              isWindowOpen
+                ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border-[var(--color-status-success)]/30"
+                : "bg-[var(--color-bg-app)] text-[var(--color-text-muted)] border-[var(--color-border)]"
+            }`}
+          >
+            {windowBadgeText}
+          </span>
+        }
+      >
+        {/* Quarter Switcher */}
+        <div className="flex items-center gap-2">
+          <label htmlFor="mgr-quarter-select" className="sr-only">
+            Select Financial Quarter
+          </label>
+          <select
+            id="mgr-quarter-select"
+            aria-label="Select Financial Quarter"
+            value={selectedQuarterId || quarter?.id || ""}
+            onChange={(e) => {
+              const targetId = Number(e.target.value);
+              const targetQ = available_quarters.find((q) => q.id === targetId);
+              if (targetQ?.is_future) {
+                return;
+              }
+              changeQuarter(targetId);
+            }}
+            className="px-3 py-1.5 text-xs font-semibold rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-orange)] cursor-pointer"
+          >
+            {available_quarters.map((q) => {
+              const isFuture = Boolean(q.is_future || q.status === "Upcoming");
+              return (
+                <option
+                  key={q.id}
+                  value={q.id}
+                  disabled={isFuture}
+                  className={
+                    isFuture
+                      ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
+                      : ""
+                  }
+                >
+                  {q.label} {isFuture ? "(Upcoming - Not Available)" : (q.status ? `(${q.status})` : "")}
+                </option>
+              );
+            })}
+          </select>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Quarter Switcher */}
-          <div className="flex items-center gap-2">
-            <label htmlFor="mgr-quarter-select" className="sr-only">
-              Select Financial Quarter
-            </label>
-            <select
-              id="mgr-quarter-select"
-              aria-label="Select Financial Quarter"
-              value={selectedQuarterId || quarter?.id || ""}
-              onChange={(e) => {
-                const targetId = Number(e.target.value);
-                const targetQ = available_quarters.find((q) => q.id === targetId);
-                if (targetQ?.is_future) {
-                  return;
-                }
-                changeQuarter(targetId);
-              }}
-              className="px-3 py-1.5 text-xs font-semibold rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-orange)] cursor-pointer"
-            >
-              {available_quarters.map((q) => {
-                const isFuture = Boolean(q.is_future || q.status === "Upcoming");
-                return (
-                  <option
-                    key={q.id}
-                    value={q.id}
-                    disabled={isFuture}
-                    className={
-                      isFuture
-                        ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
-                        : ""
-                    }
-                  >
-                    {q.label} {isFuture ? "(Upcoming - Not Available)" : (q.status ? `(${q.status})` : "")}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
-          {/* Grade Now CTA (Open window only) */}
-          {isWindowOpen && (
-            <Button
-              onClick={() => onNavigate && onNavigate("grading")}
-              className="bg-[var(--color-brand-orange)] hover:bg-[#d95314] text-white text-xs font-semibold px-4 py-1.5 rounded-md flex items-center gap-1.5 shadow-sm transition-colors"
-            >
-              <span>Grade now</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          )}
-        </div>
-      </div>
+        {/* Grade Now CTA (Open window only) */}
+        {isWindowOpen && (
+          <Button
+            onClick={() => onNavigate && onNavigate("grading")}
+            className="bg-[var(--color-brand-orange)] hover:bg-[#d95314] text-white text-xs font-semibold px-4 py-1.5 rounded-md flex items-center gap-1.5 shadow-sm transition-colors"
+          >
+            <span>Grade now</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Button>
+        )}
+      </PageHeader>
 
       {/* Read-only Notification Banner */}
       {!isWindowOpen && (
@@ -387,33 +380,33 @@ export function ManagerDashboardView({ onNavigate }) {
             ) : (
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)]/40 text-[var(--color-text-secondary)] font-semibold">
-                    <th className="py-2.5 px-3">Employee ID</th>
-                    <th className="py-2.5 px-3">Full Name</th>
-                    <th className="py-2.5 px-3">Joining Date</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Draft Grade</th>
-                    {isWindowOpen && <th className="py-2.5 px-3 text-right">Action</th>}
+                  <tr className={tableHeadRow}>
+                    <th className={`${tableTh}`}>Employee ID</th>
+                    <th className={`${tableTh}`}>Full Name</th>
+                    <th className={`${tableTh}`}>Joining Date</th>
+                    <th className={`${tableTh}`}>Status</th>
+                    <th className={`${tableTh}`}>Draft Grade</th>
+                    {isWindowOpen && <th className={`${tableTh} text-right`}>Action</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border)]/50">
+                <tbody className={tableBody}>
                   {pending.items.map((emp) => {
                     const isDraft = emp.status === "Draft";
                     return (
                       <tr
                         key={emp.employee_id || emp.eid}
-                        className="hover:bg-[var(--color-bg-app)]/30 transition-colors"
+                        className={tableRow}
                       >
-                        <td className="py-2 px-3 font-mono font-medium text-[var(--color-text-primary)]">
+                        <td className="py-3.5 px-4 font-mono font-medium text-[var(--color-text-primary)]">
                           {emp.eid}
                         </td>
-                        <td className="py-2 px-3 font-semibold text-[var(--color-text-primary)]">
+                        <td className="py-3.5 px-4 font-semibold text-[var(--color-text-primary)]">
                           {emp.employee_name}
                         </td>
-                        <td className="py-2 px-3 text-[var(--color-text-secondary)]">
+                        <td className="py-3.5 px-4 text-[var(--color-text-secondary)]">
                           {formatDate(emp.joining_date, "N/A")}
                         </td>
-                        <td className="py-2 px-3">
+                        <td className="py-3.5 px-4">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                               isDraft
@@ -424,7 +417,7 @@ export function ManagerDashboardView({ onNavigate }) {
                             {emp.status}
                           </span>
                         </td>
-                        <td className="py-2 px-3 font-medium text-[var(--color-text-primary)]">
+                        <td className="py-3.5 px-4 font-medium text-[var(--color-text-primary)]">
                           {emp.draft_grade ? (
                             <span className="px-2 py-0.5 rounded bg-[var(--color-border)]/30 text-[var(--color-brand-orange)] font-semibold text-[11px]">
                               {emp.draft_grade}
@@ -434,7 +427,7 @@ export function ManagerDashboardView({ onNavigate }) {
                           )}
                         </td>
                         {isWindowOpen && (
-                          <td className="py-2 px-3 text-right">
+                          <td className="py-3.5 px-4 text-right">
                             <button
                               type="button"
                               onClick={() => onNavigate && onNavigate("grading")}
@@ -529,41 +522,41 @@ export function ManagerDashboardView({ onNavigate }) {
                 aria-label="Team grading completion and grades"
               >
                 <thead>
-                  <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-app)]/40 text-[var(--color-text-secondary)] font-semibold">
-                    <th className="py-2.5 px-3">Quarter</th>
-                    <th className="py-2.5 px-3">Completion</th>
-                    <th className="py-2.5 px-2 text-center">A</th>
-                    <th className="py-2.5 px-2 text-center">B</th>
-                    <th className="py-2.5 px-2 text-center">C</th>
-                    <th className="py-2.5 px-2 text-center">D</th>
-                    <th className="py-2.5 px-2 text-center">Not Payable</th>
+                  <tr className={tableHeadRow}>
+                    <th className={`${tableTh}`}>Quarter</th>
+                    <th className={`${tableTh}`}>Completion</th>
+                    <th className={`${tableTh} text-center`}>A</th>
+                    <th className={`${tableTh} text-center`}>B</th>
+                    <th className={`${tableTh} text-center`}>C</th>
+                    <th className={`${tableTh} text-center`}>D</th>
+                    <th className={`${tableTh} text-center`}>Not Payable</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border)]/50">
+                <tbody className={tableBody}>
                   {trend.map((t) => (
                     <tr
                       key={t.quarter_id}
-                      className="hover:bg-[var(--color-bg-app)]/30 transition-colors"
+                      className={tableRow}
                     >
-                      <td className="py-2 px-3 font-semibold text-[var(--color-text-primary)]">
+                      <td className="py-3.5 px-4 font-semibold text-[var(--color-text-primary)]">
                         {t.label}
                       </td>
-                      <td className="py-2 px-3 font-medium text-[var(--color-text-primary)]">
+                      <td className="py-3.5 px-4 font-medium text-[var(--color-text-primary)]">
                         {t.submitted}/{t.total} ({t.completion_percentage}%)
                       </td>
-                      <td className="py-2 px-2 text-center font-medium text-[var(--color-status-success)]">
+                      <td className="py-3.5 px-4 text-center font-medium text-[var(--color-status-success)]">
                         {t.grade_distribution?.grade_a ?? 0}
                       </td>
-                      <td className="py-2 px-2 text-center font-medium text-[var(--color-status-info)]">
+                      <td className="py-3.5 px-4 text-center font-medium text-[var(--color-status-info)]">
                         {t.grade_distribution?.grade_b ?? 0}
                       </td>
-                      <td className="py-2 px-2 text-center font-medium text-[var(--color-status-warning)]">
+                      <td className="py-3.5 px-4 text-center font-medium text-[var(--color-status-warning)]">
                         {t.grade_distribution?.grade_c ?? 0}
                       </td>
-                      <td className="py-2 px-2 text-center font-medium text-[var(--color-brand-orange)]">
+                      <td className="py-3.5 px-4 text-center font-medium text-[var(--color-brand-orange)]">
                         {t.grade_distribution?.grade_d ?? 0}
                       </td>
-                      <td className="py-2 px-2 text-center font-medium text-[var(--color-status-error)]">
+                      <td className="py-3.5 px-4 text-center font-medium text-[var(--color-status-error)]">
                         {t.grade_distribution?.not_payable ?? 0}
                       </td>
                     </tr>

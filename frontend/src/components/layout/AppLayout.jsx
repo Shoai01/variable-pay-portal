@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -22,10 +22,13 @@ import { useAuth } from "../../lib/auth/AuthContext.jsx";
 import { apiFetch } from "../../lib/api/client.js";
 import { formatDate } from "../../lib/formatters.js";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications.js";
+import { useSeenAlerts } from "../../features/notifications/hooks/useSeenAlerts.js";
+import { PageHeaderSlotsContext } from "./PageHeader.jsx";
 
 export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
   const { user, logout } = useAuth();
   const { alerts } = useNotifications();
+  const { unseenCount, markAllSeen } = useSeenAlerts(alerts, user?.id);
   const [theme, setTheme] = useState(
     () => localStorage.getItem("vp_theme") || "dark",
   );
@@ -42,6 +45,14 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isBackendHealthy, setIsBackendHealthy] = useState(true);
+  // Top-bar slots the active screen fills with its title, status and actions.
+  const [titleSlot, setTitleSlot] = useState(null);
+  const [actionsSlot, setActionsSlot] = useState(null);
+  const [hasPageHeader, setHasPageHeader] = useState(false);
+  const headerSlots = useMemo(
+    () => ({ titleSlot, actionsSlot, registerHeader: setHasPageHeader }),
+    [titleSlot, actionsSlot],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -60,6 +71,12 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       clearInterval(interval);
     };
   }, []);
+
+  // Looking at the bell counts as reading it, including alerts that arrive
+  // while it is open.
+  useEffect(() => {
+    if (isNotificationOpen) markAllSeen();
+  }, [isNotificationOpen, markAllSeen]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -341,8 +358,8 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       {/* Main Viewport */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header Bar (Fixed / Non-scrolling at Top of Main Viewport) */}
-        <header className="h-16 shrink-0 border-b border-[var(--color-border)] bg-[var(--color-bg-panel)] px-4 sm:px-6 lg:px-8 flex items-center justify-between z-30">
-          <div className="flex items-center gap-3">
+        <header className="min-h-16 py-2 shrink-0 border-b border-[var(--color-border)] bg-[var(--color-bg-panel)] px-4 sm:px-6 lg:px-8 flex items-center justify-between z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setIsMobileOpen(true)}
@@ -351,13 +368,28 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="font-semibold text-sm tracking-tight text-[var(--color-text-primary)] hidden sm:inline">
-              Compensation Operations
-            </span>
+            {/* The active screen's title and status chip land here. Until a
+                screen has loaded, show its navigation label instead. */}
+            {!hasPageHeader && (
+              <span className="font-semibold text-sm tracking-tight text-[var(--color-text-primary)] truncate">
+                {navItems.find((item) => item.id === activeTab)?.label ||
+                  "Compensation Operations"}
+              </span>
+            )}
+            <div
+              ref={setTitleSlot}
+              className="flex items-center gap-2.5 min-w-0"
+            />
           </div>
 
+          {/* The active screen's action buttons (refresh, import, selectors) */}
+          <div
+            ref={setActionsSlot}
+            className="flex-1 min-w-0 flex flex-wrap items-center justify-end gap-2 px-4"
+          />
+
           {/* Top Right User Profile & Controls */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3.5 shrink-0">
             {/* Theme Toggle Button */}
             <button
               type="button"
@@ -383,15 +415,20 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                 className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-ring transition-colors relative"
                 aria-label="Notifications"
                 title={
-                  alerts.length > 0
-                    ? `${alerts.length} pending grading alerts`
-                    : "No pending alerts"
+                  unseenCount > 0
+                    ? `${unseenCount} new grading ${unseenCount === 1 ? "alert" : "alerts"}`
+                    : alerts.length > 0
+                      ? `${alerts.length} active grading ${alerts.length === 1 ? "alert" : "alerts"}`
+                      : "No pending alerts"
                 }
               >
                 <Bell className="w-4 h-4" />
-                {alerts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
-                    {alerts.length}
+                {unseenCount > 0 && (
+                  <span
+                    data-testid="notification-badge"
+                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm"
+                  >
+                    {unseenCount}
                   </span>
                 )}
               </button>
@@ -533,7 +570,9 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
 
         {/* Scrollable Dashboard Viewport: ONLY the dashboard content scrolls */}
         <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
-          <div className="w-full min-w-0">{children}</div>
+          <PageHeaderSlotsContext.Provider value={headerSlots}>
+            <div className="w-full min-w-0">{children}</div>
+          </PageHeaderSlotsContext.Provider>
         </main>
       </div>
     </div>

@@ -11,8 +11,19 @@ import {
   Info,
   ChevronDown,
   Lock,
+  Unlock,
   CheckCircle2,
 } from "lucide-react";
+import {
+  tableBase,
+  tableBody,
+  tableCard,
+  tableFooter,
+  tableHeadRow,
+  tableRow,
+  tableScroll,
+  tableTh,
+} from "../../../components/data-table/tableStyles.js";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
 import { Badge } from "../../../components/ui/Badge.jsx";
@@ -24,8 +35,11 @@ import { formatDate } from "../../../lib/formatters.js";
 import { useGradingSheet } from "../hooks/useGradingSheet.js";
 import { NotPayableReasonModal } from "./NotPayableReasonModal.jsx";
 import { ReopenGradeModal } from "./ReopenGradeModal.jsx";
+import { PastQuartersPopover } from "./PastQuartersPopover.jsx";
+import { ReopenCommentHint } from "./ReopenCommentHint.jsx";
 import { SubmitGradesModal } from "./SubmitGradesModal.jsx";
 import { ExportGradesButton } from "./ExportGradesButton.jsx";
+import { PageHeader } from "../../../components/layout/PageHeader.jsx";
 
 const GRADE_OPTIONS = ["Grade A", "Grade B", "Grade C", "Not Payable"];
 const STATUS_VARIANTS = {
@@ -138,6 +152,16 @@ export function GradingView() {
     setPendingNotPayable(null);
   };
 
+  const isManagerRole = user?.role === "Manager";
+  const isPayrollRole = user?.role === "Payroll";
+  // EID, Employee, Joined, [Manager], [Past quarters], Grade, Status, [Action]
+  const hasHistory = employees.some((emp) => emp.history?.length);
+  const columnCount =
+    5 +
+    (hasHistory ? 1 : 0) +
+    (isManagerRole ? 0 : 1) +
+    (isPayrollRole ? 1 : 0);
+
   const filteredEmployees = employees.filter((emp) => {
     const edit = gradeEdits[emp.employee_id];
     const currentGrade = edit?.grade || emp.grade;
@@ -167,138 +191,109 @@ export function GradingView() {
     },
   );
 
+  // Small status chip for the top bar; the detail lives in its hover text.
+  const windowDetail = quarter
+    ? [
+        quarter.grading_start_date
+          ? `Window period: ${formatDate(quarter.grading_start_date)} to ${formatDate(quarter.grading_end_date)}`
+          : "Payroll has not opened a grading window for this quarter.",
+        !isWindowOpen && windowReadOnlyNote,
+      ]
+        .filter(Boolean)
+        .join(". ")
+    : "";
+  const windowChip = quarter && (
+    <span
+      title={windowDetail}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap ${
+        isWindowOpen
+          ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)] border-[var(--color-status-success)]/30"
+          : "bg-[var(--color-bg-panel)] text-[var(--color-text-muted)] border-[var(--color-border)]"
+      }`}
+    >
+      {isWindowOpen ? (
+        <Clock className="w-3 h-3" aria-hidden="true" />
+      ) : (
+        <Calendar className="w-3 h-3" aria-hidden="true" />
+      )}
+      {quarter.financial_year} {quarter.quarter} ·{" "}
+      {isWindowOpen
+        ? daysLeft !== null && daysLeft !== undefined
+          ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`
+          : "Window Open"
+        : windowBadgeLabel}
+      <span className="sr-only">. {windowDetail}</span>
+    </span>
+  );
+
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Quarterly Performance Grading
-          </h1>
-          <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-            Assign quarterly grades for your assigned team members within the
-            20-day review period.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Quarter Selector */}
-          <div className="relative">
-            <select
-              aria-label="Select Financial Quarter"
-              value={selectedQuarterId || ""}
-              onChange={(e) => {
-                const qId = parseInt(e.target.value, 10);
-                const targetQ = quarters.find((q) => q.id === qId);
-                if (!targetQ?.is_future) {
-                  changeQuarter(qId);
-                }
-              }}
-              className="h-10 pl-3.5 pr-8 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm font-semibold text-[var(--color-text-primary)] focus-ring appearance-none cursor-pointer"
-            >
-              {quarters.map((q) => {
-                const isFuture = Boolean(q.is_future);
-                return (
-                  <option
-                    key={q.id}
-                    value={q.id}
-                    disabled={isFuture}
-                    className={
-                      isFuture
-                        ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
-                        : "text-[var(--color-text-primary)]"
-                    }
-                  >
-                    {q.financial_year} {q.quarter}
-                    {q.is_current
-                      ? " (Current)"
-                      : isFuture
-                        ? " (Upcoming - Not Open)"
-                        : ""}
-                  </option>
-                );
-              })}
-            </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={reload}
-            isLoading={isLoading}
-            icon={RefreshCw}
+      <PageHeader
+        title="Quarterly Performance Grading"
+        description="Assign quarterly grades for your assigned team members within the 20-day review period."
+        status={windowChip}
+      >
+        {/* Quarter Selector */}
+        <div className="relative">
+          <select
+            aria-label="Select Financial Quarter"
+            value={selectedQuarterId || ""}
+            onChange={(e) => {
+              const qId = parseInt(e.target.value, 10);
+              const targetQ = quarters.find((q) => q.id === qId);
+              if (!targetQ?.is_future) {
+                changeQuarter(qId);
+              }
+            }}
+            className="h-10 pl-3.5 pr-8 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm font-semibold text-[var(--color-text-primary)] focus-ring appearance-none cursor-pointer"
           >
-            Refresh
-          </Button>
-
-          {user?.role === "Payroll" && (
-            <ExportGradesButton quarter={quarter} disabled={isLoading} />
-          )}
+            {quarters.map((q) => {
+              const isFuture = Boolean(q.is_future);
+              return (
+                <option
+                  key={q.id}
+                  value={q.id}
+                  disabled={isFuture}
+                  className={
+                    isFuture
+                      ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
+                      : "text-[var(--color-text-primary)]"
+                  }
+                >
+                  {q.financial_year} {q.quarter}
+                  {q.is_current
+                    ? " (Current)"
+                    : isFuture
+                      ? " (Upcoming - Not Open)"
+                      : ""}
+                </option>
+              );
+            })}
+          </select>
+          <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
         </div>
-      </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={reload}
+          isLoading={isLoading}
+          icon={RefreshCw}
+        >
+          Refresh
+        </Button>
+
+        {user?.role === "Payroll" && (
+          <ExportGradesButton quarter={quarter} disabled={isLoading} />
+        )}
+      </PageHeader>
 
       {/* Load failures stay on the page; save results appear as toasts. */}
       {errorMsg && (
         <Alert variant="error" title="Could not load grading sheet">
           {errorMsg}
         </Alert>
-      )}
-
-      {/* Grading Window Status Banner */}
-      {quarter && (
-        <div
-          className={`p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-            isWindowOpen
-              ? "bg-amber-50/70 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800"
-              : "bg-slate-50 border-slate-200 dark:bg-slate-900 dark:border-slate-800"
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-9 h-9 rounded-md flex items-center justify-center shrink-0 ${
-                isWindowOpen
-                  ? "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-400"
-                  : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-              }`}
-            >
-              {isWindowOpen ? (
-                <Clock className="w-5 h-5" />
-              ) : (
-                <Calendar className="w-5 h-5" />
-              )}
-            </div>
-            <div>
-              <div className="text-sm font-semibold text-[var(--color-text-primary)] flex items-center gap-2">
-                <span>
-                  {quarter.financial_year} {quarter.quarter} Review Window:
-                </span>
-                {isWindowOpen ? (
-                  <Badge variant="warning" size="sm">
-                    {daysLeft !== null && daysLeft !== undefined
-                      ? `${daysLeft} Day${daysLeft === 1 ? "" : "s"} Remaining`
-                      : "Window Open"}
-                  </Badge>
-                ) : (
-                  <Badge variant="neutral" size="sm">
-                    {windowBadgeLabel}
-                  </Badge>
-                )}
-              </div>
-              <div className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                {quarter.grading_start_date
-                  ? `Window Period: ${formatDate(quarter.grading_start_date)} to ${formatDate(quarter.grading_end_date)}`
-                  : "Payroll has not opened a grading window for this quarter."}
-              </div>
-            </div>
-          </div>
-
-          {!isWindowOpen && (
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 italic">
-              {windowReadOnlyNote}
-            </div>
-          )}
-        </div>
       )}
 
       {/* KPI Cards using reusable StatCard */}
@@ -358,40 +353,34 @@ export function GradingView() {
       </div>
 
       {/* Grading Table */}
-      <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+      <div className={tableCard}>
+        <div className={tableScroll}>
+          <table className={tableBase}>
             <thead>
-              <tr className="border-b border-[var(--color-border)] bg-slate-50/70 dark:bg-slate-900/50">
-                <th className="py-3 px-4 font-semibold text-[var(--color-text-primary)] text-xs uppercase tracking-wider">
-                  Employee
-                </th>
-                <th className="py-3 px-4 font-semibold text-[var(--color-text-primary)] text-xs uppercase tracking-wider">
-                  Joined
-                </th>
-                {user?.role !== "Manager" && (
-                  <th className="py-3 px-4 font-semibold text-[var(--color-text-primary)] text-xs uppercase tracking-wider">
-                    Manager
+              <tr className={tableHeadRow}>
+                <th className={tableTh}>EID</th>
+                <th className={tableTh}>Employee</th>
+                <th className={tableTh}>Joined</th>
+                {!isManagerRole && <th className={tableTh}>Manager</th>}
+                {hasHistory && (
+                  <th scope="col" className={tableTh}>
+                    Past quarters
                   </th>
                 )}
-                <th className="py-3 px-4 font-semibold text-[var(--color-text-primary)] text-xs uppercase tracking-wider">
-                  Past 4 Quarters History
-                </th>
-                <th className="py-3 px-4 font-semibold text-[var(--color-text-primary)] text-xs uppercase tracking-wider min-w-[200px]">
+                <th className={`${tableTh} min-w-[200px]`}>
                   {quarter
                     ? `${quarter.financial_year} ${quarter.quarter} Grade`
                     : "Quarter Grade"}
                 </th>
-                <th className="py-3 px-4 font-semibold text-[var(--color-text-primary)] text-xs uppercase tracking-wider">
-                  Status
-                </th>
+                <th className={`${tableTh} pr-2`}>Status</th>
+                {isPayrollRole && <th className={tableTh}>Action</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--color-border)]">
+            <tbody className={tableBody}>
               {isLoading ? (
                 <tr>
                   <td
-                    colSpan={user?.role !== "Manager" ? 6 : 5}
+                    colSpan={columnCount}
                     className="py-12 text-center text-slate-500"
                   >
                     <div className="flex flex-col items-center justify-center gap-2">
@@ -405,7 +394,7 @@ export function GradingView() {
               ) : filteredEmployees.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={user?.role !== "Manager" ? 6 : 5}
+                    colSpan={columnCount}
                     className="py-12 text-center text-slate-500 text-sm"
                   >
                     No assigned employees found matching the filter criteria.
@@ -428,18 +417,13 @@ export function GradingView() {
                     !canEdit || (user?.role === "Manager" && isSubmitted);
 
                   return (
-                    <tr
-                      key={emp.employee_id}
-                      className="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors"
-                    >
-                      {/* Employee Info */}
-                      <td className="py-3.5 px-4 align-top">
-                        <div className="font-semibold text-[var(--color-text-primary)]">
-                          {emp.employee_name}
-                        </div>
-                        <div className="text-xs font-mono text-[var(--color-brand-orange)] mt-0.5">
-                          {emp.eid}
-                        </div>
+                    <tr key={emp.employee_id} className={tableRow}>
+                      {/* Employee ID and name get a column each */}
+                      <td className="py-3.5 px-4 align-top font-mono text-xs text-[var(--color-brand-orange)] whitespace-nowrap">
+                        {emp.eid}
+                      </td>
+                      <td className="py-3.5 px-4 align-top font-semibold text-[var(--color-text-primary)] whitespace-nowrap">
+                        {emp.employee_name}
                       </td>
 
                       {/* Joined On */}
@@ -454,30 +438,16 @@ export function GradingView() {
                         </td>
                       )}
 
-                      {/* Past 4 Quarters Performance History */}
-                      <td className="py-3.5 px-4 align-top">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {emp.history && emp.history.length > 0 ? (
-                            emp.history.map((h, idx) => (
-                              <Badge
-                                key={idx}
-                                variant={getGradeBadgeVariant(h.grade)}
-                                size="sm"
-                                title={`${h.quarter_label}: ${h.grade || "No Grade"}`}
-                              >
-                                <span className="opacity-70 text-[10px] font-mono mr-0.5">
-                                  {h.quarter_label.replace("FY", "")}:
-                                </span>
-                                <span>{h.grade || "-"}</span>
-                              </Badge>
-                            ))
-                          ) : (
-                            <span className="text-xs text-slate-400 italic">
-                              No prior history
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                      {/* Past quarters: latest grade, click for all of them */}
+                      {hasHistory && (
+                        <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                          <PastQuartersPopover
+                            employeeName={emp.employee_name}
+                            history={emp.history || []}
+                            gradeVariant={getGradeBadgeVariant}
+                          />
+                        </td>
+                      )}
 
                       {/* Grade Input & Reason */}
                       <td className="py-3.5 px-4 align-top">
@@ -539,14 +509,30 @@ export function GradingView() {
                       </td>
 
                       {/* Status Badge */}
-                      <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                      <td className="py-3.5 pl-4 pr-2 align-top whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <Badge
-                            variant={STATUS_VARIANTS[emp.status] ?? "neutral"}
-                            size="sm"
-                          >
-                            {emp.status}
-                          </Badge>
+                          {emp.reopen_comment ? (
+                            <ReopenCommentHint
+                              comment={emp.reopen_comment}
+                              employeeName={emp.employee_name}
+                            >
+                              <Badge
+                                variant={
+                                  STATUS_VARIANTS[emp.status] ?? "neutral"
+                                }
+                                size="sm"
+                              >
+                                {emp.status}
+                              </Badge>
+                            </ReopenCommentHint>
+                          ) : (
+                            <Badge
+                              variant={STATUS_VARIANTS[emp.status] ?? "neutral"}
+                              size="sm"
+                            >
+                              {emp.status}
+                            </Badge>
+                          )}
                           {isSubmitted && user?.role === "Manager" && (
                             <span
                               className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium"
@@ -560,32 +546,30 @@ export function GradingView() {
                             </span>
                           )}
                         </div>
-                        {emp.reopen_comment && (
-                          <p className="mt-2 max-w-64 whitespace-pre-wrap break-words text-xs text-[var(--color-text-secondary)]">
-                            <span className="block font-semibold">
-                              Payroll comment
-                            </span>
-                            {emp.reopen_comment}
-                          </p>
-                        )}
-                        {canReopen && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="mt-2"
-                            aria-label={`Reopen grade for ${emp.employee_name}`}
-                            onClick={() =>
-                              setPendingReopen({
-                                employee: emp,
-                                quarterId: quarter.id,
-                                quarterLabel: `${quarter.financial_year} ${quarter.quarter}`,
-                              })
-                            }
-                          >
-                            Reopen grade
-                          </Button>
-                        )}
                       </td>
+
+                      {/* Payroll actions */}
+                      {isPayrollRole && (
+                        <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                          {canReopen && (
+                            <Button
+                              variant="accent"
+                              size="sm"
+                              icon={Unlock}
+                              aria-label={`Reopen grade for ${emp.employee_name}`}
+                              onClick={() =>
+                                setPendingReopen({
+                                  employee: emp,
+                                  quarterId: quarter.id,
+                                  quarterLabel: `${quarter.financial_year} ${quarter.quarter}`,
+                                })
+                              }
+                            >
+                              Reopen grade
+                            </Button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -594,7 +578,7 @@ export function GradingView() {
           </table>
         </div>
 
-        <div className="border-t border-[var(--color-border)] px-2 py-2">
+        <div className={tableFooter}>
           <Pagination {...paginationProps} isLoading={isLoading} />
         </div>
 
