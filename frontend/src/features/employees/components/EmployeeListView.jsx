@@ -122,37 +122,7 @@ export function EmployeeListView() {
             ? "View and monitor direct reports currently assigned to your team."
             : "Maintain employee records, manager alignments, and import payroll master data."
         }
-      >
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={refetch}
-          disabled={isLoading}
-          icon={RefreshCw}
-        >
-          Refresh
-        </Button>
-        {!isManager && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsImportModalOpen(true)}
-              icon={Upload}
-            >
-              Import Employees
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setIsCreateModalOpen(true)}
-              icon={UserPlus}
-            >
-              Enroll Employee
-            </Button>
-          </>
-        )}
-      </PageHeader>
+      />
 
       {/* Summary KPI Badges using StatCard */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -194,7 +164,7 @@ export function EmployeeListView() {
           />
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <label
             htmlFor="emp-status-filter"
             className="text-xs font-medium text-slate-500 whitespace-nowrap"
@@ -211,6 +181,38 @@ export function EmployeeListView() {
             <option value="active">Active Only</option>
             <option value="inactive">Inactive Only</option>
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-10"
+            onClick={refetch}
+            disabled={isLoading}
+            icon={RefreshCw}
+          >
+            Refresh
+          </Button>
+          {!isManager && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-10"
+                onClick={() => setIsImportModalOpen(true)}
+                icon={Upload}
+              >
+                Import Employees
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                className="h-10"
+                onClick={() => setIsCreateModalOpen(true)}
+                icon={UserPlus}
+              >
+                Enroll Employee
+              </Button>
+            </>
+          )}
         </div>
       </div>
 

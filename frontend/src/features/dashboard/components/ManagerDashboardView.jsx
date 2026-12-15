@@ -142,9 +142,28 @@ export function ManagerDashboardView({ onNavigate }) {
             {windowBadgeText}
           </span>
         }
-      >
+      />
+
+      {/* Read-only Notification Banner */}
+      {!isWindowOpen && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[var(--color-status-info)]/30 bg-[var(--color-status-info-bg)]/20 p-4 text-xs sm:text-sm text-[var(--color-text-primary)] flex items-start gap-3"
+        >
+          <AlertCircle className="w-5 h-5 text-[var(--color-status-info)] shrink-0 mt-0.5" />
+          <div>
+            <span className="font-semibold text-[var(--color-status-info)]">
+              {windowNoticeTitle}
+            </span>{" "}
+            {windowNoticeBody}
+          </div>
+        </div>
+      )}
+
+      {/* Quarter switcher and Grade Now CTA, placed above the stat cards */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {/* Quarter Switcher */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center">
           <label htmlFor="mgr-quarter-select" className="sr-only">
             Select Financial Quarter
           </label>
@@ -160,7 +179,7 @@ export function ManagerDashboardView({ onNavigate }) {
               }
               changeQuarter(targetId);
             }}
-            className="px-3 py-1.5 text-xs font-semibold rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-orange)] cursor-pointer"
+            className="h-8 px-3 text-xs font-semibold rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-orange)] cursor-pointer"
           >
             {available_quarters.map((q) => {
               const isFuture = Boolean(q.is_future || q.status === "Upcoming");
@@ -185,30 +204,16 @@ export function ManagerDashboardView({ onNavigate }) {
         {/* Grade Now CTA (Open window only) */}
         {isWindowOpen && (
           <Button
+            size="sm"
+            icon={ArrowRight}
+            iconPosition="right"
             onClick={() => onNavigate && onNavigate("grading")}
-            className="bg-[var(--color-brand-orange)] hover:bg-[#d95314] text-white text-xs font-semibold px-4 py-1.5 rounded-md flex items-center gap-1.5 shadow-sm transition-colors"
+            className="w-auto shrink-0 whitespace-nowrap font-semibold"
           >
-            <span>Grade now</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            Grade now
           </Button>
         )}
-      </PageHeader>
-
-      {/* Read-only Notification Banner */}
-      {!isWindowOpen && (
-        <div
-          role="alert"
-          className="rounded-lg border border-[var(--color-status-info)]/30 bg-[var(--color-status-info-bg)]/20 p-4 text-xs sm:text-sm text-[var(--color-text-primary)] flex items-start gap-3"
-        >
-          <AlertCircle className="w-5 h-5 text-[var(--color-status-info)] shrink-0 mt-0.5" />
-          <div>
-            <span className="font-semibold text-[var(--color-status-info)]">
-              {windowNoticeTitle}
-            </span>{" "}
-            {windowNoticeBody}
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Key Metric Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

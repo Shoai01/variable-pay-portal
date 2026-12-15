@@ -5,7 +5,7 @@ import { useToast } from "../../../components/ui/Toast.jsx";
 import { gradingApi } from "../api/gradingApi.js";
 
 /** Payroll download of the selected quarter's submitted grades. */
-export function ExportGradesButton({ quarter, disabled = false }) {
+export function ExportGradesButton({ quarter, disabled = false, className }) {
   const toast = useToast();
   const [isExporting, setIsExporting] = useState(false);
 
@@ -29,6 +29,7 @@ export function ExportGradesButton({ quarter, disabled = false }) {
     <Button
       variant="outline"
       size="sm"
+      className={className}
       onClick={handleExport}
       disabled={disabled || !quarter}
       isLoading={isExporting}

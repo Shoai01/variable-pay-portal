@@ -233,61 +233,7 @@ export function GradingView() {
         title="Quarterly Performance Grading"
         description="Assign quarterly grades for your assigned team members within the 20-day review period."
         status={windowChip}
-      >
-        {/* Quarter Selector */}
-        <div className="relative">
-          <select
-            aria-label="Select Financial Quarter"
-            value={selectedQuarterId || ""}
-            onChange={(e) => {
-              const qId = parseInt(e.target.value, 10);
-              const targetQ = quarters.find((q) => q.id === qId);
-              if (!targetQ?.is_future) {
-                changeQuarter(qId);
-              }
-            }}
-            className="h-10 pl-3.5 pr-8 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm font-semibold text-[var(--color-text-primary)] focus-ring appearance-none cursor-pointer"
-          >
-            {quarters.map((q) => {
-              const isFuture = Boolean(q.is_future);
-              return (
-                <option
-                  key={q.id}
-                  value={q.id}
-                  disabled={isFuture}
-                  className={
-                    isFuture
-                      ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
-                      : "text-[var(--color-text-primary)]"
-                  }
-                >
-                  {q.financial_year} {q.quarter}
-                  {q.is_current
-                    ? " (Current)"
-                    : isFuture
-                      ? " (Upcoming - Not Open)"
-                      : ""}
-                </option>
-              );
-            })}
-          </select>
-          <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={reload}
-          isLoading={isLoading}
-          icon={RefreshCw}
-        >
-          Refresh
-        </Button>
-
-        {user?.role === "Payroll" && (
-          <ExportGradesButton quarter={quarter} disabled={isLoading} />
-        )}
-      </PageHeader>
+      />
 
       {/* Load failures stay on the page; save results appear as toasts. */}
       {errorMsg && (
@@ -333,7 +279,7 @@ export function GradingView() {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
           <span className="text-xs font-medium text-[var(--color-text-secondary)]">
             Status:
@@ -349,6 +295,65 @@ export function GradingView() {
             <option value="reopened">Reopened</option>
             <option value="submitted">Submitted</option>
           </select>
+
+          {/* Quarter Selector */}
+          <div className="relative">
+            <select
+              aria-label="Select Financial Quarter"
+              value={selectedQuarterId || ""}
+              onChange={(e) => {
+                const qId = parseInt(e.target.value, 10);
+                const targetQ = quarters.find((q) => q.id === qId);
+                if (!targetQ?.is_future) {
+                  changeQuarter(qId);
+                }
+              }}
+              className="h-10 pl-3.5 pr-8 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm font-semibold text-[var(--color-text-primary)] focus-ring appearance-none cursor-pointer"
+            >
+              {quarters.map((q) => {
+                const isFuture = Boolean(q.is_future);
+                return (
+                  <option
+                    key={q.id}
+                    value={q.id}
+                    disabled={isFuture}
+                    className={
+                      isFuture
+                        ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
+                        : "text-[var(--color-text-primary)]"
+                    }
+                  >
+                    {q.financial_year} {q.quarter}
+                    {q.is_current
+                      ? " (Current)"
+                      : isFuture
+                        ? " (Upcoming - Not Open)"
+                        : ""}
+                  </option>
+                );
+              })}
+            </select>
+            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-10"
+            onClick={reload}
+            isLoading={isLoading}
+            icon={RefreshCw}
+          >
+            Refresh
+          </Button>
+
+          {user?.role === "Payroll" && (
+            <ExportGradesButton
+              quarter={quarter}
+              disabled={isLoading}
+              className="h-10"
+            />
+          )}
         </div>
       </div>
 
