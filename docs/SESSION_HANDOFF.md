@@ -12,7 +12,7 @@ Scope cleanup removed the compensation screens and their registered APIs from th
 
 Final grade submission asks the manager to confirm. On the grading sheet, Payroll can now reopen one submitted grade in the selected open window with a required comment of up to 255 characters. The assigned manager sees the comment, can save correction drafts, and locks the grade again by resubmitting. Grade history preserves the prior grade and comment and is linked from the audit event. After-close corrections still require Payroll's decision.
 
-The grading changes are in separate commits on `feature/manager-grading`. Apply migration `f1a5b6c7d8e9` before running the updated backend against an existing database. The Payroll export uses a proposed layout pending approval of the file format, columns, and included grades.
+The grading changes are in separate commits on `feature/manager-grading`. Apply migration `f1a5b6c7d8e9` before running the updated backend against an existing database. The Payroll Excel export includes submitted grades for the selected quarter, the submitter's work email, and the employee's join and exit dates. Payroll reviews the workbook during acceptance testing.
 
 The manual Payroll reminder action now supports optional SMTP delivery for active managers with pending grades in an open window. Apply migration `a2b6c7d8e9f0` for reminder request deduplication. Email stays off until IT supplies the relay and sender. Automatic timing is still open. See the [backend setup](../backend/README.md#grading-reminder-email).
 

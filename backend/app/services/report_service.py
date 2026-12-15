@@ -38,17 +38,19 @@ from app.schemas.report import (
 
 MONEY_PLACES = Decimal("0.01")
 
-# Grading export layout. Proposed, not yet confirmed by Payroll (docs/OPEN_QUESTIONS.md).
 GRADING_EXPORT_STATUSES = ("Submitted",)
 GRADING_EXPORT_COLUMNS = (
     # (header, column width)
     ("EID", 14),
     ("Employee Name", 28),
     ("Manager", 24),
+    ("Manager Work Email", 32),
     ("Quarter", 12),
     ("Grade", 14),
     ("Not Payable Reason", 44),
     ("Submitted On", 16),
+    ("Join Date", 16),
+    ("Exit Date", 16),
 )
 
 
@@ -77,8 +79,8 @@ def _business_date(value: datetime | None) -> date | None:
 def generate_grading_export(db: Session, quarter_id: int, user: User) -> tuple[bytes, str]:
     """Build the Payroll Excel export of one quarter's grades and audit the download.
 
-    "Manager" is whoever submitted the grade, which stays correct if the employee is
-    later reassigned.
+    The manager name and email identify the grade submitter. Employment dates come
+    from the employee record.
     """
     quarter = db.get(Quarter, quarter_id)
     if not quarter:
@@ -111,18 +113,25 @@ def generate_grading_export(db: Session, quarter_id: int, user: User) -> tuple[b
             employee.eid,
             employee.employee_name,
             manager.full_name or manager.username,
+            manager.email,
             quarter_label,
             grade.grade,
             grade.not_payable_reason,
+        )
+        date_values = (
+            _business_date(grade.graded_at),
+            employee.joining_date,
+            employee.exit_date,
         )
         # Control characters would make openpyxl reject the whole file.
         ws.append(
             [
                 *(_sanitize_for_export(ILLEGAL_CHARACTERS_RE.sub("", v or "")) for v in text_values),
-                _business_date(grade.graded_at),
+                *date_values,
             ]
         )
-        ws.cell(row=ws.max_row, column=len(GRADING_EXPORT_COLUMNS)).number_format = "yyyy-mm-dd"
+        for cell in ws[ws.max_row][len(text_values) :]:
+            cell.number_format = "yyyy-mm-dd"
 
     buffer = io.BytesIO()
     wb.save(buffer)

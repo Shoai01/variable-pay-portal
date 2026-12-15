@@ -176,14 +176,21 @@ def _seed_reporting_data(db: Session) -> tuple[Quarter, User, User, Employee]:
 
 
 def _add_graded_employee(
-    db: Session, eid: str, manager: User, quarter: Quarter, **grade_fields: object
+    db: Session,
+    eid: str,
+    manager: User,
+    quarter: Quarter,
+    *,
+    exit_date: date | None = None,
+    **grade_fields: object,
 ) -> None:
     employee = Employee(
         eid=eid,
         employee_name=f"Sample {eid}",
         manager_id=manager.id,
         joining_date=date(2025, 1, 1),
-        is_active=True,
+        exit_date=exit_date,
+        is_active=exit_date is None,
     )
     db.add(employee)
     db.flush()
@@ -201,8 +208,9 @@ def _add_graded_employee(
 def test_grading_export_has_only_the_quarters_submitted_grades(
     client: TestClient, db_session: Session
 ) -> None:
-    quarter, payroll, _, _ = _seed_reporting_data(db_session)
+    quarter, payroll, _, employee = _seed_reporting_data(db_session)
     manager = db_session.query(User).filter(User.username == "manager_rep").one()
+    employee.manager_id = _create_user(db_session, "replacement_mgr", "Manager").id
     other_quarter = Quarter(
         financial_year="FY27",
         quarter="Q2",
@@ -217,6 +225,7 @@ def test_grading_export_has_only_the_quarters_submitted_grades(
         "EMP002",
         manager,
         quarter,
+        exit_date=date(2026, 7, 20),
         grade="Not Payable",
         not_payable_reason="=HYPERLINK(1)\x07 left early",
         status="Submitted",
@@ -226,6 +235,15 @@ def test_grading_export_has_only_the_quarters_submitted_grades(
     _add_graded_employee(db_session, "EMP003", manager, quarter, grade="Grade B", status="Draft")
     _add_graded_employee(
         db_session, "EMP004", manager, other_quarter, grade="Grade C", status="Submitted"
+    )
+    _add_graded_employee(
+        db_session,
+        "EMP005",
+        manager,
+        quarter,
+        grade="Grade A",
+        status="Draft",
+        reopen_comment="Please review this grade.",
     )
 
     _login(client, "payroll_rep")
@@ -239,22 +257,30 @@ def test_grading_export_has_only_the_quarters_submitted_grades(
         "EID",
         "Employee Name",
         "Manager",
+        "Manager Work Email",
         "Quarter",
         "Grade",
         "Not Payable Reason",
         "Submitted On",
+        "Join Date",
+        "Exit Date",
     )
-    by_eid = {row[0]: row for row in rows[1:]}
-    # Drafts and other quarters are left out; formula-leading text is neutralised.
+    by_eid = {row[0]: dict(zip(rows[0], row, strict=True)) for row in rows[1:]}
     assert set(by_eid) == {"'=EMP001", "EMP002"}
-    assert by_eid["'=EMP001"][1] == "'@Malicious Formula User"
-    assert by_eid["EMP002"][2:6] == (
-        "Manager Rep",
-        "FY27 Q1",
-        "Not Payable",
-        "'=HYPERLINK(1) left early",
-    )
-    assert by_eid["EMP002"][6].date() == date(2026, 7, 11)
+    reassigned = by_eid["'=EMP001"]
+    assert reassigned["Employee Name"] == "'@Malicious Formula User"
+    assert reassigned["Manager"] == "Manager Rep"
+    assert reassigned["Manager Work Email"] == manager.email
+    assert reassigned["Exit Date"] is None
+    exited = by_eid["EMP002"]
+    assert exited["Manager"] == "Manager Rep"
+    assert exited["Manager Work Email"] == manager.email
+    assert exited["Quarter"] == "FY27 Q1"
+    assert exited["Grade"] == "Not Payable"
+    assert exited["Not Payable Reason"] == "'=HYPERLINK(1) left early"
+    assert exited["Submitted On"].date() == date(2026, 7, 11)
+    assert exited["Join Date"].date() == date(2025, 1, 1)
+    assert exited["Exit Date"].date() == date(2026, 7, 20)
     assert all(cell.data_type != "f" for row in sheet.iter_rows() for cell in row)
 
     audit = db_session.query(AuditLog).filter(AuditLog.action == "grading_export_downloaded").one()

@@ -7,7 +7,7 @@ Track ownership and progress on `feature/manager-grading`. Use the [implementati
 | 1 | Retire out-of-scope screens and APIs | Codex | Complete in `2a13a6a`. Frontend and backend suites passed and the production build succeeded. |
 | 2 | Confirm final grade submission | Claude | Complete in `9b42f26`. Review added a check that the saved grades match the confirmation. All 16 grading view tests passed. |
 | 3 | Reopen one employee grade with a required Payroll comment | Codex | Complete for open grading windows in `c363373`. PostgreSQL tests covered concurrent reopening, schema, and audit history. After-close corrections await Payroll's decision. |
-| 4 | Prepare the Payroll grading export | Claude | Reviewed and tested as a draft. Sample at `sample_data/grading_export_sample.xlsx`. Waiting for Payroll to confirm the file format, columns, and included grade statuses. |
+| 4 | Prepare the Payroll grading export | Claude and Codex | The Excel export includes submitted grades, Manager Work Email, Join Date, and Exit Date. Payroll reviews it during acceptance testing. |
 | 5 | Add Google and Microsoft SSO for managers | Codex | Implemented with signed mock providers. Invitations bind each active Manager to an approved directory identity. IT registration and live verification are pending. See [setup and verification](MANAGER_SSO.md). |
 | 6 | Deliver email reminders | Codex | Manual Payroll delivery committed in `ea4328f`, with email disabled by default. Live relay validation and automatic timing are pending. |
 | 7 | Validate employee registration against the approved workbook | Claude | Planned. Prashant Desai needs to provide the Excel template. |

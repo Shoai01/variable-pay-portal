@@ -31,7 +31,7 @@ Start the external setup below alongside step 1. Once scope cleanup passes its c
 | Owner | Needed | Used by |
 | --- | --- | --- |
 | Payroll | Confirm whether an individual submitted grade can be reopened after the quarter window closes. | Step 3 |
-| Payroll | Confirm export format and columns, and which grade statuses to include. Confirm reminder recipients, triggers, and cadence. | Steps 4 and 6 |
+| Payroll | Review the grading workbook during acceptance testing. Confirm reminder recipients, triggers, and cadence. | Steps 6 and 9 |
 | IT | Provide Google and Microsoft app registrations, approved manager account matching rules, test accounts for each provider, and an approved email relay and sender. | Steps 5 and 6 |
 | Prashant Desai | Provide the employee registration Excel template. | Step 7 |
 | Finance and IT | Assess Finance server feasibility and confirm the test environment, HTTPS URL, deployment access, database, and ability to reach the SSO providers and email relay. | Steps 5, 6, and 10 |
@@ -63,10 +63,9 @@ Start the external setup below alongside step 1. Once scope cleanup passes its c
 
 ### 4. Add the Payroll grading export
 
-- [ ] After Payroll confirms the format and columns, add a quarter-based export of grading records. Proposed fields are employee ID and name, manager, quarter, grade, `Not Payable` reason, and submission date. Reuse safe spreadsheet serialization where possible.
-- Add a download action in the Payroll grading or reports view. Start with the [reports router](../backend/app/api/v1/reports.py) and [report service](../backend/app/services/report_service.py).
-- Done when exported rows match the selected quarter and approved status rules, spreadsheet formula-leading values are handled safely, and Manager and Admin access is denied.
-- Built with the proposed layout (submitted grades only): **Export Grades** on the Payroll grading screen. A sample with made-up data is at `sample_data/grading_export_sample.xlsx` (not in git). Stays unchecked until Payroll confirms the format, columns, and statuses.
+- [x] Provide **Export Grades** on the Payroll grading screen. The Excel file includes EID, Employee Name, Manager, Manager Work Email, Quarter, Grade, Not Payable Reason, Submitted On, Join Date, and Exit Date. The manager fields identify the grade submitter. Exit Date stays blank when the employee record has no exit date.
+- Export only submitted grades for the selected quarter. Continue to neutralize formula-leading text and enforce Payroll-only access. See the [reports router](../backend/app/api/v1/reports.py) and [report service](../backend/app/services/report_service.py).
+- Payroll reviews the workbook during acceptance testing.
 
 ### 5. Add Google and Microsoft SSO for managers
 

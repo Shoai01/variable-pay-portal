@@ -18,7 +18,7 @@
 - [ ] Can Payroll reopen an individual submitted grade after the grading window closes? Reopening and correction currently require an open window. If Payroll approves after-close corrections, confirm the correction deadline and how Payroll ends the exception.
 - [ ] Is there an approval step?
 - [ ] Dashboard metrics? For grading emails, confirm whether to send automatically when a window opens or before its deadline, and confirm the schedule and any recipient rules beyond active managers with pending grades. The manual Payroll action uses the existing open-window eligibility rules.
-- [ ] Confirm grading export format, columns and included grade statuses. Built as a proposal: Excel (.xlsx); EID, Employee Name, Manager (whoever submitted the grade), Quarter, Grade, Not Payable Reason, Submitted On (Asia/Kolkata date); submitted grades only.
+- [ ] Confirm during acceptance testing that the quarter-based Excel export meets Payroll's workflow. It includes submitted grades, the submitter's work email, and the employee's join and exit dates.
 
 ## Data
 - [ ] Excel import: insert/update, update-only, or replacement?
