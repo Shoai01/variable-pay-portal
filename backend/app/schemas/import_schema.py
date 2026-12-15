@@ -9,6 +9,7 @@ class EmployeeRowPreview(BaseModel):
     resignation_date: str | None = None
     exit_date: str | None = None
     manager: str | None = None
+    manager_email: str | None = None
     is_valid: bool = True
     errors: list[str] = Field(default_factory=list)
     action: str = "create"  # "create" | "update"
@@ -31,6 +32,7 @@ class ImportCommitRow(BaseModel):
     resignation_date: str | None = None
     exit_date: str | None = None
     manager: str | None = None
+    manager_email: str | None = None
 
 
 class ImportCommitRequest(BaseModel):

@@ -2,6 +2,7 @@ import io
 from collections.abc import Generator
 from datetime import date
 
+import openpyxl
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -554,3 +555,115 @@ def test_create_single_employee_requires_csrf(test_app: FastAPI, db_session: Ses
     }
     res = client.post("/api/v1/employees", json=payload)
     assert res.status_code == 403
+
+
+TEMPLATE_HEADINGS = [
+    "Employee ID",
+    "Employee Name",
+    "Employee email ID",
+    "Employee Mobile No.",
+    "Manager name",
+    "Manager email ID",
+    "Manager Mobile No.",
+    "Payroll Grade",
+    "Category",
+    "CTC band",
+    "Grade",
+    "DESIGNATION",
+    "DEPARTMENT",
+    "JOIN DATE",
+    "Separation Requested On",
+    "Exit date as per Darwin",
+    "No. of worked days during Qtr.",
+]
+
+
+def _template_workbook() -> bytes:
+    """Synthetic copy of the Sheet1 layout: headings on row 2, hints and lists below."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Sheet1"
+    ws.append([])
+    ws.append(TEMPLATE_HEADINGS)
+    hint = "As per list"
+    ws.append(
+        [hint, hint, None, None, None, None, None, "L3P/L3C", "NonManager", "Manager"]
+        + ["Manager", hint, hint, hint, hint, hint, hint]
+    )
+    ws.append([None] * 7 + ["L4P/L4C", "Manager", "Elite", "A"])
+    ws.append(
+        ["AE301", "Test Employee", "employee@example.com", "9000000001", "Sheet Manager Name"]
+        + ["lead@example.com", "9000000002", "M1P/M1C", "NonManager", "05-10L", None]
+        + ["Engineer", "Delivery", date(2025, 1, 6), date(2026, 11, 1), date(2027, 1, 30), 60]
+    )
+    other = wb.create_sheet("Sheet2")
+    other.append(["Qtr", "Target - Revenue"])
+    wb.active = 1
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
+def _preview(client: TestClient, filename: str, content: bytes):
+    return client.post(
+        "/api/v1/imports/preview",
+        files={"file": (filename, io.BytesIO(content), "application/octet-stream")},
+    )
+
+
+def test_import_preview_accepts_variable_pay_template(authenticated_client: TestClient) -> None:
+    res = _preview(authenticated_client, "template.xlsx", _template_workbook())
+
+    assert res.status_code == 200
+    preview = res.json()
+    assert preview["total_rows"] == 1
+    assert preview["valid_rows"] == 1
+    row = preview["rows"][0]
+    assert row["row_number"] == 5
+    assert row["eid"] == "AE301"
+    assert row["employee_name"] == "Test Employee"
+    assert row["manager"] == "Sheet Manager Name"
+    assert row["manager_email"] == "lead@example.com"
+    assert row["joining_date"] == "2025-01-06"
+    assert row["resignation_date"] == "2026-11-01"
+    assert row["exit_date"] == "2027-01-30"
+
+
+def test_import_commit_links_manager_by_email_before_name(
+    authenticated_client: TestClient, db_session: Session
+) -> None:
+    by_email = User(
+        username="lead", full_name="Team Lead", email="lead@example.com", role="Manager"
+    )
+    same_name = User(
+        username="other",
+        full_name="Sheet Manager Name",
+        email="other@example.com",
+        role="Manager",
+    )
+    db_session.add_all([by_email, same_name])
+    db_session.commit()
+    preview = _preview(authenticated_client, "template.xlsx", _template_workbook()).json()
+
+    res = authenticated_client.post("/api/v1/imports/commit", json={"rows": preview["rows"]})
+
+    assert res.status_code == 200
+    employee = db_session.query(Employee).filter(Employee.eid == "AE301").one()
+    assert employee.manager_id == by_email.id
+    assert employee.raw_manager_name == "Sheet Manager Name"
+
+
+@pytest.mark.parametrize(
+    ("csv_content", "message"),
+    [
+        ("EID,Employee Name,Manager,Manager name\nAE1,A,x,y\n", "Keep only one"),
+        ("Code,Title\nAE1,A\n", "Could not find the column headings"),
+    ],
+)
+def test_import_preview_rejects_unusable_headings(
+    authenticated_client: TestClient, csv_content: str, message: str
+) -> None:
+    res = _preview(authenticated_client, "employees.csv", csv_content.encode())
+
+    assert res.status_code == 400
+    assert message in res.text

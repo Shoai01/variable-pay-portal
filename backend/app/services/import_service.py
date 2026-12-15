@@ -20,6 +20,33 @@ from app.schemas.import_schema import (
 
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_ROW_COUNT = 5000
+HEADER_SCAN_ROWS = 10
+TEMPLATE_PLACEHOLDER = "as per list"
+
+# Column names are matched exactly, ignoring case, spaces and punctuation. Loose matching
+# let "Manager name" overwrite the employee name. Columns not listed here are ignored.
+HEADER_FIELDS = {
+    "eid": "eid",
+    "empid": "eid",
+    "employeeid": "eid",
+    "employeenumber": "eid",
+    "name": "employee_name",
+    "employeename": "employee_name",
+    "joinedon": "joining_date",
+    "joindate": "joining_date",
+    "joiningdate": "joining_date",
+    "dateofjoining": "joining_date",
+    "resignedon": "resignation_date",
+    "resignationdate": "resignation_date",
+    "separationrequestedon": "resignation_date",
+    "exiton": "exit_date",
+    "exitdate": "exit_date",
+    "exitdateasperdarwin": "exit_date",
+    "manager": "manager",
+    "managername": "manager",
+    "manageremail": "manager_email",
+    "manageremailid": "manager_email",
+}
 
 
 def _parse_date(val: object) -> date | None:
@@ -58,21 +85,86 @@ def _parse_date(val: object) -> date | None:
     raise ValueError(f"Invalid date format: '{val_str}'")
 
 
-def _normalize_header(header: str) -> str:
-    cleaned = re.sub(r"[^a-zA-Z0-9]", "", str(header).lower())
-    if "eid" in cleaned or "empid" in cleaned or "employeenumber" in cleaned:
-        return "eid"
-    if "name" in cleaned:
-        return "employee_name"
-    if "join" in cleaned:
-        return "joining_date"
-    if "resign" in cleaned:
-        return "resignation_date"
-    if "exit" in cleaned:
-        return "exit_date"
-    if "manager" in cleaned:
-        return "manager"
-    return cleaned
+def _normalize_header(header: object) -> str | None:
+    """Return the employee field a column heading stands for, or None if it is not used."""
+    if header is None:
+        return None
+    return HEADER_FIELDS.get(re.sub(r"[^a-z0-9]", "", str(header).lower()))
+
+
+def _find_header_row(rows: list[tuple[object, ...]]) -> int | None:
+    """Index of the first row near the top that has both an EID and a name column."""
+    for index, row in enumerate(rows[:HEADER_SCAN_ROWS]):
+        fields = {_normalize_header(cell) for cell in row}
+        if {"eid", "employee_name"} <= fields:
+            return index
+    return None
+
+
+def _extract_records(rows: list[tuple[object, ...]]) -> list[tuple[int, dict[str, object]]]:
+    """Turn sheet rows into (row number, field values) pairs, starting below the header."""
+    header_index = _find_header_row(rows)
+    if header_index is None:
+        raise BadRequestError(
+            "Could not find the column headings. The first "
+            f"{HEADER_SCAN_ROWS} rows need an Employee ID and an Employee Name column."
+        )
+
+    columns: dict[str, int] = {}
+    for position, heading in enumerate(rows[header_index]):
+        field = _normalize_header(heading)
+        if field is None:
+            continue
+        if field in columns:
+            first = rows[header_index][columns[field]]
+            raise BadRequestError(
+                f"Columns '{first}' and '{heading}' hold the same information. Keep only one."
+            )
+        columns[field] = position
+
+    records: list[tuple[int, dict[str, object]]] = []
+    for row_number, row in enumerate(rows[header_index + 1 :], start=header_index + 2):
+        values = {
+            field: row[position] if position < len(row) and row[position] is not None else ""
+            for field, position in columns.items()
+        }
+        # Skip blank rows, template hint rows and rows that only fill unused columns
+        # (the Sheet1 template keeps its lists of allowed values below the header).
+        texts = {str(value).strip().lower() for value in values.values()}
+        if texts <= {"", TEMPLATE_PLACEHOLDER}:
+            continue
+        records.append((row_number, values))
+    return records
+
+
+def _read_workbook_rows(file_bytes: bytes) -> list[tuple[object, ...]]:
+    """Rows of the sheet that holds the employee list, preferring the active sheet."""
+    wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
+    try:
+        active = wb.active
+        if active is None:
+            raise BadRequestError("The Excel workbook contains no active sheets.")
+        active_rows = list(active.iter_rows(values_only=True))
+        if _find_header_row(active_rows) is not None:
+            return active_rows
+
+        matches: list[tuple[str, list[tuple[object, ...]]]] = []
+        for sheet in wb.worksheets:
+            if sheet.title == active.title or sheet.sheet_state != "visible":
+                continue
+            rows = list(sheet.iter_rows(values_only=True))
+            if _find_header_row(rows) is not None:
+                matches.append((sheet.title, rows))
+
+        if len(matches) > 1:
+            names = ", ".join(title for title, _ in matches)
+            raise BadRequestError(
+                f"More than one sheet has employee columns ({names}). "
+                "Open the one to import, save the file and upload it again."
+            )
+        return matches[0][1] if matches else active_rows
+    finally:
+        wb.close()
 
 
 def parse_and_validate_import(
@@ -83,9 +175,9 @@ def parse_and_validate_import(
     if len(file_bytes) > MAX_FILE_SIZE_BYTES:
         raise BadRequestError("File exceeds the 5MB upload limit.")
 
-    raw_rows: list[dict[str, object]] = []
     is_csv = filename.lower().endswith(".csv")
     is_xlsx = filename.lower().endswith((".xlsx", ".xlsm"))
+    sheet_rows: list[tuple[object, ...]]
 
     if not (is_csv or is_xlsx):
         raise BadRequestError("Unsupported file type. Please upload a .xlsx or .csv file.")
@@ -99,48 +191,24 @@ def parse_and_validate_import(
             except Exception as e:
                 raise BadRequestError(f"Unable to decode CSV file: {e}") from e
 
-        reader = csv.reader(io.StringIO(text))
-        rows_list = list(reader)
-        if not rows_list:
+        sheet_rows = [tuple(row) for row in csv.reader(io.StringIO(text))]
+        if not sheet_rows:
             raise BadRequestError("The uploaded CSV file is empty.")
-
-        headers = [_normalize_header(h) for h in rows_list[0]]
-        for row in rows_list[1:]:
-            if not any(cell.strip() for cell in row):
-                continue  # skip completely blank rows
-            row_dict = {
-                headers[i]: row[i].strip() if i < len(row) else "" for i in range(len(headers))
-            }
-            raw_rows.append(row_dict)
-
-    elif is_xlsx:
+    else:
         try:
-            wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
-            sheet = wb.active
-            if sheet is None:
-                raise BadRequestError("The Excel workbook contains no active sheets.")
-            excel_rows = list(sheet.iter_rows(values_only=True))
-            if not excel_rows:
-                raise BadRequestError("The uploaded Excel sheet is empty.")
-
-            headers = [_normalize_header(h) for h in excel_rows[0] if h is not None]
-            for row in excel_rows[1:]:
-                if not any(cell is not None for cell in row):
-                    continue
-                row_dict = {
-                    headers[i]: row[i] if i < len(row) and row[i] is not None else ""
-                    for i in range(len(headers))
-                }
-                raw_rows.append(row_dict)
-            wb.close()
+            sheet_rows = _read_workbook_rows(file_bytes)
+        except BadRequestError:
+            raise
         except Exception as e:
-            if isinstance(e, BadRequestError):
-                raise
             raise BadRequestError(f"Unable to read Excel workbook: {e}") from e
+        if not sheet_rows:
+            raise BadRequestError("The uploaded Excel sheet is empty.")
 
-    if len(raw_rows) > MAX_ROW_COUNT:
+    records = _extract_records(sheet_rows)
+
+    if len(records) > MAX_ROW_COUNT:
         raise BadRequestError(
-            f"File contains {len(raw_rows)} rows. Maximum allowed is {MAX_ROW_COUNT}."
+            f"File contains {len(records)} rows. Maximum allowed is {MAX_ROW_COUNT}."
         )
 
     # Pre-fetch existing EIDs to categorize creates vs updates
@@ -153,13 +221,14 @@ def parse_and_validate_import(
     creates_count = 0
     updates_count = 0
 
-    for idx, row in enumerate(raw_rows, start=2):  # row 1 is header
+    for idx, row in records:
         eid_val = str(row.get("eid", "")).strip()
         name_val = str(row.get("employee_name", "")).strip()
         joining_val = row.get("joining_date")
         resignation_val = row.get("resignation_date")
         exit_val = row.get("exit_date")
         manager_val = str(row.get("manager", "")).strip() or None
+        manager_email_val = str(row.get("manager_email", "")).strip() or None
 
         errors: list[str] = []
 
@@ -224,6 +293,7 @@ def parse_and_validate_import(
                 resignation_date=resignation_str,
                 exit_date=exit_str,
                 manager=manager_val,
+                manager_email=manager_email_val,
                 is_valid=is_valid,
                 errors=errors,
                 action=action,
@@ -252,6 +322,7 @@ def commit_employee_import(
     # Cache users for manager lookup (match by username, full name, or email)
     all_users = db.execute(select(User.id, User.username, User.full_name, User.email)).all()
     user_by_name = {}
+    user_by_email = {}
     for uid, u_name, f_name, u_email in all_users:
         if u_name:
             user_by_name[u_name.strip().lower()] = uid
@@ -259,6 +330,7 @@ def commit_employee_import(
             user_by_name[f_name.strip().lower()] = uid
         if u_email:
             user_by_name[u_email.strip().lower()] = uid
+            user_by_email[u_email.strip().lower()] = uid
 
     inserted_count = 0
     updated_count = 0
@@ -270,12 +342,17 @@ def commit_employee_import(
             resignation = _parse_date(row.resignation_date) if row.resignation_date else None
             exit_d = _parse_date(row.exit_date) if row.exit_date else None
 
-            manager_id = None
-            if row.manager:
-                manager_key = row.manager.strip().lower()
-                manager_id = user_by_name.get(manager_key)
+            manager_name = row.manager.strip() if row.manager else None
+            manager_email = row.manager_email.strip() if row.manager_email else None
 
-            raw_mgr = row.manager.strip() if row.manager else None
+            # Email identifies one person, so try it before the name.
+            manager_id = None
+            if manager_email:
+                manager_id = user_by_email.get(manager_email.lower())
+            if manager_id is None and manager_name:
+                manager_id = user_by_name.get(manager_name.lower())
+
+            raw_mgr = manager_name or manager_email
             is_active = exit_d is None
 
             existing = db.scalar(select(Employee).where(Employee.eid == row.eid))

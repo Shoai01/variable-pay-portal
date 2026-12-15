@@ -103,6 +103,7 @@ export function EmployeeImportModal({
         resignation_date: r.resignation_date,
         exit_date: r.exit_date,
         manager: r.manager,
+        manager_email: r.manager_email,
       }));
 
     if (validRows.length === 0) {
@@ -202,6 +203,11 @@ export function EmployeeImportModal({
               </p>
               <p className="font-mono text-[11px] text-slate-600">
                 EID, Employee Name, Joined on, Resigned on, Exit on, Manager
+              </p>
+              <p className="text-[11px] text-slate-500">
+                The Variable Pay template headings (Employee ID, Manager name,
+                Manager email ID, JOIN DATE, Separation Requested On, Exit date
+                as per Darwin) also work. Other columns are not imported.
               </p>
               <p className="text-[11px] text-slate-500">
                 Existing grades are never modified or erased by an employee

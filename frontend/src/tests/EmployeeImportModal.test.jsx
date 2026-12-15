@@ -92,6 +92,7 @@ describe("EmployeeImportModal Component", () => {
         employee_name: `Import Person ${n}`,
         joining_date: "2024-01-01",
         manager: null,
+        manager_email: "lead@example.com",
         is_valid: true,
         errors: [],
         action: "create",
@@ -137,5 +138,8 @@ describe("EmployeeImportModal Component", () => {
     );
     await waitFor(() => expect(employeeApi.commitImport).toHaveBeenCalled());
     expect(employeeApi.commitImport.mock.calls[0][0]).toHaveLength(25);
+    expect(employeeApi.commitImport.mock.calls[0][0][0].manager_email).toBe(
+      "lead@example.com",
+    );
   });
 });
