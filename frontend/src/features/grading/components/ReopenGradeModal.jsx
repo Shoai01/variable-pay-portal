@@ -44,7 +44,7 @@ export function ReopenGradeModal({
       maxWidth="max-w-lg"
     >
       <form className="space-y-4" onSubmit={submit}>
-        <p className="text-sm text-[var(--color-text-secondary)]">
+        <p className="text-sm text-content-secondary">
           The assigned manager can correct this grade and resubmit it while the
           window is open. They will see your comment on the grading sheet.
         </p>
@@ -62,7 +62,7 @@ export function ReopenGradeModal({
             maxLength={MAX_COMMENT_LENGTH}
             rows={4}
             readOnly={isSubmitting}
-            className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] px-3 py-2 text-sm focus-ring"
+            className="w-full rounded-md border border-line-strong bg-surface-input px-3 py-2 text-sm focus-ring"
           />
         </div>
         <div className="flex justify-end gap-2">

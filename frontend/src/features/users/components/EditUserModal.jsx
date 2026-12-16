@@ -113,7 +113,7 @@ export function EditUserModal({
     >
       <div className="space-y-4">
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-200">
+        <div className="flex border-b border-line">
           <button
             type="button"
             onClick={() => {
@@ -122,8 +122,8 @@ export function EditUserModal({
             }}
             className={`pb-2.5 px-4 text-xs font-semibold border-b-2 transition-colors ${
               activeTab === "profile"
-                ? "border-[var(--color-brand-orange)] text-[var(--color-brand-orange)]"
-                : "border-transparent text-slate-500 hover:text-slate-700"
+                ? "border-brand text-brand-fg"
+                : "border-transparent text-content-muted hover:text-content-primary"
             }`}
           >
             Profile & Permissions
@@ -136,8 +136,8 @@ export function EditUserModal({
             }}
             className={`pb-2.5 px-4 text-xs font-semibold border-b-2 transition-colors ${
               activeTab === "password"
-                ? "border-[var(--color-brand-orange)] text-[var(--color-brand-orange)]"
-                : "border-transparent text-slate-500 hover:text-slate-700"
+                ? "border-brand text-brand-fg"
+                : "border-transparent text-content-muted hover:text-content-primary"
             }`}
           >
             Reset Password
@@ -174,7 +174,7 @@ export function EditUserModal({
             <div className="space-y-1.5">
               <label
                 htmlFor="edit-role"
-                className="block text-sm font-medium text-slate-800"
+                className="block text-sm font-medium text-content-primary"
               >
                 Role
               </label>
@@ -183,7 +183,7 @@ export function EditUserModal({
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 disabled={isSubmitting}
-                className="block w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-ring"
+                className="block w-full h-11 rounded-md border border-line-strong bg-surface-panel px-3 text-sm text-content-primary focus-ring"
               >
                 <option value="Manager">Manager (Quarterly Grading)</option>
                 <option value="Payroll">
@@ -200,13 +200,13 @@ export function EditUserModal({
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
                   disabled={isSubmitting}
-                  className="w-4 h-4 rounded text-[var(--color-brand-orange)] border-slate-300 focus:ring-[var(--color-brand-orange)]"
+                  className="w-4 h-4 rounded text-brand-fg border-line-strong focus:ring-brand"
                 />
                 <div>
-                  <span className="text-sm font-medium text-slate-900">
+                  <span className="text-sm font-medium text-content-primary">
                     Account Active
                   </span>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-content-muted">
                     Deactivating revokes all active sessions immediately and
                     prevents future logins.
                   </p>
@@ -214,7 +214,7 @@ export function EditUserModal({
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-line">
               <Button
                 variant="ghost"
                 size="sm"
@@ -238,8 +238,8 @@ export function EditUserModal({
         {/* TAB 2: Reset Password */}
         {activeTab === "password" && (
           <form onSubmit={handleResetPassword} className="space-y-4">
-            <div className="p-3 bg-amber-50 rounded-md border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+            <div className="p-3 bg-status-warning/10 rounded-md border border-status-warning/30 text-xs text-status-warning-fg flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-status-warning-fg" />
               <span>
                 Resetting the password will immediately revoke all current
                 sessions for this user.
@@ -264,7 +264,7 @@ export function EditUserModal({
               disabled={isSubmitting}
             />
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-line">
               <Button
                 variant="ghost"
                 size="sm"

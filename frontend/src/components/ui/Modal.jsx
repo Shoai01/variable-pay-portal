@@ -47,7 +47,7 @@ export function Modal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-[rgb(var(--overlay))] backdrop-blur-[2px] animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -57,7 +57,7 @@ export function Modal({
         <div
           ref={modalRef}
           className={cn(
-            "relative w-full transform rounded-lg bg-[var(--color-bg-panel)] border border-[var(--color-border)] text-left shadow-xl transition-all sm:my-8",
+            "relative w-full rounded-xl bg-surface-panel border border-line text-left shadow-pop sm:my-8 animate-scale-in",
             maxWidth,
             className,
           )}
@@ -65,18 +65,18 @@ export function Modal({
         >
           {/* Header */}
           {(title || onClose) && (
-            <div className="flex items-start justify-between border-b border-[var(--color-border)] px-6 py-4">
-              <div>
+            <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+              <div className="min-w-0">
                 {title && (
                   <h3
                     id="modal-title"
-                    className="text-lg font-semibold text-[var(--color-text-primary)]"
+                    className="text-lg font-semibold tracking-tight text-content-primary"
                   >
                     {title}
                   </h3>
                 )}
                 {description && (
-                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  <p className="mt-1 text-sm text-content-muted">
                     {description}
                   </p>
                 )}
@@ -86,7 +86,7 @@ export function Modal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close dialog"
-                  className="rounded-md p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] focus-ring transition-colors"
+                  className="-mr-2 -mt-1 shrink-0 rounded-md p-1.5 text-content-muted hover:text-content-primary hover:bg-surface-sunken focus-ring transition-colors"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>

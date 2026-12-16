@@ -81,9 +81,9 @@ describe("DataTable Primitive Component", () => {
       "tracking-wider",
       "whitespace-nowrap",
     );
-    expect(header.closest("tr")).toHaveClass("bg-slate-50/70");
+    expect(header.closest("tr")).toHaveClass("bg-surface-sunken");
     const card = header.closest("table").parentElement.parentElement;
-    expect(card).toHaveClass("rounded-lg", "shadow-sm", "overflow-hidden");
+    expect(card).toHaveClass("rounded-lg", "shadow-card", "overflow-hidden");
     // The footer sits inside the same card, below a rule, not floating under it.
     expect(card).toContainElement(screen.getByText(/Page 1 of 1/));
   });

@@ -142,9 +142,9 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
         <div>
           <label
             htmlFor="enroll-eid"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold uppercase tracking-wider text-content-secondary mb-1"
           >
-            Employee ID (EID) <span className="text-red-500">*</span>
+            Employee ID (EID) <span className="text-status-error-fg">*</span>
           </label>
           <Input
             id="enroll-eid"
@@ -161,7 +161,7 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
             aria-describedby={formErrors.eid ? "enroll-eid-err" : undefined}
           />
           {formErrors.eid && (
-            <p id="enroll-eid-err" className="text-xs text-red-600 mt-1">
+            <p id="enroll-eid-err" className="text-xs text-status-error-fg mt-1">
               {formErrors.eid}
             </p>
           )}
@@ -171,9 +171,9 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
         <div>
           <label
             htmlFor="enroll-name"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold uppercase tracking-wider text-content-secondary mb-1"
           >
-            Full Name <span className="text-red-500">*</span>
+            Full Name <span className="text-status-error-fg">*</span>
           </label>
           <Input
             id="enroll-name"
@@ -192,7 +192,7 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
             }
           />
           {formErrors.employeeName && (
-            <p id="enroll-name-err" className="text-xs text-red-600 mt-1">
+            <p id="enroll-name-err" className="text-xs text-status-error-fg mt-1">
               {formErrors.employeeName}
             </p>
           )}
@@ -202,9 +202,9 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
         <div>
           <label
             htmlFor="enroll-joining-date"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold uppercase tracking-wider text-content-secondary mb-1"
           >
-            Joining Date <span className="text-red-500">*</span>
+            Joining Date <span className="text-status-error-fg">*</span>
           </label>
           <Input
             id="enroll-joining-date"
@@ -223,7 +223,7 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
             }
           />
           {formErrors.joiningDate && (
-            <p id="enroll-joining-err" className="text-xs text-red-600 mt-1">
+            <p id="enroll-joining-err" className="text-xs text-status-error-fg mt-1">
               {formErrors.joiningDate}
             </p>
           )}
@@ -233,7 +233,7 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
         <div>
           <label
             htmlFor="enroll-manager"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold uppercase tracking-wider text-content-secondary mb-1"
           >
             Reporting Manager (Optional)
           </label>
@@ -242,7 +242,7 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
             value={managerId}
             onChange={(e) => setManagerId(e.target.value)}
             disabled={isLoadingManagers}
-            className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm text-[var(--color-text-primary)] focus-ring"
+            className="w-full h-10 px-3 rounded-md border border-line-strong bg-surface-input text-sm text-content-primary focus-ring"
           >
             <option value="">None (Unassigned / Pending Alignment)</option>
             {managers.map((m) => (
@@ -251,7 +251,7 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
               </option>
             ))}
           </select>
-          <p className="text-[11px] text-[var(--color-text-muted)] mt-1">
+          <p className="text-xs text-content-muted mt-1">
             The assigned manager grades this employee each quarter.
           </p>
         </div>
@@ -264,20 +264,20 @@ export function CreateEmployeeModal({ isOpen, onClose, onSuccess }) {
               id="enroll-is-active"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
+              className="h-4 w-4 rounded border-line-strong text-brand-primary focus:ring-brand-primary"
             />
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            <span className="text-sm font-medium text-content-secondary">
               Active Employee
             </span>
           </label>
-          <p className="text-[11px] text-[var(--color-text-muted)] ml-6">
+          <p className="text-xs text-content-muted ml-6">
             Inactive employees are excluded from active quarterly grading
             cycles.
           </p>
         </div>
 
         {/* Modal Action Buttons */}
-        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[var(--color-border)]">
+        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-line">
           <Button
             type="button"
             variant="outline"

@@ -160,7 +160,7 @@ export function CompanyPerformanceView() {
           type="button"
           onClick={fetchData}
           disabled={isLoading}
-          className="p-2 border border-[var(--color-border)] rounded-lg hover:bg-[var(--color-bg-panel-hover)] text-[var(--color-text-secondary)] transition-colors focus-ring"
+          className="p-2 border border-line rounded-lg hover:bg-surface-raised text-content-secondary transition-colors focus-ring"
           title="Refresh Data"
           aria-label="Refresh Data"
         >
@@ -169,7 +169,7 @@ export function CompanyPerformanceView() {
         <button
           type="button"
           onClick={openAddModal}
-          className="px-4 py-2 bg-[#F26522] hover:bg-[#d95314] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring"
+          className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring"
         >
           <Plus className="w-4 h-4" />
           <span>Record Performance</span>
@@ -220,7 +220,7 @@ export function CompanyPerformanceView() {
 
       {/* Load failures stay on the page; save results appear as toasts. */}
       {error && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-center justify-between text-xs sm:text-sm text-rose-600 dark:text-rose-400">
+        <div className="p-3 bg-status-error/10 border border-status-error/30 rounded-lg flex items-center justify-between text-xs sm:text-sm text-status-error-fg">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -228,7 +228,7 @@ export function CompanyPerformanceView() {
           <button
             type="button"
             onClick={clearMessages}
-            className="text-rose-700 dark:text-rose-300 hover:opacity-75 focus-ring"
+            className="text-status-error-fg hover:opacity-75 focus-ring"
             aria-label="Dismiss error"
           >
             <X className="w-4 h-4" />
@@ -237,11 +237,11 @@ export function CompanyPerformanceView() {
       )}
 
       {/* Filters Toolbar */}
-      <div className="bg-[var(--color-bg-panel)] border border-[var(--color-border)] rounded-lg p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-sm">
+      <div className="bg-surface-panel border border-line rounded-lg p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2">
           <label
             htmlFor="fy-filter"
-            className="text-xs font-semibold text-[var(--color-text-secondary)] whitespace-nowrap"
+            className="text-xs font-semibold text-content-secondary whitespace-nowrap"
           >
             Financial Year:
           </label>
@@ -249,7 +249,7 @@ export function CompanyPerformanceView() {
             id="fy-filter"
             value={financialYear}
             onChange={(e) => setFinancialYear(e.target.value)}
-            className="bg-[var(--color-bg-app)] border border-[var(--color-border)] rounded-lg px-3 py-1.5 text-xs text-[var(--color-text-primary)] focus-ring"
+            className="bg-surface-input border border-line-strong rounded-lg px-3 py-1.5 text-xs text-content-primary focus-ring"
           >
             <option value="">All Financial Years</option>
             {distinctYears.map((fy) => (
@@ -259,7 +259,7 @@ export function CompanyPerformanceView() {
             ))}
           </select>
         </div>
-        <div className="text-xs text-[var(--color-text-secondary)] font-medium">
+        <div className="text-xs text-content-secondary font-medium">
           Showing {items.length} {items.length === 1 ? "entry" : "entries"}
         </div>
       </div>
@@ -284,10 +284,10 @@ export function CompanyPerformanceView() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-12 text-center text-slate-500"
+                    className="px-4 py-12 text-center text-content-muted"
                   >
                     <div className="inline-flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-slate-300 border-t-[#F26522] rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-line-strong border-t-brand rounded-full animate-spin" />
                       <span>Loading company performance records...</span>
                     </div>
                   </td>
@@ -296,14 +296,14 @@ export function CompanyPerformanceView() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-12 text-center text-slate-500"
+                    className="px-4 py-12 text-center text-content-muted"
                   >
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <Layers className="w-8 h-8 text-slate-400" />
-                      <span className="font-semibold text-slate-600 dark:text-slate-400">
+                      <Layers className="w-8 h-8 text-content-muted" />
+                      <span className="font-semibold text-content-secondary">
                         No company performance records found.
                       </span>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-content-muted">
                         Click "Record Performance" above to register achievement
                         for a quarter.
                       </p>
@@ -316,10 +316,10 @@ export function CompanyPerformanceView() {
                   const isExceeded = pct >= 100;
                   return (
                     <tr key={item.id} className={tableRow}>
-                      <td className="px-4 py-3.5 font-semibold text-[var(--color-text-primary)]">
+                      <td className="px-4 py-3.5 font-semibold text-content-primary">
                         {item.financial_year} {item.quarter}
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-[var(--color-text-secondary)]">
+                      <td className="px-4 py-3.5 text-xs text-content-secondary">
                         {formatDate(item.quarter_start_date)} to{" "}
                         {formatDate(item.quarter_end_date)}
                       </td>
@@ -345,7 +345,7 @@ export function CompanyPerformanceView() {
                       <td className="px-4 py-3.5 text-xs">
                         {formatDate(item.effective_date)}
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-[var(--color-text-secondary)] max-w-xs truncate">
+                      <td className="px-4 py-3.5 text-xs text-content-secondary max-w-xs truncate">
                         {item.remarks || "-"}
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
@@ -353,7 +353,7 @@ export function CompanyPerformanceView() {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-500/10 rounded-md transition-colors focus-ring"
+                            className="p-1.5 text-content-muted hover:text-status-info-fg hover:bg-status-info/10 rounded-md transition-colors focus-ring"
                             title="Edit Record"
                             aria-label={`Edit ${item.financial_year} ${item.quarter}`}
                           >
@@ -362,7 +362,7 @@ export function CompanyPerformanceView() {
                           <button
                             type="button"
                             onClick={() => setDeleteCandidate(item)}
-                            className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-md transition-colors focus-ring"
+                            className="p-1.5 text-content-muted hover:text-status-error-fg hover:bg-status-error/10 rounded-md transition-colors focus-ring"
                             title="Delete Record"
                             aria-label={`Delete ${item.financial_year} ${item.quarter}`}
                           >
@@ -377,7 +377,7 @@ export function CompanyPerformanceView() {
             </tbody>
           </table>
         </div>
-        <div className="border-t border-[var(--color-border)] px-2 py-2">
+        <div className="border-t border-line px-2 py-2">
           <Pagination
             {...paginationProps}
             pageSizeOptions={[10, 25, 50]}
@@ -393,13 +393,13 @@ export function CompanyPerformanceView() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="perf-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgb(var(--overlay))] backdrop-blur-[2px] animate-fade-in"
         >
-          <div className="bg-[var(--color-bg-panel)] border border-[var(--color-border)] rounded-xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 border-b border-[var(--color-border)] flex items-center justify-between">
+          <div className="bg-surface-panel border border-line rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
               <h2
                 id="perf-modal-title"
-                className="text-base font-bold text-[var(--color-text-primary)]"
+                className="text-base font-bold text-content-primary"
               >
                 {editingItem
                   ? "Edit Company Performance"
@@ -408,7 +408,7 @@ export function CompanyPerformanceView() {
               <button
                 type="button"
                 onClick={closeModal}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus-ring"
+                className="text-content-muted hover:text-content-primary focus-ring"
                 aria-label="Close dialog"
               >
                 <X className="w-4 h-4" />
@@ -417,7 +417,7 @@ export function CompanyPerformanceView() {
 
             <form onSubmit={handleFormSubmit} className="p-5 space-y-4">
               {formError && (
-                <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-lg text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
+                <div className="p-2.5 bg-status-error/10 border border-status-error/30 rounded-lg text-xs text-status-error-fg flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>{formError}</span>
                 </div>
@@ -427,16 +427,16 @@ export function CompanyPerformanceView() {
               <div>
                 <label
                   htmlFor="quarter-select"
-                  className="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1"
+                  className="block text-xs font-semibold text-content-secondary mb-1"
                 >
-                  Target Quarter <span className="text-rose-500">*</span>
+                  Target Quarter <span className="text-status-error-fg">*</span>
                 </label>
                 {editingItem ? (
                   <input
                     type="text"
                     disabled
                     value={`${editingItem.financial_year} ${editingItem.quarter}`}
-                    className="w-full bg-[var(--color-bg-app)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-xs text-[var(--color-text-secondary)] cursor-not-allowed opacity-75"
+                    className="w-full bg-surface-sunken border border-line rounded-lg px-3 py-2 text-xs text-content-secondary cursor-not-allowed opacity-75"
                   />
                 ) : (
                   <select
@@ -460,7 +460,7 @@ export function CompanyPerformanceView() {
                       }));
                     }}
                     required
-                    className="w-full bg-[var(--color-bg-app)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-xs text-[var(--color-text-primary)] focus-ring"
+                    className="w-full bg-surface-input border border-line-strong rounded-lg px-3 py-2 text-xs text-content-primary focus-ring"
                   >
                     <option value="">Select a quarter...</option>
                     {quarters.map((q) => {
@@ -472,7 +472,7 @@ export function CompanyPerformanceView() {
                           disabled={isFuture}
                           className={
                             isFuture
-                              ? "text-[var(--color-text-muted)] bg-[var(--color-bg-app)] italic"
+                              ? "text-content-muted bg-surface-sunken italic"
                               : ""
                           }
                         >
@@ -490,9 +490,9 @@ export function CompanyPerformanceView() {
               <div>
                 <label
                   htmlFor="pct-input"
-                  className="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1"
+                  className="block text-xs font-semibold text-content-secondary mb-1"
                 >
-                  Target Achievement % <span className="text-rose-500">*</span>
+                  Target Achievement % <span className="text-status-error-fg">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -510,13 +510,13 @@ export function CompanyPerformanceView() {
                     }
                     placeholder="e.g. 100.00"
                     required
-                    className="w-full bg-[var(--color-bg-app)] border border-[var(--color-border)] rounded-lg pl-3 pr-8 py-2 text-xs text-[var(--color-text-primary)] focus-ring font-mono"
+                    className="w-full bg-surface-input border border-line-strong rounded-lg pl-3 pr-8 py-2 text-xs text-content-primary focus-ring font-mono"
                   />
-                  <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">
+                  <span className="absolute right-3 top-2 text-xs font-bold text-content-muted">
                     %
                   </span>
                 </div>
-                <p className="text-[11px] text-[var(--color-text-secondary)] mt-1">
+                <p className="text-xs text-content-secondary mt-1">
                   Standard baseline is 100.00%. Enter audited company
                   achievement.
                 </p>
@@ -526,9 +526,9 @@ export function CompanyPerformanceView() {
               <div>
                 <label
                   htmlFor="effective-date-input"
-                  className="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1"
+                  className="block text-xs font-semibold text-content-secondary mb-1"
                 >
-                  Effective Date <span className="text-rose-500">*</span>
+                  Effective Date <span className="text-status-error-fg">*</span>
                 </label>
                 <input
                   id="effective-date-input"
@@ -541,7 +541,7 @@ export function CompanyPerformanceView() {
                     }))
                   }
                   required
-                  className="w-full bg-[var(--color-bg-app)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-xs text-[var(--color-text-primary)] focus-ring"
+                  className="w-full bg-surface-input border border-line-strong rounded-lg px-3 py-2 text-xs text-content-primary focus-ring"
                 />
               </div>
 
@@ -549,7 +549,7 @@ export function CompanyPerformanceView() {
               <div>
                 <label
                   htmlFor="remarks-input"
-                  className="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1"
+                  className="block text-xs font-semibold text-content-secondary mb-1"
                 >
                   Auditable Remarks
                 </label>
@@ -565,27 +565,27 @@ export function CompanyPerformanceView() {
                     }))
                   }
                   placeholder="e.g. Board approved Q2 target attainment percentage"
-                  className="w-full bg-[var(--color-bg-app)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-xs text-[var(--color-text-primary)] focus-ring"
+                  className="w-full bg-surface-input border border-line-strong rounded-lg px-3 py-2 text-xs text-content-primary focus-ring"
                 />
-                <div className="text-[10px] text-right text-[var(--color-text-secondary)] mt-0.5">
+                <div className="text-xs text-right text-content-secondary mt-0.5">
                   {formData.remarks.length} / 255
                 </div>
               </div>
 
               {/* Modal Buttons */}
-              <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-line flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={isSaving}
-                  className="px-3.5 py-2 border border-[var(--color-border)] rounded-lg text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-panel-hover)] transition-colors focus-ring"
+                  className="px-3.5 py-2 border border-line rounded-lg text-xs font-semibold text-content-secondary hover:bg-surface-raised transition-colors focus-ring"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 bg-[#F26522] hover:bg-[#d95314] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring disabled:opacity-50"
+                  className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring disabled:opacity-50"
                 >
                   {isSaving ? (
                     <>
@@ -608,21 +608,21 @@ export function CompanyPerformanceView() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgb(var(--overlay))] backdrop-blur-[2px] animate-fade-in"
         >
-          <div className="bg-[var(--color-bg-panel)] border border-[var(--color-border)] rounded-xl shadow-xl w-full max-w-sm overflow-hidden p-5 space-y-4">
+          <div className="bg-surface-panel border border-line rounded-xl shadow-xl w-full max-w-sm overflow-hidden p-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-status-error/10 text-status-error-fg flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
                 <h3
                   id="delete-dialog-title"
-                  className="text-sm font-bold text-[var(--color-text-primary)]"
+                  className="text-sm font-bold text-content-primary"
                 >
                   Delete Company Performance?
                 </h3>
-                <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                <p className="text-xs text-content-secondary mt-0.5">
                   Are you sure you want to delete the record for{" "}
                   <strong>
                     {deleteCandidate.financial_year} {deleteCandidate.quarter}
@@ -637,7 +637,7 @@ export function CompanyPerformanceView() {
                 type="button"
                 onClick={() => setDeleteCandidate(null)}
                 disabled={isSaving}
-                className="px-3.5 py-2 border border-[var(--color-border)] rounded-lg text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-panel-hover)] transition-colors focus-ring"
+                className="px-3.5 py-2 border border-line rounded-lg text-xs font-semibold text-content-secondary hover:bg-surface-raised transition-colors focus-ring"
               >
                 Cancel
               </button>
@@ -645,7 +645,7 @@ export function CompanyPerformanceView() {
                 type="button"
                 onClick={confirmDelete}
                 disabled={isSaving}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring disabled:opacity-50"
+                className="px-4 py-2 bg-status-error hover:bg-status-error text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5 focus-ring disabled:opacity-50"
               >
                 {isSaving ? (
                   <>

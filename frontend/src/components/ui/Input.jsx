@@ -1,6 +1,15 @@
 import React, { useId } from "react";
 import { cn } from "../../lib/utils.js";
 
+/** Shared field chrome so Input and Select look identical. */
+export const fieldBase =
+  "block w-full h-10 rounded-md border bg-surface-input text-sm text-content-primary placeholder:text-content-muted transition-colors focus-ring disabled:bg-surface-sunken disabled:text-content-muted disabled:cursor-not-allowed disabled:opacity-80";
+
+export const fieldState = (error) =>
+  error
+    ? "border-status-error focus-visible:border-status-error focus-visible:shadow-[0_0_0_3px_rgb(var(--c-error)/0.2)]"
+    : "border-line-strong hover:border-content-muted";
+
 /**
  * Accessible Input component with labels, helper texts, error messaging, and icon adornments.
  */
@@ -30,16 +39,16 @@ export const Input = React.forwardRef(function Input(
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-slate-800"
+          className="block text-sm font-medium text-content-primary"
         >
           {label}
-          {required && <span className="text-[#E53935] ml-1">*</span>}
+          {required && <span className="text-status-error-fg ml-1">*</span>}
         </label>
       )}
 
-      <div className="relative rounded-md shadow-sm">
+      <div className="relative">
         {LeftIcon && (
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-content-muted">
             <LeftIcon className="h-4 w-4" aria-hidden="true" />
           </div>
         )}
@@ -52,14 +61,10 @@ export const Input = React.forwardRef(function Input(
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={cn(
-            "block w-full h-11 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus-ring",
+            fieldBase,
+            fieldState(error),
             LeftIcon ? "pl-10" : "pl-3.5",
             rightElement ? "pr-10" : "pr-3.5",
-            error
-              ? "border-[#E53935] focus-visible:border-[#E53935] focus-visible:ring-[#E53935]/20"
-              : "hover:border-slate-400 focus-visible:border-[#F26522] focus-visible:ring-[#F26522]/20",
-            disabled &&
-              "bg-slate-50 text-slate-500 cursor-not-allowed opacity-75",
             className,
           )}
           {...props}
@@ -75,13 +80,13 @@ export const Input = React.forwardRef(function Input(
       {error ? (
         <p
           id={errorId}
-          className="text-xs text-[#E53935] font-medium"
+          className="text-xs text-status-error-fg font-medium"
           role="alert"
         >
           {error}
         </p>
       ) : helperText ? (
-        <p id={helperId} className="text-xs text-slate-500">
+        <p id={helperId} className="text-xs text-content-muted">
           {helperText}
         </p>
       ) : null}

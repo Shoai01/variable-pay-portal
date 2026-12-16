@@ -69,7 +69,7 @@ export function ReopenCommentHint({ comment, employeeName, children }) {
       >
         {children}
         <MessageSquareText
-          className="w-3.5 h-3.5 text-[var(--color-text-muted)]"
+          className="w-3.5 h-3.5 text-content-muted"
           aria-hidden="true"
         />
       </button>
@@ -80,14 +80,14 @@ export function ReopenCommentHint({ comment, employeeName, children }) {
             id={tooltipId}
             role="tooltip"
             style={{ top: position.top, left: position.left }}
-            className={`fixed z-50 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] p-3 shadow-xl text-xs pointer-events-none ${
+            className={`fixed z-50 w-72 rounded-lg border border-line bg-surface-panel p-3 shadow-xl text-xs pointer-events-none ${
               position.above ? "-translate-y-full" : ""
             }`}
           >
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-content-muted">
               Payroll comment
             </div>
-            <p className="mt-1 whitespace-pre-wrap break-words text-[var(--color-text-primary)]">
+            <p className="mt-1 whitespace-pre-wrap break-words text-content-primary">
               {comment}
             </p>
           </div>,

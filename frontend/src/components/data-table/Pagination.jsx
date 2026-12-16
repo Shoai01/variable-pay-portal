@@ -37,8 +37,8 @@ function PageButton({ children, active, className, ...props }) {
         "inline-flex h-7 min-w-7 items-center justify-center rounded border px-2 text-xs font-medium transition-colors focus-ring",
         "disabled:cursor-not-allowed disabled:opacity-40",
         active
-          ? "border-[var(--color-brand-orange)] bg-[var(--color-brand-orange)] text-white font-semibold shadow-sm"
-          : "border-[var(--color-border)] bg-[var(--color-bg-panel)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-border)]/80 hover:bg-[var(--color-bg-app)]",
+          ? "border-brand bg-brand text-white font-semibold shadow-sm"
+          : "border-line bg-surface-panel text-content-secondary hover:text-content-primary hover:border-line/80 hover:bg-surface-sunken",
         className,
       )}
       {...props}
@@ -90,7 +90,7 @@ export function Pagination({
       <div>
         {onPageSizeChange && (
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] text-[var(--color-text-muted)] whitespace-nowrap">
+            <span className="text-xs text-content-muted whitespace-nowrap">
               Rows per page
             </span>
             <select
@@ -98,7 +98,7 @@ export function Pagination({
               value={pageSize}
               disabled={isLoading}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-7 rounded border border-[var(--color-border)] bg-[var(--color-bg-panel)] px-2 text-xs font-medium text-[var(--color-text-primary)] focus-ring cursor-pointer hover:border-[var(--color-brand-orange)]/50 transition-colors"
+              className="h-7 rounded border border-line-strong bg-surface-input px-2 text-xs font-medium text-content-primary focus-ring cursor-pointer hover:border-brand/50 transition-colors"
             >
               {[...new Set([...pageSizeOptions, pageSize])]
                 .sort((a, b) => a - b)
@@ -113,7 +113,7 @@ export function Pagination({
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="font-mono text-[11px] text-[var(--color-text-muted)] whitespace-nowrap">
+        <span className="font-mono text-xs text-content-muted whitespace-nowrap">
           Page {current} of {pages}
         </span>
         <nav aria-label="Pagination" className="flex items-center gap-1">
@@ -139,7 +139,7 @@ export function Pagination({
               p === "…" ? (
                 <span
                   key={`gap-${idx}`}
-                  className="px-1 text-xs text-[var(--color-text-muted)]"
+                  className="px-1 text-xs text-content-muted"
                   aria-hidden="true"
                 >
                   …

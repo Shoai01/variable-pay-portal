@@ -1,44 +1,25 @@
 import React from "react";
 
-export function GradeDistributionChart({ distribution }) {
-  const categories = [
-    {
-      key: "grade_a",
-      label: "A",
-      count: distribution?.grade_a ?? 0,
-      color: "var(--color-status-success)",
-    },
-    {
-      key: "grade_b",
-      label: "B",
-      count: distribution?.grade_b ?? 0,
-      color: "var(--color-status-info)",
-    },
-    {
-      key: "grade_c",
-      label: "C",
-      count: distribution?.grade_c ?? 0,
-      color: "var(--color-status-warning)",
-    },
-    {
-      key: "grade_d",
-      label: "D",
-      count: distribution?.grade_d ?? 0,
-      color: "var(--color-brand-orange)",
-    },
-    {
-      key: "not_payable",
-      label: "Not Payable",
-      count: distribution?.not_payable ?? 0,
-      color: "var(--color-status-error)",
-    },
-  ];
+const CATEGORIES = [
+  { key: "grade_a", label: "A", color: "var(--color-status-success)" },
+  { key: "grade_b", label: "B", color: "var(--color-status-info)" },
+  { key: "grade_c", label: "C", color: "var(--color-status-warning)" },
+  { key: "grade_d", label: "D", color: "var(--color-brand-orange)" },
+  { key: "not_payable", label: "Not Payable", color: "var(--color-status-error)" },
+];
 
+export function GradeDistributionChart({ distribution }) {
+  const categories = CATEGORIES.map((c) => ({
+    ...c,
+    count: distribution?.[c.key] ?? 0,
+  }));
+
+  const total = categories.reduce((sum, c) => sum + c.count, 0);
   const maxVal = Math.max(...categories.map((c) => c.count), 1);
 
   return (
     <div
-      className="h-44 flex items-end justify-between gap-2 sm:gap-4 pt-4 pb-1 px-1 sm:px-2"
+      className="h-48 flex items-end justify-between gap-2 sm:gap-4 pt-6 pb-1 px-1 sm:px-2"
       role="img"
       aria-label="Grade distribution bar chart"
     >
@@ -47,25 +28,30 @@ export function GradeDistributionChart({ distribution }) {
           Math.round((cat.count / maxVal) * 100),
           cat.count > 0 ? 10 : 3,
         );
+        const sharePct = total > 0 ? Math.round((cat.count / total) * 100) : 0;
         return (
           <div
             key={cat.key}
-            className="flex-1 flex flex-col items-center justify-end h-full group"
+            className="flex-1 flex flex-col items-center justify-end h-full group relative"
           >
-            <span className="text-xs font-bold text-[var(--color-text-primary)] mb-1 group-hover:scale-110 transition-transform">
+            {/* Hover detail */}
+            <span className="pointer-events-none absolute -top-1 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-content-primary px-2 py-1 text-xs font-medium text-surface-panel opacity-0 shadow-raised transition-opacity duration-150 group-hover:opacity-100">
+              {`${cat.count} employees · ${sharePct}%`}
+            </span>
+            <span className="text-xs font-bold text-content-primary mb-1 num transition-transform group-hover:-translate-y-0.5">
               {cat.count}
             </span>
-            <div className="w-full max-w-[44px] bg-[var(--color-border)]/20 rounded-t flex items-end h-28 overflow-hidden">
+            <div className="w-full max-w-[48px] bg-surface-sunken rounded-t-lg flex items-end h-28 overflow-hidden">
               <div
                 style={{
                   height: `${heightPct}%`,
-                  backgroundColor: cat.color,
+                  background: `linear-gradient(to top, color-mix(in srgb, ${cat.color} 65%, transparent), ${cat.color})`,
                 }}
-                className="w-full transition-all duration-300 rounded-t group-hover:brightness-110"
+                className="w-full origin-bottom rounded-t-lg animate-grow-y transition-[filter] duration-200 group-hover:brightness-110"
               />
             </div>
             <span
-              className="text-[11px] font-semibold text-[var(--color-text-secondary)] mt-2 text-center truncate max-w-[68px]"
+              className="text-xs font-semibold text-content-secondary mt-2 text-center truncate max-w-[68px]"
               title={cat.label}
             >
               {cat.label}

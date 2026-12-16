@@ -1,67 +1,128 @@
 /**
- * Variable Pay Portal - Centralized Color Tokens
- * Light mode active by default as requested.
- * Dark mode tokens preserved for future theme activation.
+ * Variable Pay Portal - Design Tokens
+ *
+ * Every colour is stored as an RGB channel triplet (--c-*) so Tailwind can
+ * apply opacity modifiers (bg-brand/10, border-status-error/30) while both
+ * themes stay in one place. The legacy --color-* variables below are aliases
+ * so existing `var(--color-...)` usages keep working.
+ *
+ * Light is the :root default; dark is opted into with data-theme="dark".
  */
 
 :root,
 [data-theme="light"] {
-  /* Brand Orange (Primary Accents & Actions) */
-  --color-brand-orange: #f26522;
-  --color-brand-orange-hover: #ff7d35;
-  --color-brand-orange-active: #e8581a;
-  --color-brand-orange-tint: rgba(242, 101, 34, 0.12);
+  color-scheme: light;
 
-  /* Light Mode Surfaces */
-  --color-bg-app: #f8fafc;
-  --color-bg-panel: #ffffff;
-  --color-bg-panel-translucent: rgba(255, 255, 255, 0.85);
-  --color-bg-input: #ffffff;
+  /* Brand */
+  --c-brand: 242 101 34;
+  --c-brand-hover: 217 83 20;
+  --c-brand-active: 194 65 12;
+  --c-brand-fg: 194 65 12; /* brand-coloured text, AA on white */
+  --c-on-brand: 255 255 255;
 
-  /* Light Mode Typography */
-  --color-text-primary: #0a1628;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
+  /* Surfaces */
+  --c-app: 246 247 250;
+  --c-panel: 255 255 255;
+  --c-sunken: 241 244 248; /* table headers, wells, disabled fields */
+  --c-raised: 248 250 252; /* hover rows, hover items */
+  --c-input: 255 255 255;
 
-  /* Light Mode Borders & Dividers */
-  --color-border: #e2e8f0;
-  --color-border-subtle: rgba(0, 0, 0, 0.08);
+  /* Text */
+  --c-text: 15 23 42;
+  --c-text-2: 71 85 105;
+  --c-text-3: 100 116 139;
 
-  /* Status Indicators */
-  --color-status-success: #16a34a;
-  --color-status-success-bg: rgba(22, 163, 74, 0.1);
-  --color-status-warning: #f59e0b;
-  --color-status-warning-bg: rgba(245, 158, 11, 0.1);
-  --color-status-error: #e53935;
-  --color-status-error-bg: rgba(229, 57, 53, 0.1);
-  --color-status-info: #38bdf8;
-  --color-status-info-bg: rgba(56, 189, 248, 0.1);
+  /* Lines */
+  --c-line: 226 232 240;
+  --c-line-strong: 203 213 225;
+
+  /* Status: solid colour (dots, fills, buttons) and readable text colour */
+  --c-success: 22 163 74;
+  --c-success-fg: 21 128 61;
+  --c-warning: 245 158 11;
+  --c-warning-fg: 180 83 9;
+  --c-error: 229 57 53;
+  --c-error-fg: 185 28 28;
+  --c-info: 14 165 233;
+  --c-info-fg: 3 105 161;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.05), 0 1px 3px 0 rgb(15 23 42 / 0.04);
+  --shadow-raised: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(15 23 42 / 0.18), 0 4px 10px -4px rgb(15 23 42 / 0.1);
+  --overlay: 15 23 42 / 0.5;
 }
 
 [data-theme="dark"] {
-  --color-brand-orange: #f26522;
-  --color-brand-orange-hover: #ff7d35;
-  --color-brand-orange-active: #e8581a;
-  --color-brand-orange-tint: rgba(242, 101, 34, 0.15);
+  color-scheme: dark;
 
-  --color-bg-app: #0a1628;
-  --color-bg-panel: #112240;
-  --color-bg-panel-translucent: rgba(17, 34, 64, 0.72);
-  --color-bg-input: rgba(255, 255, 255, 0.03);
+  --c-brand: 242 101 34;
+  --c-brand-hover: 255 125 53;
+  --c-brand-active: 232 88 26;
+  --c-brand-fg: 255 138 76;
+  --c-on-brand: 255 255 255;
 
-  --color-text-primary: #e8edf5;
-  --color-text-secondary: #8fa3c0;
-  --color-text-muted: #64748b;
+  --c-app: 10 22 40;
+  --c-panel: 17 34 64;
+  --c-sunken: 13 28 52;
+  --c-raised: 24 44 80;
+  --c-input: 12 26 49;
 
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-subtle: rgba(255, 255, 255, 0.04);
+  --c-text: 232 237 245;
+  --c-text-2: 163 180 203;
+  --c-text-3: 125 143 168;
 
-  --color-status-success: #16a34a;
-  --color-status-success-bg: rgba(22, 163, 74, 0.1);
-  --color-status-warning: #f59e0b;
-  --color-status-warning-bg: rgba(245, 158, 11, 0.1);
-  --color-status-error: #e53935;
-  --color-status-error-bg: rgba(229, 57, 53, 0.1);
-  --color-status-info: #38bdf8;
-  --color-status-info-bg: rgba(56, 189, 248, 0.1);
+  --c-line: 38 58 92;
+  --c-line-strong: 60 84 124;
+
+  --c-success: 22 163 74;
+  --c-success-fg: 74 222 128;
+  --c-warning: 245 158 11;
+  --c-warning-fg: 251 191 36;
+  --c-error: 229 57 53;
+  --c-error-fg: 252 129 129;
+  --c-info: 14 165 233;
+  --c-info-fg: 56 189 248;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 0 rgb(0 0 0 / 0.2);
+  --shadow-raised: 0 6px 16px -4px rgb(0 0 0 / 0.4), 0 2px 6px -2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 4px 12px -4px rgb(0 0 0 / 0.4);
+  --overlay: 3 8 18 / 0.7;
+}
+
+/* Legacy aliases: existing var(--color-*) consumers keep working */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --color-brand-orange: rgb(var(--c-brand));
+  --color-brand-orange-hover: rgb(var(--c-brand-hover));
+  --color-brand-orange-active: rgb(var(--c-brand-active));
+  --color-brand-orange-tint: rgb(var(--c-brand) / 0.12);
+
+  --color-bg-app: rgb(var(--c-app));
+  --color-bg-panel: rgb(var(--c-panel));
+  --color-bg-panel-hover: rgb(var(--c-raised));
+  --color-bg-panel-translucent: rgb(var(--c-panel) / 0.85);
+  --color-bg-input: rgb(var(--c-input));
+
+  --color-text-primary: rgb(var(--c-text));
+  --color-text-secondary: rgb(var(--c-text-2));
+  --color-text-muted: rgb(var(--c-text-3));
+
+  --color-border: rgb(var(--c-line));
+  --color-border-subtle: rgb(var(--c-line) / 0.5);
+
+  --color-status-success: rgb(var(--c-success)); /* solid: charts, fills */
+  --color-status-success-bg: rgb(var(--c-success) / 0.12);
+  --color-status-warning: rgb(var(--c-warning)); /* solid: charts, fills */
+  --color-status-warning-bg: rgb(var(--c-warning) / 0.12);
+  --color-status-error: rgb(var(--c-error)); /* solid: charts, fills */
+  --color-status-error-bg: rgb(var(--c-error) / 0.12);
+  --color-status-info: rgb(var(--c-info)); /* solid: charts, fills */
+  --color-status-info-bg: rgb(var(--c-info) / 0.12);
+
+  /* Radii: controls 8px, surfaces 12px, floating layers 16px */
+  --radius-control: 0.5rem;
+  --radius-surface: 0.75rem;
+  --radius-float: 1rem;
 }

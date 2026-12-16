@@ -48,8 +48,8 @@ function AppContent() {
 
   if (isLoading) {
     return (
-      <div className="h-full w-full bg-[var(--color-bg-app)] flex flex-col items-center justify-center gap-3 text-slate-500">
-        <div className="w-8 h-8 border-2 border-slate-300 border-t-[#F26522] rounded-full animate-spin" />
+      <div className="h-full w-full bg-surface-sunken flex flex-col items-center justify-center gap-3 text-content-muted">
+        <div className="w-8 h-8 border-2 border-line-strong border-t-brand rounded-full animate-spin" />
         <span className="text-sm font-medium">Initializing portal...</span>
       </div>
     );

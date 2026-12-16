@@ -96,26 +96,26 @@ export function GradingWindowsView() {
       )}
 
       <div
-        className={`px-3 py-2 rounded-lg border border-l-4 border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-sm flex items-center gap-3 ${
+        className={`px-3 py-2 rounded-lg border border-l-4 border-line bg-surface-panel shadow-sm flex items-center gap-3 ${
           live
-            ? "border-l-[var(--color-brand-orange)]"
-            : "border-l-[var(--color-text-muted)]"
+            ? "border-l-brand"
+            : "border-l-content-muted"
         }`}
       >
         <div
           className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
             live
-              ? "bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)]"
-              : "bg-[var(--color-bg-app)] text-[var(--color-text-muted)]"
+              ? "bg-brand/10 text-brand-fg"
+              : "bg-surface-sunken text-content-muted"
           }`}
         >
           <CalendarRange className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <p className="text-xs text-[var(--color-text-secondary)]">
+          <p className="text-xs text-content-secondary">
             {live ? (
               <>
-                <strong className="font-bold text-[var(--color-text-primary)]">
+                <strong className="font-bold text-content-primary">
                   {live.financial_year} {live.quarter}
                 </strong>{" "}
                 is open for grading until {formatDate(live.grading_end_date)}
@@ -164,7 +164,7 @@ export function GradingWindowsView() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-8 text-center text-[var(--color-text-muted)]"
+                    className="py-8 text-center text-content-muted"
                   >
                     Loading grading windows...
                   </td>
@@ -177,19 +177,19 @@ export function GradingWindowsView() {
                     <tr key={q.id} className={tableRow}>
                       <th
                         scope="row"
-                        className="py-3.5 px-4 text-left font-semibold text-[var(--color-text-primary)] whitespace-nowrap"
+                        className="py-3.5 px-4 text-left font-semibold text-content-primary whitespace-nowrap"
                       >
                         {q.financial_year} {q.quarter}
                         {q.is_current && (
-                          <span className="ml-2 text-[10px] font-semibold uppercase text-[var(--color-brand-orange)]">
+                          <span className="ml-2 text-xs font-semibold uppercase text-brand-fg">
                             Current
                           </span>
                         )}
                       </th>
-                      <td className="py-3.5 px-4 text-[var(--color-text-secondary)] whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-content-secondary whitespace-nowrap">
                         {formatDate(q.start_date)} to {formatDate(q.end_date)}
                       </td>
-                      <td className="py-3.5 px-4 text-[var(--color-text-secondary)] whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-content-secondary whitespace-nowrap">
                         {windowText(q)}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
@@ -201,7 +201,7 @@ export function GradingWindowsView() {
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {q.status === "Upcoming" ? (
-                          <span className="text-xs text-[var(--color-text-muted)]">
+                          <span className="text-xs text-content-muted">
                             Quarter not started
                           </span>
                         ) : (
@@ -276,7 +276,7 @@ export function GradingWindowsView() {
         {closeTarget && (
           <div className="p-6 space-y-4">
             {errorMsg && <Alert variant="error">{errorMsg}</Alert>}
-            <p className="text-sm text-[var(--color-text-primary)]">
+            <p className="text-sm text-content-primary">
               Close the {closeTarget.financial_year} {closeTarget.quarter}{" "}
               grading window now? Managers will no longer be able to save or
               submit grades. Grades already submitted are kept, and you can

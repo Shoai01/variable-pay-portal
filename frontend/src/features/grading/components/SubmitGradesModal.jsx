@@ -23,13 +23,13 @@ export function SubmitGradesModal({
       maxWidth="max-w-md"
       title="Submit grades?"
     >
-      <div className="space-y-3 text-sm text-[var(--color-text-secondary)]">
+      <div className="space-y-3 text-sm text-content-secondary">
         <Alert variant="warning" title="Submitted grades will be locked">
           Review your grades before confirming.
         </Alert>
         <p>
           You are submitting{" "}
-          <b className="text-[var(--color-text-primary)]">
+          <b className="text-content-primary">
             {gradeCount} {gradeCount === 1 ? "grade" : "grades"}
           </b>{" "}
           for {quarterLabel}.

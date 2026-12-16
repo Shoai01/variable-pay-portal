@@ -241,7 +241,7 @@ describe("Grading table layout", () => {
     expect(cells[cells.length - 1]).toContainElement(button);
     expect(within(cells[cells.length - 2]).queryByRole("button")).toBeNull();
     // Soft orange with an unlock icon, so it reads as "unlock this grade".
-    expect(button).toHaveClass("text-orange-700", "bg-orange-50");
+    expect(button).toHaveClass("text-brand-fg", "bg-brand/10");
     expect(button.querySelector("svg")).not.toBeNull();
   });
 

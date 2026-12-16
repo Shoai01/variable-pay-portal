@@ -32,7 +32,7 @@ export function PageHeader({ title, status = null, description, children }) {
   const heading = (
     <>
       <h1
-        className="text-sm font-semibold tracking-tight text-[var(--color-text-primary)] truncate"
+        className="text-sm font-semibold tracking-tight text-content-primary truncate"
         title={description}
       >
         {title}

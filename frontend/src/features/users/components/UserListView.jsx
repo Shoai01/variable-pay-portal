@@ -70,18 +70,18 @@ export function UserListView() {
       key: "username",
       label: "Username",
       sortable: true,
-      className: "font-mono font-semibold text-slate-900 dark:text-slate-100",
+      className: "font-mono font-semibold text-content-primary",
     },
     {
       key: "full_name",
       label: "Full Name",
       sortable: true,
-      className: "font-medium text-slate-900 dark:text-slate-100",
+      className: "font-medium text-content-primary",
     },
     {
       key: "email",
       label: "Email",
-      className: "text-slate-600 dark:text-slate-400 font-mono text-xs",
+      className: "text-content-secondary font-mono text-xs",
     },
     {
       key: "role",
@@ -109,7 +109,7 @@ export function UserListView() {
       key: "created_at",
       label: "Created",
       render: (val) => formatDate(val),
-      className: "text-slate-500 text-xs hidden md:table-cell",
+      className: "text-content-muted text-xs hidden md:table-cell",
       headerClassName: "hidden md:table-cell",
     },
     {
@@ -216,7 +216,7 @@ export function UserListView() {
           <div className="flex items-center gap-1.5">
             <label
               htmlFor="user-role-filter"
-              className="text-xs font-medium text-slate-500 whitespace-nowrap"
+              className="text-xs font-medium text-content-muted whitespace-nowrap"
             >
               Role:
             </label>
@@ -224,7 +224,7 @@ export function UserListView() {
               id="user-role-filter"
               value={roleFilter}
               onChange={(e) => handleRoleFilterChange(e.target.value)}
-              className="h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm text-[var(--color-text-primary)] focus-ring"
+              className="h-10 px-3 rounded-md border border-line-strong bg-surface-input text-sm text-content-primary focus-ring"
             >
               <option value="">All Roles</option>
               <option value="Admin">Admin</option>
@@ -237,7 +237,7 @@ export function UserListView() {
           <div className="flex items-center gap-1.5">
             <label
               htmlFor="user-status-filter"
-              className="text-xs font-medium text-slate-500 whitespace-nowrap"
+              className="text-xs font-medium text-content-muted whitespace-nowrap"
             >
               Status:
             </label>
@@ -245,7 +245,7 @@ export function UserListView() {
               id="user-status-filter"
               value={statusFilter}
               onChange={(e) => handleStatusFilterChange(e.target.value)}
-              className="h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm text-[var(--color-text-primary)] focus-ring"
+              className="h-10 px-3 rounded-md border border-line-strong bg-surface-input text-sm text-content-primary focus-ring"
             >
               <option value="all">All</option>
               <option value="active">Active Only</option>

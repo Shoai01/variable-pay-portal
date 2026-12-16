@@ -11,7 +11,7 @@ import { BrandLogo } from "../components/ui/BrandLogo.jsx";
 
 export function TermsPage({ onBack }) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-surface-app py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <Button
@@ -32,17 +32,17 @@ export function TermsPage({ onBack }) {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2.5 text-slate-900">
-              <FileText className="w-6 h-6 text-[#F26522]" />
+            <div className="flex items-center gap-2.5 text-content-primary">
+              <FileText className="w-6 h-6 text-brand-fg" />
               <CardTitle>Terms and Conditions</CardTitle>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-content-muted">
               Effective Date: October 2026
             </p>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm text-slate-700 leading-relaxed">
+          <CardContent className="space-y-4 text-sm text-content-secondary leading-relaxed">
             <section className="space-y-1.5">
-              <h3 className="font-semibold text-slate-900">
+              <h3 className="font-semibold text-content-primary">
                 1. Acceptable Use
               </h3>
               <p>
@@ -54,7 +54,7 @@ export function TermsPage({ onBack }) {
             </section>
 
             <section className="space-y-1.5">
-              <h3 className="font-semibold text-slate-900">
+              <h3 className="font-semibold text-content-primary">
                 2. Confidentiality
               </h3>
               <p>
@@ -66,7 +66,7 @@ export function TermsPage({ onBack }) {
             </section>
 
             <section className="space-y-1.5">
-              <h3 className="font-semibold text-slate-900">
+              <h3 className="font-semibold text-content-primary">
                 3. Audit and Monitoring
               </h3>
               <p>

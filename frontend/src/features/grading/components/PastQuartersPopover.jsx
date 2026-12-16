@@ -82,7 +82,7 @@ export function PastQuartersPopover({ employeeName, history, gradeVariant }) {
     if (!only) {
       return (
         <span
-          className="text-xs text-slate-400"
+          className="text-xs text-content-muted"
           title="No grades in the past quarters"
         >
           –
@@ -97,7 +97,7 @@ export function PastQuartersPopover({ employeeName, history, gradeVariant }) {
         <Badge variant={gradeVariant(only.grade)} size="sm">
           {only.grade.replace(/^Grade /, "")}
         </Badge>
-        <span className="text-[11px] text-[var(--color-text-muted)]">
+        <span className="text-xs text-content-muted">
           {only.quarter_label}
         </span>
       </span>
@@ -114,17 +114,17 @@ export function PastQuartersPopover({ employeeName, history, gradeVariant }) {
         aria-expanded={isOpen}
         aria-label={`Past quarters for ${employeeName}`}
         title="Click to see the past quarters"
-        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] px-2 py-1 hover:border-[var(--color-brand-orange)]/60 hover:bg-[var(--color-bg-app)] transition-colors focus-ring"
+        className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-panel px-2 py-1 hover:border-brand/60 hover:bg-surface-sunken transition-colors focus-ring"
       >
         {latestGrade ? (
           <Badge variant={gradeVariant(latestGrade)} size="sm">
             {latestGrade.replace(/^Grade /, "")}
           </Badge>
         ) : (
-          <span className="text-xs text-slate-400">–</span>
+          <span className="text-xs text-content-muted">–</span>
         )}
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[var(--color-text-muted)] transition-transform ${
+          className={`w-3.5 h-3.5 text-content-muted transition-transform ${
             isOpen ? "rotate-180" : ""
           }`}
           aria-hidden="true"
@@ -138,18 +138,18 @@ export function PastQuartersPopover({ employeeName, history, gradeVariant }) {
             role="dialog"
             aria-label={`Past quarters for ${employeeName}`}
             style={{ top: position.top, left: position.left }}
-            className="fixed z-50 w-56 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-xl overflow-hidden text-xs"
+            className="fixed z-50 w-56 rounded-lg border border-line bg-surface-panel shadow-xl overflow-hidden text-xs"
           >
-            <div className="px-3 py-2 border-b border-[var(--color-border)] text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+            <div className="px-3 py-2 border-b border-line text-xs font-semibold uppercase tracking-wider text-content-muted">
               Past quarters
             </div>
-            <ul className="divide-y divide-[var(--color-border)]/60">
+            <ul className="divide-y divide-line/60">
               {quarters.map((q) => (
                 <li
                   key={q.quarter_label}
                   className="flex items-center justify-between gap-3 px-3 h-9"
                 >
-                  <span className="font-medium text-[var(--color-text-primary)]">
+                  <span className="font-medium text-content-primary">
                     {q.quarter_label}
                   </span>
                   {q.grade ? (
@@ -157,7 +157,7 @@ export function PastQuartersPopover({ employeeName, history, gradeVariant }) {
                       {q.grade}
                     </Badge>
                   ) : (
-                    <span className="text-[var(--color-text-muted)]">
+                    <span className="text-content-muted">
                       No grade
                     </span>
                   )}

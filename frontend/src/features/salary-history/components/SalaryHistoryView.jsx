@@ -73,8 +73,8 @@ export function SalaryHistoryView() {
           className="max-w-2xl mx-auto"
         >
           <div className="flex items-start gap-3 mt-1">
-            <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-rose-900 leading-relaxed">
+            <ShieldAlert className="w-5 h-5 text-status-error-fg shrink-0 mt-0.5" />
+            <p className="text-xs text-status-error-fg leading-relaxed">
               Compensation and salary increment history records are strictly
               restricted to <strong>Payroll</strong> roles. Your current account (
               {user?.role || "User"}) does not possess the required clearance.
@@ -91,28 +91,28 @@ export function SalaryHistoryView() {
       label: "EID",
       sortable: true,
       className:
-        "font-mono font-semibold text-slate-900 dark:text-slate-100",
+        "font-mono font-semibold text-content-primary",
     },
     {
       key: "employee_name",
       label: "Employee Name",
       sortable: true,
-      className: "font-medium text-slate-900 dark:text-slate-100 min-w-[160px]",
+      className: "font-medium text-content-primary min-w-[160px]",
     },
     {
       key: "joining_date",
       label: "Joined",
       sortable: true,
       render: (val) => formatDate(val),
-      className: "text-slate-500 whitespace-nowrap text-xs",
+      className: "text-content-muted whitespace-nowrap text-xs",
     },
     {
       key: "fy24_salary",
       label: "FY24 Salary",
       render: (val, row) => (
         <div>
-          <div className="font-semibold text-slate-800 dark:text-slate-200">
-            {val ? formatCurrency(val) : <span className="text-slate-400 font-normal">-</span>}
+          <div className="font-semibold text-content-primary">
+            {val ? formatCurrency(val) : <span className="text-content-muted font-normal">-</span>}
           </div>
           {row.fy24_increment !== null && row.fy24_increment !== undefined && (
             <Badge variant="neutral" size="sm" className="mt-0.5">
@@ -128,8 +128,8 @@ export function SalaryHistoryView() {
       label: "FY25 Salary",
       render: (val, row) => (
         <div>
-          <div className="font-semibold text-slate-800 dark:text-slate-200">
-            {val ? formatCurrency(val) : <span className="text-slate-400 font-normal">-</span>}
+          <div className="font-semibold text-content-primary">
+            {val ? formatCurrency(val) : <span className="text-content-muted font-normal">-</span>}
           </div>
           {row.fy25_increment !== null && row.fy25_increment !== undefined && (
             <Badge variant="info" size="sm" className="mt-0.5">
@@ -145,8 +145,8 @@ export function SalaryHistoryView() {
       label: "FY26 Salary (Latest)",
       render: (val, row) => (
         <div>
-          <div className="font-bold text-slate-900 dark:text-slate-100">
-            {val ? formatCurrency(val) : <span className="text-slate-400 font-normal">-</span>}
+          <div className="font-bold text-content-primary">
+            {val ? formatCurrency(val) : <span className="text-content-muted font-normal">-</span>}
           </div>
           {row.fy26_increment !== null && row.fy26_increment !== undefined && (
             <Badge variant="success" size="sm" className="mt-0.5">
@@ -171,7 +171,7 @@ export function SalaryHistoryView() {
             +{formatPercentage(val, 1)}
           </Badge>
         ) : (
-          <span className="text-xs text-slate-400">-</span>
+          <span className="text-xs text-content-muted">-</span>
         ),
       className: "whitespace-nowrap",
     },

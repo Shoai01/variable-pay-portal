@@ -156,8 +156,8 @@ export function EmployeeImportModal({
               onClick={() => fileInputRef.current?.click()}
               className={`border-2 border-dashed rounded-lg p-8 sm:p-12 text-center cursor-pointer transition-colors ${
                 isDragOver
-                  ? "border-[var(--color-brand-orange)] bg-[var(--color-brand-orange-tint)]"
-                  : "border-slate-300 hover:border-slate-400 bg-slate-50/50"
+                  ? "border-brand bg-brand/10"
+                  : "border-line-strong hover:border-content-muted bg-surface-sunken/50"
               }`}
             >
               <input
@@ -173,22 +173,22 @@ export function EmployeeImportModal({
               />
 
               {isLoadingPreview ? (
-                <div className="flex flex-col items-center justify-center space-y-2 text-slate-500">
-                  <Loader2 className="w-8 h-8 animate-spin text-[var(--color-brand-orange)]" />
+                <div className="flex flex-col items-center justify-center space-y-2 text-content-muted">
+                  <Loader2 className="w-8 h-8 animate-spin text-brand-fg" />
                   <p className="text-sm font-medium">
                     Validating workbook structure...
                   </p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
-                    <UploadCloud className="w-6 h-6 text-[var(--color-brand-orange)]" />
+                  <div className="w-12 h-12 rounded-full bg-surface-sunken flex items-center justify-center text-content-secondary">
+                    <UploadCloud className="w-6 h-6 text-brand-fg" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-slate-900">
+                    <p className="text-sm font-medium text-content-primary">
                       Click to browse or drag and drop your file here
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-content-muted mt-1">
                       Supports Excel (.xlsx, .xlsm) and CSV files up to 5MB (max
                       5,000 rows).
                     </p>
@@ -197,19 +197,19 @@ export function EmployeeImportModal({
               )}
             </div>
 
-            <div className="p-3.5 bg-slate-50 rounded-md border border-slate-200 text-xs text-slate-600 space-y-1">
-              <p className="font-semibold text-slate-800">
+            <div className="p-3.5 bg-surface-sunken rounded-md border border-line text-xs text-content-secondary space-y-1">
+              <p className="font-semibold text-content-primary">
                 Expected Column Headers:
               </p>
-              <p className="font-mono text-[11px] text-slate-600">
+              <p className="font-mono text-xs text-content-secondary">
                 EID, Employee Name, Joined on, Resigned on, Exit on, Manager
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-content-muted">
                 The Variable Pay template headings (Employee ID, Manager name,
                 Manager email ID, JOIN DATE, Separation Requested On, Exit date
                 as per Darwin) also work. Other columns are not imported.
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-content-muted">
                 Existing grades are never modified or erased by an employee
                 import.
               </p>
@@ -222,35 +222,35 @@ export function EmployeeImportModal({
           <div className="space-y-4">
             {/* KPI Badges */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 rounded-md border border-slate-200 bg-slate-50">
-                <p className="text-[11px] text-slate-500 uppercase tracking-wide">
+              <div className="p-3 rounded-md border border-line bg-surface-sunken">
+                <p className="text-xs text-content-muted uppercase tracking-wide">
                   Total Rows
                 </p>
-                <p className="text-lg font-bold text-slate-900">
+                <p className="text-lg font-bold text-content-primary">
                   {previewData.total_rows}
                 </p>
               </div>
-              <div className="p-3 rounded-md border border-green-200 bg-green-50/50">
-                <p className="text-[11px] text-green-700 uppercase tracking-wide">
+              <div className="p-3 rounded-md border border-status-success/30 bg-status-success/50">
+                <p className="text-xs text-status-success-fg uppercase tracking-wide">
                   Valid Rows
                 </p>
-                <p className="text-lg font-bold text-green-800">
+                <p className="text-lg font-bold text-status-success-fg">
                   {previewData.valid_rows}
                 </p>
               </div>
-              <div className="p-3 rounded-md border border-blue-200 bg-blue-50/50">
-                <p className="text-[11px] text-blue-700 uppercase tracking-wide">
+              <div className="p-3 rounded-md border border-status-info/30 bg-status-info/50">
+                <p className="text-xs text-status-info-fg uppercase tracking-wide">
                   New Employees
                 </p>
-                <p className="text-lg font-bold text-blue-800">
+                <p className="text-lg font-bold text-status-info-fg">
                   {previewData.creates_count}
                 </p>
               </div>
-              <div className="p-3 rounded-md border border-amber-200 bg-amber-50/50">
-                <p className="text-[11px] text-amber-700 uppercase tracking-wide">
+              <div className="p-3 rounded-md border border-status-warning/30 bg-status-warning/50">
+                <p className="text-xs text-status-warning-fg uppercase tracking-wide">
                   Updates
                 </p>
-                <p className="text-lg font-bold text-amber-800">
+                <p className="text-lg font-bold text-status-warning-fg">
                   {previewData.updates_count}
                 </p>
               </div>
@@ -264,9 +264,9 @@ export function EmployeeImportModal({
             )}
 
             {/* Scrollable Preview Table */}
-            <div className="max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white">
+            <div className="max-h-72 overflow-y-auto rounded-md border border-line bg-surface-panel">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+                <thead className="sticky top-0 z-10 bg-surface-sunken">
                   <tr className={tableHeadRow}>
                     <th className={`${tableTh}`}>Row</th>
                     <th className={`${tableTh}`}>EID</th>
@@ -280,28 +280,28 @@ export function EmployeeImportModal({
                     <tr
                       key={`preview-${row.row_number}`}
                       className={
-                        row.is_valid ? "hover:bg-slate-50/60" : "bg-red-50/30"
+                        row.is_valid ? "hover:bg-surface-raised/60" : "bg-status-error/30"
                       }
                     >
-                      <td className="px-3 py-2 font-mono text-slate-500">
+                      <td className="px-3 py-2 font-mono text-content-muted">
                         {row.row_number}
                       </td>
-                      <td className="px-3 py-2 font-mono font-medium text-slate-800">
+                      <td className="px-3 py-2 font-mono font-medium text-content-primary">
                         {row.eid}
                       </td>
-                      <td className="px-3 py-2 text-slate-800">
+                      <td className="px-3 py-2 text-content-primary">
                         {row.employee_name}
                       </td>
-                      <td className="px-3 py-2 text-slate-600">
+                      <td className="px-3 py-2 text-content-secondary">
                         {row.joining_date || "N/A"}
                       </td>
                       <td className="px-3 py-2">
                         {row.is_valid ? (
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${
                               row.action === "create"
-                                ? "bg-blue-100 text-blue-800"
-                                : "bg-amber-100 text-amber-800"
+                                ? "bg-status-info/15 text-status-info-fg"
+                                : "bg-status-warning/15 text-status-warning-fg"
                             }`}
                           >
                             <CheckCircle2 className="w-3 h-3" />
@@ -310,7 +310,7 @@ export function EmployeeImportModal({
                         ) : (
                           <span
                             title={row.errors.join(", ")}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-red-100 text-red-800 cursor-help"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-status-error/15 text-status-error-fg cursor-help"
                           >
                             <AlertCircle className="w-3 h-3" />
                             {row.errors[0]}
@@ -330,7 +330,7 @@ export function EmployeeImportModal({
             />
 
             {/* Actions */}
-            <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+            <div className="flex items-center justify-between pt-2 border-t border-line">
               <Button variant="outline" size="sm" onClick={resetState}>
                 Upload Another File
               </Button>
@@ -356,11 +356,11 @@ export function EmployeeImportModal({
         {/* STEP 3: Committing State */}
         {step === "committing" && (
           <div className="py-12 flex flex-col items-center justify-center space-y-3 text-center">
-            <Loader2 className="w-10 h-10 animate-spin text-[var(--color-brand-orange)]" />
-            <h4 className="text-sm font-semibold text-slate-900">
+            <Loader2 className="w-10 h-10 animate-spin text-brand-fg" />
+            <h4 className="text-sm font-semibold text-content-primary">
               Committing Transaction...
             </h4>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-content-muted">
               Writing employee records and recording an audit trail in the
               database.
             </p>
@@ -370,14 +370,14 @@ export function EmployeeImportModal({
         {/* STEP 4: Success State */}
         {step === "success" && commitResult && (
           <div className="py-8 flex flex-col items-center justify-center space-y-4 text-center">
-            <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 shadow-sm">
+            <div className="w-12 h-12 rounded-full bg-status-success/15 flex items-center justify-center text-status-success-fg shadow-sm">
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <div>
-              <h4 className="text-base font-semibold text-slate-900">
+              <h4 className="text-base font-semibold text-content-primary">
                 Import Completed Successfully
               </h4>
-              <p className="text-xs text-slate-600 mt-1 max-w-md">
+              <p className="text-xs text-content-secondary mt-1 max-w-md">
                 {commitResult.message}
               </p>
             </div>

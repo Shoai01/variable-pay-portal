@@ -3,26 +3,22 @@ import { cn } from "../../lib/utils.js";
 
 const variantStyles = {
   success:
-    "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800",
+    "bg-status-success/10 text-status-success-fg border-status-success/25",
   warning:
-    "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800",
-  error:
-    "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800",
-  info: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800",
-  neutral:
-    "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700",
-  orange:
-    "bg-orange-50 text-[#F26522] border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-900",
+    "bg-status-warning/10 text-status-warning-fg border-status-warning/30",
+  error: "bg-status-error/10 text-status-error-fg border-status-error/25",
+  info: "bg-status-info/10 text-status-info-fg border-status-info/25",
+  neutral: "bg-surface-sunken text-content-secondary border-line",
+  orange: "bg-brand/10 text-brand-fg border-brand/25",
 };
 
 const sizeStyles = {
-  sm: "text-[11px] px-2 py-0.5 font-semibold",
+  sm: "text-xs px-2 py-0.5 font-semibold",
   md: "text-xs px-2.5 py-1 font-semibold",
 };
 
 /**
- * Functional Badge component.
- * Strictly adheres to standard functional radii (no pill buttons/badges).
+ * Status badge. Colours are theme tokens, so contrast holds in light and dark.
  */
 export function Badge({
   variant = "neutral",
@@ -37,7 +33,7 @@ export function Badge({
     <span
       title={title}
       className={cn(
-        "inline-flex items-center gap-1 rounded border leading-none select-none",
+        "inline-flex items-center gap-1 rounded-md border leading-none select-none whitespace-nowrap",
         variantStyles[variant] || variantStyles.neutral,
         sizeStyles[size] || sizeStyles.sm,
         className,

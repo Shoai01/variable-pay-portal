@@ -51,38 +51,38 @@ export function NotPayableReasonModal({
       onClose={onCancel}
       maxWidth="max-w-lg"
       title={
-        <span className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+        <span className="flex items-center gap-2 text-status-error-fg">
           <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Mandatory Reason Required: Not Payable</span>
         </span>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] px-4 py-3 text-sm space-y-1">
+        <div className="rounded-md border border-line bg-surface-sunken px-4 py-3 text-sm space-y-1">
           <p>
             <span className="font-semibold">Employee:</span>{" "}
             {employee?.employee_name}{" "}
-            <span className="font-mono text-xs text-[#0A66C2]">
+            <span className="font-mono text-xs text-status-info-fg">
               ({employee?.eid})
             </span>
           </p>
           {quarterLabel && (
             <p>
               <span className="font-semibold">Evaluation Quarter:</span>{" "}
-              <span className="inline-block rounded bg-slate-500 px-1.5 py-0.5 text-[11px] font-bold text-white">
+              <span className="inline-block rounded bg-content-muted px-1.5 py-0.5 text-xs font-bold text-white">
                 {quarterLabel}
               </span>
             </p>
           )}
         </div>
 
-        <p className="text-xs text-[var(--color-text-secondary)]">
+        <p className="text-xs text-content-secondary">
           According to AutomationEdge Variable Pay Policy, a detailed
           justification is mandatory when selecting <b>Not payable</b>.
         </p>
 
         <div>
-          <p className="text-xs font-semibold mb-2 text-[var(--color-text-primary)]">
+          <p className="text-xs font-semibold mb-2 text-content-primary">
             Quick Tags (Click to append):
           </p>
           <div className="flex flex-wrap gap-2">
@@ -91,7 +91,7 @@ export function NotPayableReasonModal({
                 key={tag}
                 type="button"
                 onClick={() => appendTag(tag)}
-                className="rounded-md border border-[var(--color-border)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-brand-orange)] hover:text-[var(--color-brand-orange)] hover:bg-[var(--color-brand-orange-tint)] focus-ring transition-colors"
+                className="rounded-md border border-line px-2.5 py-1 text-xs font-medium text-content-secondary hover:border-brand hover:text-brand-fg hover:bg-brand/10 focus-ring transition-colors"
               >
                 {tag}
               </button>
@@ -102,7 +102,7 @@ export function NotPayableReasonModal({
         <div>
           <label
             htmlFor="not-payable-reason"
-            className="block text-xs font-semibold mb-1.5 text-[var(--color-text-primary)]"
+            className="block text-xs font-semibold mb-1.5 text-content-primary"
           >
             Detailed Justification * (Min {MIN_REASON_LENGTH} characters):
           </label>
@@ -114,9 +114,9 @@ export function NotPayableReasonModal({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="State the specific reason for Not Payable..."
-            className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-ring resize-none"
+            className="w-full rounded-md border border-line-strong bg-surface-input px-3 py-2 text-sm text-content-primary focus-ring resize-none"
           />
-          <p className="mt-1 text-[11px] text-[var(--color-text-muted)] text-right">
+          <p className="mt-1 text-xs text-content-muted text-right">
             {trimmed.length}/{MAX_REASON_LENGTH}
           </p>
         </div>

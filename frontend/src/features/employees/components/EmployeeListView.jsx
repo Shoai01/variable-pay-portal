@@ -53,28 +53,28 @@ export function EmployeeListView() {
       key: "eid",
       label: "EID",
       sortable: true,
-      className: "font-mono font-semibold text-slate-900 dark:text-slate-100",
+      className: "font-mono font-semibold text-content-primary",
     },
     {
       key: "employee_name",
       label: "Employee Name",
       sortable: true,
-      className: "font-medium text-slate-900 dark:text-slate-100",
+      className: "font-medium text-content-primary",
     },
     {
       key: "joining_date",
       label: "Joining Date",
       sortable: true,
       render: (val) => formatDate(val),
-      className: "text-slate-600 dark:text-slate-400 text-xs",
+      className: "text-content-secondary text-xs",
     },
     {
       key: "manager_name",
       label: "Reporting Manager",
       render: (val, row) => (
-        <span className="text-slate-700 dark:text-slate-300">
+        <span className="text-content-secondary">
           {val || (
-            <span className="text-slate-400 italic">
+            <span className="text-content-muted italic">
               {row.raw_manager_name
                 ? `${row.raw_manager_name} (Pending)`
                 : "Unassigned"}
@@ -100,14 +100,14 @@ export function EmployeeListView() {
       key: "resignation_date",
       label: "Resignation Date",
       render: (val) => formatDate(val),
-      className: "text-slate-500 text-xs hidden lg:table-cell",
+      className: "text-content-muted text-xs hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
     },
     {
       key: "exit_date",
       label: "Exit Date",
       render: (val) => formatDate(val),
-      className: "text-slate-500 text-xs hidden lg:table-cell",
+      className: "text-content-muted text-xs hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
     },
   ];
@@ -167,7 +167,7 @@ export function EmployeeListView() {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <label
             htmlFor="emp-status-filter"
-            className="text-xs font-medium text-slate-500 whitespace-nowrap"
+            className="text-xs font-medium text-content-muted whitespace-nowrap"
           >
             Filter Status:
           </label>
@@ -175,7 +175,7 @@ export function EmployeeListView() {
             id="emp-status-filter"
             value={statusFilter}
             onChange={(e) => handleStatusFilterChange(e.target.value)}
-            className="h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] text-sm text-[var(--color-text-primary)] focus-ring"
+            className="h-10 px-3 rounded-md border border-line-strong bg-surface-input text-sm text-content-primary focus-ring"
           >
             <option value="all">All Employees</option>
             <option value="active">Active Only</option>

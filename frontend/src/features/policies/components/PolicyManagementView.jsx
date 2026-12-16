@@ -51,8 +51,8 @@ export function PolicyManagementView() {
 
   if (isLoading && policies.length === 0) {
     return (
-      <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
-        <div className="w-8 h-8 border-2 border-slate-300 border-t-[#F26522] rounded-full animate-spin" />
+      <div className="py-24 flex flex-col items-center justify-center gap-3 text-content-muted">
+        <div className="w-8 h-8 border-2 border-line-strong border-t-brand rounded-full animate-spin" />
         <span className="text-sm font-medium">Loading variable pay policies...</span>
       </div>
     );
@@ -66,8 +66,8 @@ export function PolicyManagementView() {
         description="Configure approved performance grade factors, component weightings, and proration rules governing automated payout calculations."
         status={
           activePolicy && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-status-success/15 text-status-success-fg border border-status-success/40">
+              <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
               Active: {activePolicy.version}
             </span>
           )
@@ -101,24 +101,24 @@ export function PolicyManagementView() {
 
       {/* Active Policy Highlight Card */}
       {activePolicy ? (
-        <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] p-5">
-          <CardHeader className="p-0 pb-4 border-b border-[var(--color-border)]/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <Card className="bg-surface-panel border-line p-5">
+          <CardHeader className="p-0 pb-4 border-b border-line/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#F26522]" />
-                <CardTitle className="text-base font-bold text-[var(--color-text-primary)]">
+                <ShieldCheck className="w-5 h-5 text-brand-fg" />
+                <CardTitle className="text-base font-bold text-content-primary">
                   {activePolicy.name} ({activePolicy.version})
                 </CardTitle>
                 <Badge variant="success" size="sm">
                   Active
                 </Badge>
               </div>
-              <p className="text-xs text-[var(--color-text-secondary)] mt-1">
+              <p className="text-xs text-content-secondary mt-1">
                 {activePolicy.description || "Active corporate variable compensation policy."}
               </p>
             </div>
 
-            <div className="text-xs text-[var(--color-text-muted)] text-left sm:text-right">
+            <div className="text-xs text-content-muted text-left sm:text-right">
               <div>Effective from: <strong>{formatDate(activePolicy.effective_from)}</strong></div>
               <div>Approved by: <strong>{activePolicy.creator_name || "Payroll"}</strong></div>
             </div>
@@ -127,54 +127,54 @@ export function PolicyManagementView() {
           <CardContent className="p-0 pt-4 space-y-5">
             {/* 4 Summary Stat Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-app)]/40">
-                <div className="text-[11px] font-medium text-[var(--color-text-secondary)] flex items-center justify-between">
+              <div className="p-3 rounded-lg border border-line bg-surface-sunken/40">
+                <div className="text-xs font-medium text-content-secondary flex items-center justify-between">
                   <span>Individual Grade</span>
-                  <Scale className="w-3.5 h-3.5 text-blue-500" />
+                  <Scale className="w-3.5 h-3.5 text-status-info-fg" />
                 </div>
-                <div className="text-xl font-bold text-[var(--color-text-primary)] mt-1 font-mono">
+                <div className="text-xl font-bold text-content-primary mt-1 font-mono">
                   {formatPercentage(activePolicy.individual_weight_percentage, 0)}
                 </div>
-                <div className="text-[10px] text-[var(--color-text-muted)] mt-0.5">
+                <div className="text-xs text-content-muted mt-0.5">
                   Manager evaluation weight
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-app)]/40">
-                <div className="text-[11px] font-medium text-[var(--color-text-secondary)] flex items-center justify-between">
+              <div className="p-3 rounded-lg border border-line bg-surface-sunken/40">
+                <div className="text-xs font-medium text-content-secondary flex items-center justify-between">
                   <span>Company Performance</span>
-                  <Layers className="w-3.5 h-3.5 text-[#F26522]" />
+                  <Layers className="w-3.5 h-3.5 text-brand-fg" />
                 </div>
-                <div className="text-xl font-bold text-[var(--color-text-primary)] mt-1 font-mono">
+                <div className="text-xl font-bold text-content-primary mt-1 font-mono">
                   {formatPercentage(activePolicy.company_weight_percentage, 0)}
                 </div>
-                <div className="text-[10px] text-[var(--color-text-muted)] mt-0.5">
+                <div className="text-xs text-content-muted mt-0.5">
                   Organizational KPI weight
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-app)]/40">
-                <div className="text-[11px] font-medium text-[var(--color-text-secondary)] flex items-center justify-between">
+              <div className="p-3 rounded-lg border border-line bg-surface-sunken/40">
+                <div className="text-xs font-medium text-content-secondary flex items-center justify-between">
                   <span>Target Variable</span>
-                  <Percent className="w-3.5 h-3.5 text-amber-500" />
+                  <Percent className="w-3.5 h-3.5 text-status-warning-fg" />
                 </div>
-                <div className="text-xl font-bold text-[var(--color-text-primary)] mt-1 font-mono">
+                <div className="text-xl font-bold text-content-primary mt-1 font-mono">
                   {formatPercentage(activePolicy.target_variable_percentage, 1)}
                 </div>
-                <div className="text-[10px] text-[var(--color-text-muted)] mt-0.5">
+                <div className="text-xs text-content-muted mt-0.5">
                   Of annual base CTC
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-app)]/40">
-                <div className="text-[11px] font-medium text-[var(--color-text-secondary)] flex items-center justify-between">
+              <div className="p-3 rounded-lg border border-line bg-surface-sunken/40">
+                <div className="text-xs font-medium text-content-secondary flex items-center justify-between">
                   <span>Proration Method</span>
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                  <Calendar className="w-3.5 h-3.5 text-content-muted" />
                 </div>
-                <div className="text-sm font-bold text-[var(--color-text-primary)] mt-1 capitalize">
+                <div className="text-sm font-bold text-content-primary mt-1 capitalize">
                   {activePolicy.proration_method?.replace("_", " ") || "Calendar Days"}
                 </div>
-                <div className="text-[10px] text-[var(--color-text-muted)] mt-0.5">
+                <div className="text-xs text-content-muted mt-0.5">
                   {activePolicy.resigned_employee_eligible ? "Resigned eligible" : "Resigned excluded"}
                 </div>
               </div>
@@ -182,19 +182,19 @@ export function PolicyManagementView() {
 
             {/* Performance Grade Multiplier Breakdown */}
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-[var(--color-text-primary)]">
+              <span className="text-xs font-semibold text-content-primary">
                 Grade Payout Multipliers:
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {activePolicy.grade_rules?.map((gr) => (
                   <div
                     key={gr.grade}
-                    className="p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)]/60 text-center"
+                    className="p-2.5 rounded-md border border-line bg-surface-sunken/60 text-center"
                   >
-                    <div className="text-xs font-semibold text-[var(--color-text-secondary)]">
+                    <div className="text-xs font-semibold text-content-secondary">
                       {gr.grade}
                     </div>
-                    <div className="text-base font-bold text-[var(--color-text-primary)] font-mono mt-0.5">
+                    <div className="text-base font-bold text-content-primary font-mono mt-0.5">
                       {formatPercentage(gr.payout_percentage, 0)}
                     </div>
                   </div>
@@ -210,12 +210,12 @@ export function PolicyManagementView() {
       )}
 
       {/* Version History Table */}
-      <Card className="bg-[var(--color-bg-panel)] border-[var(--color-border)] p-0 overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-[var(--color-border)]">
-          <CardTitle className="text-base font-bold text-[var(--color-text-primary)]">
+      <Card className="bg-surface-panel border-line p-0 overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-line">
+          <CardTitle className="text-base font-bold text-content-primary">
             Policy Version History
           </CardTitle>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+          <p className="text-xs text-content-secondary mt-0.5">
             Audit trail of all draft, active, and superseded variable compensation policy versions.
           </p>
         </div>
@@ -243,29 +243,29 @@ export function PolicyManagementView() {
                     key={p.id}
                     className={tableRow}
                   >
-                    <td className="py-3.5 px-4 font-mono font-bold text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-mono font-bold text-content-primary">
                       {p.version}
                     </td>
-                    <td className="py-3.5 px-4 font-medium text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-medium text-content-primary">
                       {p.name}
                     </td>
-                    <td className="py-3.5 px-4 text-[var(--color-text-secondary)]">
+                    <td className="py-3.5 px-4 text-content-secondary">
                       {formatDate(p.effective_from)}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-mono text-content-primary">
                       {formatPercentage(p.individual_weight_percentage, 0)} / {formatPercentage(p.company_weight_percentage, 0)}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[var(--color-text-primary)]">
+                    <td className="py-3.5 px-4 font-mono text-content-primary">
                       {formatPercentage(p.target_variable_percentage, 1)}
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border ${
                           isActive
-                            ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border-green-300 dark:border-green-800"
+                            ? "bg-status-success/15 text-status-success-fg border-status-success/40"
                             : isDraft
-                              ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800"
-                              : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400 border-slate-300 dark:border-slate-700"
+                              ? "bg-status-warning/15 text-status-warning-fg border-status-warning/40"
+                              : "bg-surface-sunken text-content-secondary border-line-strong"
                         }`}
                       >
                         {p.status}
@@ -277,17 +277,17 @@ export function PolicyManagementView() {
                           variant="outline"
                           size="sm"
                           onClick={() => setActivatingPolicy(p)}
-                          className="text-[11px] h-7 px-2 font-semibold text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                          className="text-xs h-7 px-2 font-semibold text-status-success-fg border-status-success/40 hover:bg-status-success/10"
                         >
                           Activate
                         </Button>
                       ) : isActive ? (
-                        <span className="text-[11px] font-semibold text-emerald-600 inline-flex items-center gap-1">
+                        <span className="text-xs font-semibold text-status-success-fg inline-flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" />
                           <span>Governing</span>
                         </span>
                       ) : (
-                        <span className="text-[11px] text-[var(--color-text-muted)] italic">
+                        <span className="text-xs text-content-muted italic">
                           Archived
                         </span>
                       )}
@@ -318,16 +318,16 @@ export function PolicyManagementView() {
       >
         {activatingPolicy && (
           <div className="space-y-4 p-1">
-            <p className="text-xs text-[var(--color-text-primary)] leading-relaxed">
+            <p className="text-xs text-content-primary leading-relaxed">
               Are you sure you want to activate <strong>{activatingPolicy.version}</strong> ({activatingPolicy.name})?
               Any currently active policy will be archived to <em>Inactive</em> status.
             </p>
-            <div className="p-3 rounded bg-[var(--color-bg-app)] border border-[var(--color-border)] text-xs font-mono space-y-1">
+            <div className="p-3 rounded bg-surface-sunken border border-line text-xs font-mono space-y-1">
               <div>Individual Weight: {formatPercentage(activatingPolicy.individual_weight_percentage, 0)}</div>
               <div>Company Weight: {formatPercentage(activatingPolicy.company_weight_percentage, 0)}</div>
               <div>Target Variable Base: {formatPercentage(activatingPolicy.target_variable_percentage, 1)}</div>
             </div>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
               <Button variant="outline" size="sm" onClick={() => setActivatingPolicy(null)} disabled={isSaving}>
                 Cancel
               </Button>

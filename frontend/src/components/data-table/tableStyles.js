@@ -8,27 +8,25 @@
 
 /** Outer card. Put the scroll wrapper, table and pagination footer inside. */
 export const tableCard =
-  "rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-sm overflow-hidden";
+  "rounded-lg border border-line bg-surface-panel shadow-card overflow-hidden";
 
 /** Wraps the <table> so wide tables scroll sideways inside the card. */
 export const tableScroll = "overflow-x-auto";
 
 export const tableBase = "w-full text-left border-collapse text-sm";
 
-export const tableHeadRow =
-  "border-b border-[var(--color-border)] bg-slate-50/70 dark:bg-slate-900/50";
+export const tableHeadRow = "border-b border-line bg-surface-sunken";
 
 /** Header cell. Add `text-right` / `text-center` per column. */
 export const tableTh =
-  "py-3 px-4 text-left font-semibold text-[var(--color-text-primary)] text-xs uppercase tracking-wider whitespace-nowrap";
+  "py-3 px-4 text-left font-semibold text-content-secondary text-xs uppercase tracking-wider whitespace-nowrap";
 
-export const tableBody = "divide-y divide-[var(--color-border)]";
+export const tableBody = "divide-y divide-line";
 
-export const tableRow =
-  "hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors";
+export const tableRow = "hover:bg-surface-raised transition-colors";
 
 /** Body cell. Add `align-top` for rows with stacked content. */
 export const tableTd = "py-3.5 px-4";
 
 /** Footer strip for <Pagination />, separated from the rows by a rule. */
-export const tableFooter = "border-t border-[var(--color-border)] px-2 py-2";
+export const tableFooter = "border-t border-line bg-surface-panel px-2 py-2";

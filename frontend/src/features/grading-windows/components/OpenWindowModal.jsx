@@ -66,41 +66,41 @@ export function OpenWindowModal({
 
         {!isEditing && (
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-[var(--color-text-primary)] mb-1">
+            <legend className="text-sm font-medium text-content-primary mb-1">
               Window length
             </legend>
-            <label className="flex items-start gap-3 p-3 rounded-md border border-[var(--color-border)] cursor-pointer has-[:checked]:border-[#F26522]">
+            <label className="flex items-start gap-3 p-3 rounded-md border border-line cursor-pointer has-[:checked]:border-brand">
               <input
                 type="radio"
                 name="window-mode"
                 value="default"
                 checked={mode === "default"}
                 onChange={() => setMode("default")}
-                className="mt-1 accent-[#F26522]"
+                className="mt-1 accent-brand"
               />
               <span>
-                <span className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                <span className="block text-sm font-semibold text-content-primary">
                   Default: {defaultDays} days from today
                 </span>
-                <span className="block text-xs text-[var(--color-text-muted)]">
+                <span className="block text-xs text-content-muted">
                   {formatDate(today)} to {formatDate(defaultEnd)}
                 </span>
               </span>
             </label>
-            <label className="flex items-start gap-3 p-3 rounded-md border border-[var(--color-border)] cursor-pointer has-[:checked]:border-[#F26522]">
+            <label className="flex items-start gap-3 p-3 rounded-md border border-line cursor-pointer has-[:checked]:border-brand">
               <input
                 type="radio"
                 name="window-mode"
                 value="custom"
                 checked={mode === "custom"}
                 onChange={() => setMode("custom")}
-                className="mt-1 accent-[#F26522]"
+                className="mt-1 accent-brand"
               />
               <span>
-                <span className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                <span className="block text-sm font-semibold text-content-primary">
                   Custom dates
                 </span>
-                <span className="block text-xs text-[var(--color-text-muted)]">
+                <span className="block text-xs text-content-muted">
                   Pick the first and last day on the calendar.
                 </span>
               </span>
@@ -110,7 +110,7 @@ export function OpenWindowModal({
 
         {mode === "custom" && (
           <div className="space-y-2">
-            <p className="text-xs text-[var(--color-text-muted)] text-center">
+            <p className="text-xs text-content-muted text-center">
               {lockStart
                 ? "The window already started, so only the end date can change."
                 : range.start && !range.end
@@ -128,15 +128,15 @@ export function OpenWindowModal({
         )}
 
         <div
-          className="rounded-md bg-[var(--color-bg-app)] border border-[var(--color-border)] px-4 py-3 text-sm"
+          className="rounded-md bg-surface-sunken border border-line px-4 py-3 text-sm"
           aria-live="polite"
         >
           {start && end ? (
             <>
-              <span className="font-semibold text-[var(--color-text-primary)]">
+              <span className="font-semibold text-content-primary">
                 {formatDate(start)} to {formatDate(end)}
               </span>
-              <span className="text-[var(--color-text-secondary)]">
+              <span className="text-content-secondary">
                 {" "}
                 ({dayCount} day{dayCount === 1 ? "" : "s"}
                 {start > today
@@ -146,7 +146,7 @@ export function OpenWindowModal({
               </span>
             </>
           ) : (
-            <span className="text-[var(--color-text-muted)]">
+            <span className="text-content-muted">
               No dates selected yet.
             </span>
           )}

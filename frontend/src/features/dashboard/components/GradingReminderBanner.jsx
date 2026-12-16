@@ -63,17 +63,17 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
         return (
           <div
             key={alert.quarter_id}
-            className={`px-3 py-2 rounded-lg border bg-[var(--color-bg-panel)] shadow-sm flex items-center gap-3 border-l-4 border-[var(--color-border)] ${
+            className={`px-3 py-2 rounded-lg border bg-surface-panel shadow-sm flex items-center gap-3 border-l-4 border-line ${
               isUrgent
-                ? "border-l-rose-500"
-                : "border-l-[var(--color-brand-orange)]"
+                ? "border-l-status-error"
+                : "border-l-brand"
             }`}
           >
             <div
               className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
                 isUrgent
-                  ? "bg-rose-500/15 text-rose-500 dark:text-rose-400"
-                  : "bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)]"
+                  ? "bg-status-error/15 text-status-error-fg"
+                  : "bg-brand/10 text-brand-fg"
               }`}
             >
               {isUrgent ? (
@@ -84,7 +84,7 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
             </div>
 
             <div className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1">
-              <span className="text-xs font-bold tracking-tight text-[var(--color-text-primary)] whitespace-nowrap">
+              <span className="text-xs font-bold tracking-tight text-content-primary whitespace-nowrap">
                 {title}
               </span>
               <Badge variant={isUrgent ? "error" : "warning"} size="sm">
@@ -94,12 +94,12 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
                   : `${alert.days_remaining} ${alert.days_remaining === 1 ? "day" : "days"} left`}
               </Badge>
               {isUrgent && (
-                <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20 whitespace-nowrap">
+                <span className="text-xs font-bold uppercase tracking-wider text-status-error-fg bg-status-error/10 px-1.5 py-0.5 rounded border border-status-error/20 whitespace-nowrap">
                   Closing Soon
                 </span>
               )}
               <p
-                className="text-xs text-[var(--color-text-secondary)] font-normal min-w-0 sm:truncate"
+                className="text-xs text-content-secondary font-normal min-w-0 sm:truncate"
                 title={alert.message}
               >
                 {alert.message}
@@ -110,7 +110,7 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
               <button
                 type="button"
                 onClick={() => onNavigate && onNavigate("grading")}
-                className="px-3 py-1.5 bg-[var(--color-brand-orange)] hover:bg-[#d95314] text-white text-xs font-semibold rounded-md shadow-sm transition-colors flex items-center gap-1.5 focus-ring whitespace-nowrap"
+                className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-md shadow-sm transition-colors flex items-center gap-1.5 focus-ring whitespace-nowrap"
               >
                 <span>Go to Grading Sheet</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -120,7 +120,7 @@ export function GradingReminderBanner({ alerts = [], onNavigate }) {
                 <button
                   type="button"
                   onClick={() => handleDismiss(alert.quarter_id)}
-                  className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] focus-ring transition-colors"
+                  className="p-1.5 rounded-md text-content-muted hover:text-content-primary hover:bg-surface-sunken focus-ring transition-colors"
                   aria-label="Dismiss alert"
                   title="Dismiss reminder"
                 >

@@ -1,5 +1,7 @@
 import React from "react";
-import { ArrowUpDown, ArrowUp, ArrowDown, Inbox } from "lucide-react";
+import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Skeleton } from "../ui/Skeleton.jsx";
+import { EmptyState } from "../ui/EmptyState.jsx";
 import { Pagination } from "./Pagination.jsx";
 import { cn } from "../../lib/utils.js";
 import {
@@ -57,7 +59,7 @@ export function DataTable({
                       tableTh,
                       "select-none",
                       isSortable &&
-                        "cursor-pointer hover:text-[var(--color-text-primary)] transition-colors",
+                        "cursor-pointer hover:text-content-primary transition-colors",
                       col.headerClassName,
                     )}
                   >
@@ -72,12 +74,12 @@ export function DataTable({
                     >
                       <span>{col.label}</span>
                       {isSortable && (
-                        <span className="shrink-0 text-[var(--color-text-muted)]">
+                        <span className="shrink-0 text-content-muted">
                           {isSorted ? (
                             sort.direction === "asc" ? (
-                              <ArrowUp className="w-3.5 h-3.5 text-[var(--color-brand-orange)]" />
+                              <ArrowUp className="w-3.5 h-3.5 text-brand" />
                             ) : (
-                              <ArrowDown className="w-3.5 h-3.5 text-[var(--color-brand-orange)]" />
+                              <ArrowDown className="w-3.5 h-3.5 text-brand" />
                             )
                           ) : (
                             <ArrowUpDown className="w-3.5 h-3.5 opacity-40 hover:opacity-100" />
@@ -96,11 +98,11 @@ export function DataTable({
               Array.from({
                 length: Math.min(pagination?.pageSize || 5, 10),
               }).map((_, rIdx) => (
-                <tr key={`skeleton-${rIdx}`} className="animate-pulse">
+                <tr key={`skeleton-${rIdx}`}>
                   {columns.map((col, cIdx) => (
                     <td key={`cell-${rIdx}-${cIdx}`} className="px-4 py-4">
-                      <div
-                        className="h-4 rounded bg-slate-200 dark:bg-slate-700"
+                      <Skeleton
+                        className="h-4"
                         style={{ width: `${60 + ((cIdx * 13) % 35)}%` }}
                       />
                     </td>
@@ -110,30 +112,17 @@ export function DataTable({
             ) : data.length === 0 ? (
               // Empty State
               <tr>
-                <td
-                  colSpan={columns.length}
-                  className="px-6 py-12 text-center text-[var(--color-text-muted)]"
-                >
-                  <div className="mx-auto flex max-w-sm flex-col items-center justify-center space-y-2">
-                    <div className="rounded-full bg-[var(--color-bg-app)] p-3 border border-[var(--color-border)]">
-                      {emptyState?.icon ? (
-                        <emptyState.icon className="h-6 w-6 text-[var(--color-text-muted)]" />
-                      ) : (
-                        <Inbox className="h-6 w-6 text-[var(--color-text-muted)]" />
-                      )}
-                    </div>
-                    <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-                      {emptyState?.title || "No records found"}
-                    </p>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      {emptyState?.description ||
-                        emptyMessage ||
-                        "There are no entries matching your selection."}
-                    </p>
-                    {emptyState?.action && (
-                      <div className="pt-2">{emptyState.action}</div>
-                    )}
-                  </div>
+                <td colSpan={columns.length}>
+                  <EmptyState
+                    icon={emptyState?.icon}
+                    title={emptyState?.title || "No records found"}
+                    description={
+                      emptyState?.description ||
+                      emptyMessage ||
+                      "There are no entries matching your selection."
+                    }
+                    action={emptyState?.action}
+                  />
                 </td>
               </tr>
             ) : (
@@ -148,7 +137,7 @@ export function DataTable({
                       key={`${row.id || rIdx}-${col.key}`}
                       className={cn(
                         tableTd,
-                        "text-xs text-[var(--color-text-primary)]",
+                        "text-sm text-content-primary",
                         col.className,
                       )}
                     >

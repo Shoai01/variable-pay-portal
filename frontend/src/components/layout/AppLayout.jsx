@@ -18,6 +18,7 @@ import {
   CalendarRange,
 } from "lucide-react";
 import { BrandLogo } from "../ui/BrandLogo.jsx";
+import { UserAvatar } from "../ui/UserAvatar.jsx";
 import { useAuth } from "../../lib/auth/AuthContext.jsx";
 import { apiFetch } from "../../lib/api/client.js";
 import { formatDate } from "../../lib/formatters.js";
@@ -153,12 +154,10 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     setIsMobileOpen(false);
   };
 
-  const userInitial = (user?.full_name ||
-    user?.username ||
-    "U")[0].toUpperCase();
+  const displayName = (user?.full_name || user?.username || "").trim();
 
   return (
-    <div className="h-full w-full overflow-hidden flex bg-[var(--color-bg-app)] text-[var(--color-text-primary)]">
+    <div className="h-full w-full overflow-hidden flex bg-surface-app text-content-primary">
       {/* Mobile Backdrop */}
       {isMobileOpen && (
         <div
@@ -170,14 +169,14 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
 
       {/* Vertical Sidebar / Side Panel (Matching Wireframe Screen 1) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 h-full border-r border-[var(--color-border)] bg-[var(--color-bg-panel)] flex flex-col justify-between transition-[transform,width] duration-300 ease-in-out motion-reduce:transition-none overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 h-full border-r border-line bg-surface-panel flex flex-col justify-between transition-[transform,width] duration-300 ease-in-out motion-reduce:transition-none overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:translate-x-0 ${
           isMobileOpen ? "translate-x-0" : "-translate-x-full"
         } ${isSidebarCollapsed ? "lg:w-16" : ""}`}
       >
         <div className="flex flex-col w-full min-w-0">
           {/* Sidebar Header with Brand */}
           <div
-            className={`h-16 flex items-center justify-between px-5 border-b border-[var(--color-border)] ${
+            className={`h-16 flex items-center justify-between px-5 border-b border-line ${
               isSidebarCollapsed ? "lg:justify-center lg:px-0" : ""
             }`}
           >
@@ -198,7 +197,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
             <button
               type="button"
               onClick={() => setIsMobileOpen(false)}
-              className="lg:hidden p-1.5 rounded-md text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-ring"
+              className="lg:hidden p-1.5 rounded-md text-content-secondary hover:text-content-primary focus-ring"
               aria-label="Close menu"
             >
               <X className="w-5 h-5" />
@@ -206,7 +205,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
             <button
               type="button"
               onClick={toggleSidebar}
-              className={`hidden lg:inline-flex p-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-brand-orange)] hover:border-[var(--color-brand-orange)] focus-ring transition-colors ${
+              className={`hidden lg:inline-flex p-1.5 rounded-md border border-line bg-surface-sunken text-content-secondary hover:text-brand-fg hover:border-brand focus-ring transition-colors ${
                 isSidebarCollapsed ? "lg:hidden" : ""
               }`}
               aria-label="Collapse side panel"
@@ -218,11 +217,11 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
 
           {/* Desktop only: expand control shown while the panel is a narrow icon rail */}
           {isSidebarCollapsed && (
-            <div className="hidden lg:flex justify-center py-2.5 border-b border-[var(--color-border)]/50">
+            <div className="hidden lg:flex justify-center py-2.5 border-b border-line/50">
               <button
                 type="button"
                 onClick={toggleSidebar}
-                className="p-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-brand-orange)] hover:border-[var(--color-brand-orange)] focus-ring transition-colors"
+                className="p-1.5 rounded-md border border-line-strong bg-surface-input text-content-secondary hover:text-brand-fg hover:border-brand focus-ring transition-colors"
                 aria-label="Expand side panel"
                 title="Expand side panel"
               >
@@ -232,15 +231,15 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
           )}
 
           <div
-            className={`px-5 py-2.5 border-b border-[var(--color-border)]/50 bg-[var(--color-bg-app)]/30 flex items-center gap-2 ${
+            className={`px-5 py-2.5 border-b border-line/50 bg-surface-sunken/30 flex items-center gap-2 ${
               isSidebarCollapsed ? "lg:justify-center lg:px-0" : ""
             }`}
           >
             <div
               className={`w-2 h-2 rounded-full transition-colors duration-300 ${
                 isBackendHealthy
-                  ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
-                  : "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]"
+                  ? "bg-status-success shadow-[0_0_6px_rgba(16,185,129,0.5)]"
+                  : "bg-status-error shadow-[0_0_6px_rgba(244,63,94,0.5)]"
               }`}
               title={
                 isBackendHealthy
@@ -252,7 +251,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
               }
             />
             <span
-              className={`text-[11px] font-semibold tracking-wide uppercase text-[var(--color-text-muted)] whitespace-nowrap ${
+              className={`text-xs font-semibold tracking-wide uppercase text-content-muted whitespace-nowrap ${
                 isSidebarCollapsed ? "lg:hidden" : ""
               }`}
             >
@@ -273,13 +272,13 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                     <div
                       key={item.id}
                       title={`${item.label} (${item.stage})`}
-                      className="flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-medium text-[var(--color-text-muted)] opacity-50 cursor-not-allowed select-none"
+                      className="flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-medium text-content-muted opacity-50 cursor-not-allowed select-none"
                     >
                       <div className="flex items-center gap-3">
                         <Icon className="w-4 h-4" />
                         <span>{item.label}</span>
                       </div>
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-border)] text-[var(--color-text-muted)]">
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-line text-content-muted">
                         {item.stage}
                       </span>
                     </div>
@@ -294,10 +293,10 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                     title={item.label}
                     aria-label={item.label}
                     aria-current={isActive ? "page" : undefined}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md text-xs font-semibold whitespace-nowrap overflow-hidden relative transition-colors focus-ring ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium whitespace-nowrap overflow-hidden relative transition-colors focus-ring ${
                       isActive
-                        ? "bg-[var(--color-brand-orange-tint)] text-[var(--color-brand-orange)] shadow-sm"
-                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)]"
+                        ? "bg-brand/10 text-brand-fg font-semibold"
+                        : "text-content-secondary hover:text-content-primary hover:bg-surface-sunken"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -307,7 +306,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
 
                     {isActive && (
                       <div
-                        className="absolute right-0 top-1.5 bottom-1.5 w-[3px] rounded-l-full bg-[var(--color-brand-orange)]"
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-brand"
                         aria-hidden="true"
                       />
                     )}
@@ -318,28 +317,28 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
         </div>
 
         {/* Sidebar Footer with Logout & Compliance Links (Pinned, Non-scrolling) */}
-        <div className="p-3 border-t border-[var(--color-border)] space-y-2 w-full min-w-0">
+        <div className="p-3 border-t border-line space-y-2 w-full min-w-0">
           <button
             type="button"
             onClick={handleLogout}
             disabled={isLoggingOut}
             title="Logout"
             aria-label="Logout"
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium whitespace-nowrap overflow-hidden text-[var(--color-text-secondary)] hover:text-[var(--color-status-error)] hover:bg-[var(--color-status-error-bg)] transition-colors focus-ring"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium whitespace-nowrap overflow-hidden text-content-secondary hover:text-status-error-fg hover:bg-status-error/10 transition-colors focus-ring"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             <span>{isLoggingOut ? "Signing out..." : "Logout"}</span>
           </button>
 
           <div
-            className={`pt-2 border-t border-[var(--color-border)]/50 flex items-center justify-center gap-2 text-[10px] text-[var(--color-text-muted)] whitespace-nowrap ${
+            className={`pt-2 border-t border-line/50 flex items-center justify-center gap-2 text-xs text-content-muted whitespace-nowrap ${
               isSidebarCollapsed ? "lg:hidden" : ""
             }`}
           >
             <button
               type="button"
               onClick={() => onNavigate && onNavigate("privacy")}
-              className="hover:underline hover:text-[var(--color-text-secondary)] focus-ring"
+              className="hover:underline hover:text-content-secondary focus-ring"
             >
               Privacy Policy
             </button>
@@ -347,7 +346,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate && onNavigate("terms")}
-              className="hover:underline hover:text-[var(--color-text-secondary)] focus-ring"
+              className="hover:underline hover:text-content-secondary focus-ring"
             >
               Terms
             </button>
@@ -358,12 +357,12 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       {/* Main Viewport */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header Bar (Fixed / Non-scrolling at Top of Main Viewport) */}
-        <header className="min-h-16 py-2 shrink-0 border-b border-[var(--color-border)] bg-[var(--color-bg-panel)] px-4 sm:px-6 lg:px-8 flex items-center justify-between z-30">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="min-h-16 py-2 shrink-0 border-b border-line bg-surface-panel/90 backdrop-blur px-4 sm:px-6 lg:px-8 flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-2 z-30">
+          <div className="flex items-center gap-3 min-w-0 flex-1 lg:flex-none">
             <button
               type="button"
               onClick={() => setIsMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-md text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-ring"
+              className="lg:hidden p-1.5 rounded-md text-content-secondary hover:text-content-primary focus-ring"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -371,36 +370,36 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
             {/* The active screen's title and status chip land here. Until a
                 screen has loaded, show its navigation label instead. */}
             {!hasPageHeader && (
-              <span className="font-semibold text-sm tracking-tight text-[var(--color-text-primary)] truncate">
+              <span className="font-semibold text-sm tracking-tight text-content-primary truncate">
                 {navItems.find((item) => item.id === activeTab)?.label ||
                   "Compensation Operations"}
               </span>
             )}
             <div
               ref={setTitleSlot}
-              className="flex items-center gap-2.5 min-w-0"
+              className="flex items-center gap-2.5 min-w-0 [&>*]:whitespace-nowrap [&>*:not(h1)]:hidden sm:[&>*:not(h1)]:inline-flex"
             />
           </div>
 
           {/* The active screen's action buttons (refresh, import, selectors) */}
           <div
             ref={setActionsSlot}
-            className="flex-1 min-w-0 flex flex-wrap items-center justify-end gap-2 px-4"
+            className="order-last basis-full lg:order-none lg:basis-auto lg:flex-1 min-w-0 flex flex-wrap items-center lg:justify-end gap-2 lg:px-4 empty:hidden"
           />
 
           {/* Top Right User Profile & Controls */}
-          <div className="flex items-center gap-3.5 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
             {/* Theme Toggle Button */}
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-brand-orange)] focus-ring transition-colors"
+              className="p-2 rounded-md border border-line-strong bg-surface-input text-content-secondary hover:text-content-primary hover:border-brand focus-ring transition-colors"
             >
               {theme === "dark" ? (
-                <Sun className="w-4 h-4 text-amber-400" />
+                <Sun className="w-4 h-4 text-status-warning-fg" />
               ) : (
-                <Moon className="w-4 h-4 text-slate-600" />
+                <Moon className="w-4 h-4 text-content-secondary" />
               )}
             </button>
 
@@ -412,7 +411,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                   setIsNotificationOpen((prev) => !prev);
                   setIsUserMenuOpen(false);
                 }}
-                className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-app)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-ring transition-colors relative"
+                className="p-2 rounded-md border border-line-strong bg-surface-input text-content-secondary hover:text-content-primary focus-ring transition-colors relative"
                 aria-label="Notifications"
                 title={
                   unseenCount > 0
@@ -426,7 +425,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                 {unseenCount > 0 && (
                   <span
                     data-testid="notification-badge"
-                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm"
+                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-status-error text-white text-xs font-bold flex items-center justify-center shadow-sm"
                   >
                     {unseenCount}
                   </span>
@@ -436,29 +435,29 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
               {/* Notification Popover Dropdown */}
               {isNotificationOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-xl z-50 overflow-hidden text-xs animate-in fade-in duration-150"
+                  className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-line bg-surface-panel shadow-pop z-50 overflow-hidden text-sm animate-scale-in origin-top-right"
                   role="region"
                   aria-label="Grading Notifications"
                 >
-                  <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between">
-                    <span className="font-bold text-[var(--color-text-primary)]">
+                  <div className="px-4 py-3 border-b border-line flex items-center justify-between">
+                    <span className="font-bold text-content-primary">
                       Grading Window Alerts
                     </span>
-                    <span className="text-[11px] text-[var(--color-text-muted)] font-medium">
+                    <span className="text-xs text-content-muted font-medium">
                       {alerts.length} active
                     </span>
                   </div>
 
-                  <div className="divide-y divide-[var(--color-border)]/60 max-h-72 overflow-y-auto">
+                  <div className="divide-y divide-line/60 max-h-72 overflow-y-auto">
                     {alerts.length === 0 ? (
-                      <div className="p-6 text-center text-[var(--color-text-muted)]">
+                      <div className="p-6 text-center text-content-muted">
                         No pending grading alerts.
                       </div>
                     ) : (
                       alerts.map((alert) => (
                         <div
                           key={alert.quarter_id}
-                          className="p-3.5 hover:bg-[var(--color-bg-panel-hover)] transition-colors cursor-pointer"
+                          className="p-3.5 hover:bg-surface-raised transition-colors cursor-pointer"
                           onClick={() => {
                             setIsNotificationOpen(false);
                             if (onNavigate)
@@ -466,14 +465,14 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                           }}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[var(--color-text-primary)]">
+                            <span className="font-semibold text-content-primary">
                               {alert.financial_year} {alert.quarter}
                             </span>
                             <span
-                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                              className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                                 alert.is_urgent
-                                  ? "bg-rose-500/20 text-rose-600 dark:text-rose-400"
-                                  : "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                                  ? "bg-status-error/20 text-status-error-fg"
+                                  : "bg-status-warning/20 text-status-warning-fg"
                               }`}
                             >
                               {alert.window_status === "Scheduled"
@@ -481,10 +480,10 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                                 : `${alert.days_remaining} ${alert.days_remaining === 1 ? "day" : "days"} left`}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[var(--color-text-secondary)] mt-1">
+                          <p className="text-xs text-content-secondary mt-1">
                             {alert.message}
                           </p>
-                          <div className="mt-2 text-[11px] font-semibold text-[#F26522] hover:underline">
+                          <div className="mt-2 text-xs font-semibold text-brand-fg hover:underline">
                             {user?.role === "Manager"
                               ? "Open grading sheet →"
                               : "View progress →"}
@@ -502,32 +501,33 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2.5 p-1.5 rounded-md hover:bg-[var(--color-bg-app)] border border-transparent hover:border-[var(--color-border)] transition-colors focus-ring"
+                className="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-surface-sunken border border-transparent hover:border-line transition-colors focus-ring"
               >
-                <div className="w-8 h-8 rounded-full bg-[#0A66C2] text-white font-bold text-xs flex items-center justify-center shadow-sm">
-                  {userInitial}
-                </div>
-                <div className="text-left hidden md:block">
-                  <p className="text-xs font-semibold leading-tight text-[var(--color-text-primary)]">
+                <UserAvatar name={displayName} size="md" />
+                <div className="text-left hidden md:block min-w-0 max-w-[11rem]">
+                  <p className="text-sm font-semibold leading-tight text-content-primary truncate">
                     {user?.full_name || user?.username}
                   </p>
-                  <p className="text-[10px] text-[var(--color-text-muted)] font-medium">
+                  <p className="text-xs text-content-muted font-medium">
                     {user?.role}
                   </p>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-[var(--color-text-muted)] hidden md:block" />
+                <ChevronDown className="w-3.5 h-3.5 text-content-muted hidden md:block" />
               </button>
 
               {/* User Dropdown */}
               {isUserMenuOpen && (
-                <div className="absolute right-0 mt-2 w-52 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-lg py-1.5 z-50 text-xs">
-                  <div className="px-3 py-2 border-b border-[var(--color-border)]">
-                    <p className="font-semibold text-[var(--color-text-primary)]">
-                      {user?.full_name || user?.username}
-                    </p>
-                    <p className="text-[11px] text-[var(--color-text-muted)] truncate">
-                      {user?.email}
-                    </p>
+                <div className="absolute right-0 mt-2 w-60 rounded-xl border border-line bg-surface-panel shadow-pop py-1.5 z-50 text-sm animate-scale-in origin-top-right">
+                  <div className="flex items-center gap-3 px-3 py-2.5 border-b border-line">
+                    <UserAvatar name={displayName} size="md" />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-content-primary truncate">
+                        {user?.full_name || user?.username}
+                      </p>
+                      <p className="text-xs text-content-muted truncate">
+                        {user?.email || user?.role}
+                      </p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -535,7 +535,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                       setIsUserMenuOpen(false);
                       onNavigate && onNavigate("privacy");
                     }}
-                    className="w-full text-left px-3 py-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 text-content-secondary hover:text-content-primary hover:bg-surface-sunken flex items-center gap-2"
                   >
                     <Shield className="w-3.5 h-3.5" />
                     <span>Privacy Policy</span>
@@ -546,7 +546,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                       setIsUserMenuOpen(false);
                       onNavigate && onNavigate("terms");
                     }}
-                    className="w-full text-left px-3 py-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] flex items-center gap-2 border-b border-[var(--color-border)]"
+                    className="w-full text-left px-3 py-2 text-content-secondary hover:text-content-primary hover:bg-surface-sunken flex items-center gap-2 border-b border-line"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>Terms and Conditions</span>
@@ -557,7 +557,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                       setIsUserMenuOpen(false);
                       handleLogout();
                     }}
-                    className="w-full text-left px-3 py-2 text-[var(--color-status-error)] hover:bg-[var(--color-status-error-bg)] flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 text-status-error-fg hover:bg-status-error/10 flex items-center gap-2"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign out</span>

@@ -39,7 +39,7 @@ export function ManagerSso() {
   }
 
   return (
-    <div className="mt-4 space-y-2 border-t border-slate-200 pt-4">
+    <div className="mt-4 space-y-2 border-t border-line pt-4">
       {failed && (
         <p role="alert">
           Manager sign-in could not be completed. Contact your portal
@@ -62,7 +62,7 @@ export function ManagerSso() {
               maxLength={128}
               value={invitation}
               onChange={(event) => setInvitation(event.target.value)}
-              className="block w-full rounded border border-slate-300 px-3 py-2"
+              className="block w-full rounded border border-line-strong px-3 py-2"
             />
           </label>
         </details>

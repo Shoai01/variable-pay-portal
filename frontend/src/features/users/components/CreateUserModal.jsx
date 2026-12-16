@@ -173,9 +173,9 @@ export function CreateUserModal({
           <div className="space-y-1.5">
             <label
               htmlFor="user-role"
-              className="block text-sm font-medium text-slate-800"
+              className="block text-sm font-medium text-content-primary"
             >
-              Role Assignment <span className="text-[#E53935]">*</span>
+              Role Assignment <span className="text-status-error-fg">*</span>
             </label>
             <div className="relative rounded-md shadow-sm">
               <select
@@ -183,7 +183,7 @@ export function CreateUserModal({
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 disabled={isSubmitting}
-                className="block w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-ring"
+                className="block w-full h-11 rounded-md border border-line-strong bg-surface-panel px-3 text-sm text-content-primary focus-ring"
               >
                 <option value="Manager">Manager (Grades Assigned Team)</option>
                 <option value="Payroll">
@@ -197,7 +197,7 @@ export function CreateUserModal({
 
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between">
-            <label className="block text-sm font-medium text-slate-800">
+            <label className="block text-sm font-medium text-content-primary">
               Initial Password
             </label>
             <button
@@ -209,7 +209,7 @@ export function CreateUserModal({
                 if (formErrors.password)
                   setFormErrors((p) => ({ ...p, password: "" }));
               }}
-              className="text-xs text-[var(--color-brand-orange)] hover:underline flex items-center gap-1 font-medium"
+              className="text-xs text-brand-fg hover:underline flex items-center gap-1 font-medium"
             >
               <KeyRound className="w-3.5 h-3.5" />
               <span>Generate Secure Password</span>
@@ -234,7 +234,7 @@ export function CreateUserModal({
                 type="button"
                 onClick={() => setShowPassword((p) => !p)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="p-1 text-slate-400 hover:text-slate-600 focus:outline-none focus-ring rounded"
+                className="p-1 text-content-muted hover:text-content-primary focus:outline-none focus-ring rounded"
                 tabIndex={-1}
               >
                 {showPassword ? (
@@ -247,7 +247,7 @@ export function CreateUserModal({
           />
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-line">
           <Button
             variant="ghost"
             size="sm"

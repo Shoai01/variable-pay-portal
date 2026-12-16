@@ -100,7 +100,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
           <div>
             <label
               htmlFor="policy-version-code"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+              className="block text-xs font-semibold text-content-secondary mb-1"
             >
               Version Code *
             </label>
@@ -111,14 +111,14 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
               placeholder="e.g. FY27-V2.0"
               value={version}
               onChange={(e) => setVersion(e.target.value)}
-              className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100 focus-ring"
+              className="w-full h-9 px-3 text-xs rounded-md border border-line-strong bg-surface-panel font-mono text-content-primary focus-ring"
             />
           </div>
 
           <div>
             <label
               htmlFor="policy-effective-from"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+              className="block text-xs font-semibold text-content-secondary mb-1"
             >
               Effective Date *
             </label>
@@ -128,7 +128,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
               required
               value={effectiveFrom}
               onChange={(e) => setEffectiveFrom(e.target.value)}
-              className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus-ring"
+              className="w-full h-9 px-3 text-xs rounded-md border border-line-strong bg-surface-panel text-content-primary focus-ring"
             />
           </div>
         </div>
@@ -136,7 +136,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
         <div>
           <label
             htmlFor="policy-display-name"
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold text-content-secondary mb-1"
           >
             Policy Name *
           </label>
@@ -147,14 +147,14 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
             placeholder="e.g. FY27 Corporate Variable Pay Policy"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus-ring"
+            className="w-full h-9 px-3 text-xs rounded-md border border-line-strong bg-surface-panel text-content-primary focus-ring"
           />
         </div>
 
         <div>
           <label
             htmlFor="policy-description"
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold text-content-secondary mb-1"
           >
             Description / Executive Approval Notes
           </label>
@@ -164,28 +164,28 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
             placeholder="e.g. Approved in leadership meeting on 12-Oct-2026"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus-ring"
+            className="w-full h-9 px-3 text-xs rounded-md border border-line-strong bg-surface-panel text-content-primary focus-ring"
           />
         </div>
 
         {/* Component Weighting Split */}
-        <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 space-y-3">
+        <div className="p-4 rounded-lg border border-line bg-surface-sunken/50 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              <Scale className="w-4 h-4 text-[#F26522]" />
+            <span className="text-xs font-bold text-content-primary flex items-center gap-1.5">
+              <Scale className="w-4 h-4 text-brand-fg" />
               <span>Component Weighting Split (Must sum to 100%)</span>
             </span>
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-bold ${
                 isWeightValid
-                  ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
-                  : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
+                  ? "bg-status-success/15 text-status-success-fg"
+                  : "bg-status-error/15 text-status-error-fg"
               }`}
             >
               {isWeightValid ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-status-success-fg" />
               ) : (
-                <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
+                <AlertTriangle className="w-3.5 h-3.5 text-status-error-fg" />
               )}
               Total: {totalWeight}%
             </span>
@@ -195,7 +195,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
             <div>
               <label
                 htmlFor="individual-weight-input"
-                className="block text-xs text-slate-600 dark:text-slate-400 mb-1"
+                className="block text-xs text-content-secondary mb-1"
               >
                 Individual Grade Weight (%)
               </label>
@@ -208,14 +208,14 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
                 required
                 value={individualWeight}
                 onChange={(e) => setIndividualWeight(e.target.value)}
-                className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100 focus-ring"
+                className="w-full h-9 px-3 text-xs rounded-md border border-line-strong bg-surface-panel font-mono text-content-primary focus-ring"
               />
             </div>
 
             <div>
               <label
                 htmlFor="company-weight-input"
-                className="block text-xs text-slate-600 dark:text-slate-400 mb-1"
+                className="block text-xs text-content-secondary mb-1"
               >
                 Company Performance Weight (%)
               </label>
@@ -228,7 +228,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
                 required
                 value={companyWeight}
                 onChange={(e) => setCompanyWeight(e.target.value)}
-                className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100 focus-ring"
+                className="w-full h-9 px-3 text-xs rounded-md border border-line-strong bg-surface-panel font-mono text-content-primary focus-ring"
               />
             </div>
           </div>
@@ -239,7 +239,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
           <div>
             <label
               htmlFor="target-variable-pct-input"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+              className="block text-xs font-semibold text-content-secondary mb-1"
             >
               Target Variable Pay (% of Base CTC)
             </label>
@@ -253,16 +253,16 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
                 required
                 value={targetVariablePct}
                 onChange={(e) => setTargetVariablePct(e.target.value)}
-                className="w-full h-9 pl-3 pr-8 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100 focus-ring"
+                className="w-full h-9 pl-3 pr-8 text-xs rounded-md border border-line-strong bg-surface-panel font-mono text-content-primary focus-ring"
               />
-              <Percent className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
+              <Percent className="w-3.5 h-3.5 text-content-muted absolute right-2.5 top-3 pointer-events-none" />
             </div>
           </div>
 
           <div>
             <label
               htmlFor="proration-method-select"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+              className="block text-xs font-semibold text-content-secondary mb-1"
             >
               Proration Method (Mid-Quarter Joiners)
             </label>
@@ -270,7 +270,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
               id="proration-method-select"
               value={prorationMethod}
               onChange={(e) => setProrationMethod(e.target.value)}
-              className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus-ring"
+              className="w-full h-9 px-3 text-xs rounded-md border border-line-strong bg-surface-panel text-content-primary focus-ring"
             >
               <option value="calendar_days">Calendar Days Active</option>
               <option value="working_days">Working Days Active</option>
@@ -280,12 +280,12 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
         </div>
 
         <div>
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+          <label className="flex items-center gap-2 cursor-pointer text-xs text-content-secondary">
             <input
               type="checkbox"
               checked={resignedEligible}
               onChange={(e) => setResignedEligible(e.target.checked)}
-              className="rounded border-slate-300 text-[#F26522] focus:ring-[#F26522]"
+              className="rounded border-line-strong text-brand-fg focus:ring-brand"
             />
             <span>Allow payouts for employees resigned during the quarter</span>
           </label>
@@ -293,10 +293,10 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
 
         {/* Grade Multipliers Table */}
         <div className="space-y-2">
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="block text-xs font-semibold text-content-secondary">
             Performance Grade Payout Multipliers
           </label>
-          <div className="rounded-md border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="rounded-md border border-line overflow-hidden">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className={tableHeadRow}>
@@ -307,12 +307,12 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
               <tbody className={tableBody}>
                 {gradeRules.map((gr) => (
                   <tr key={gr.grade}>
-                    <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
+                    <td className="px-3 py-2 font-medium text-content-primary">
                       {gr.grade}
                     </td>
                     <td className="px-3 py-2 text-right">
                       {gr.grade === "Not Payable" ? (
-                        <span className="font-mono text-slate-500 font-medium">
+                        <span className="font-mono text-content-muted font-medium">
                           0.00% (Fixed)
                         </span>
                       ) : (
@@ -325,7 +325,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
                           onChange={(e) =>
                             handleGradeFactorChange(gr.grade, e.target.value)
                           }
-                          className="w-24 h-7 text-right px-2 font-mono text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus-ring"
+                          className="w-24 h-7 text-right px-2 font-mono text-xs rounded border border-line-strong bg-surface-panel text-content-primary focus-ring"
                         />
                       )}
                     </td>
@@ -337,7 +337,7 @@ export function CreatePolicyModal({ isOpen, onClose, onSubmit, isSaving }) {
         </div>
 
         {/* Modal Actions */}
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
           <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>

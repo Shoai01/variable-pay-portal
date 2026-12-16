@@ -31,26 +31,26 @@ const MAX_VISIBLE = 4;
 const VARIANTS = {
   success: {
     icon: CheckCircle2,
-    bar: "bg-[var(--color-status-success)]",
-    iconColor: "text-[var(--color-status-success)]",
+    bar: "bg-status-success",
+    iconColor: "text-status-success-fg",
     title: "Success",
   },
   error: {
     icon: AlertCircle,
-    bar: "bg-[var(--color-status-error)]",
-    iconColor: "text-[var(--color-status-error)]",
+    bar: "bg-status-error",
+    iconColor: "text-status-error-fg",
     title: "Something went wrong",
   },
   warning: {
     icon: AlertTriangle,
-    bar: "bg-[var(--color-status-warning)]",
-    iconColor: "text-[var(--color-status-warning)]",
+    bar: "bg-status-warning",
+    iconColor: "text-status-warning-fg",
     title: "Please note",
   },
   info: {
     icon: Info,
-    bar: "bg-[var(--color-status-info)]",
-    iconColor: "text-[var(--color-status-info)]",
+    bar: "bg-status-info",
+    iconColor: "text-status-info-fg",
     title: "Notice",
   },
 };
@@ -95,7 +95,7 @@ function ToastItem({ toast, onDismiss }) {
       onMouseLeave={start}
       onFocus={stop}
       onBlur={start}
-      className="pointer-events-auto flex w-full overflow-hidden rounded-md border border-[var(--color-border)] bg-[var(--color-bg-panel)] shadow-lg"
+      className="pointer-events-auto flex w-full overflow-hidden rounded-lg border border-line bg-surface-panel shadow-pop animate-slide-up"
     >
       <div className={cn("w-1.5 shrink-0", config.bar)} aria-hidden="true" />
       <div className="flex flex-1 items-start gap-3 p-3.5 min-w-0">
@@ -104,10 +104,10 @@ function ToastItem({ toast, onDismiss }) {
           aria-hidden="true"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+          <p className="text-sm font-semibold text-content-primary">
             {title || config.title}
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-[var(--color-text-secondary)] break-words">
+          <p className="mt-0.5 text-sm leading-relaxed text-content-secondary break-words">
             {message}
           </p>
         </div>
@@ -115,7 +115,7 @@ function ToastItem({ toast, onDismiss }) {
           type="button"
           onClick={() => onDismiss(id)}
           aria-label="Dismiss notification"
-          className="shrink-0 rounded p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-app)] focus-ring"
+          className="shrink-0 rounded p-1 text-content-muted hover:text-content-primary hover:bg-surface-sunken focus-ring"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>

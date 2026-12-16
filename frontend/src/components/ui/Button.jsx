@@ -3,8 +3,8 @@ import { Loader2 } from "lucide-react";
 import { cn } from "../../lib/utils.js";
 
 /**
- * Functional Button component following design system tokens.
- * Strictly avoids pill shapes (uses standard 6px-10px radii).
+ * Button following the design tokens: 8px radius, 32/40/48px heights.
+ * Colours come from theme tokens so every variant works in light and dark.
  */
 export const Button = React.forwardRef(function Button(
   {
@@ -22,29 +22,29 @@ export const Button = React.forwardRef(function Button(
   ref,
 ) {
   const baseStyles =
-    "inline-flex items-center justify-center font-medium rounded-md focus-ring select-none transition-all duration-150 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:transform-none";
+    "inline-flex items-center justify-center font-semibold rounded-md focus-ring select-none whitespace-nowrap transition-[background-color,border-color,box-shadow,color,transform] duration-150 active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed";
 
   const sizeStyles = {
     sm: "h-8 px-3 text-xs gap-1.5",
-    md: "h-11 px-4 text-sm gap-2",
+    md: "h-10 px-4 text-sm gap-2",
     lg: "h-12 px-5 text-base gap-2.5",
   };
 
   const variantStyles = {
     primary:
-      "bg-[#F26522] hover:bg-[#FF7D35] hover:shadow-md hover:-translate-y-0.5 active:bg-[#E8581A] active:translate-y-0 active:scale-[0.99] text-white shadow-sm border border-transparent",
+      "bg-brand hover:bg-brand-hover active:bg-brand-active text-white shadow-sm hover:shadow-raised border border-transparent",
     secondary:
-      "bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 border border-slate-200 shadow-sm",
+      "bg-surface-panel hover:bg-surface-sunken active:bg-surface-sunken text-content-primary border border-line-strong shadow-sm",
     outline:
-      "bg-transparent hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300",
+      "bg-transparent hover:bg-surface-sunken active:bg-surface-sunken text-content-secondary hover:text-content-primary border border-line-strong",
     ghost:
-      "bg-transparent hover:bg-slate-100 text-slate-700 active:bg-slate-200 border border-transparent",
+      "bg-transparent hover:bg-surface-sunken active:bg-line text-content-secondary hover:text-content-primary border border-transparent",
     // Soft orange: an attention-worthy but reversible action (e.g. reopening a
     // submitted grade). Lighter than primary, so it can repeat on every row.
     accent:
-      "bg-orange-50 hover:bg-orange-100 active:bg-orange-200 text-orange-700 border border-orange-300 font-semibold dark:bg-orange-950/40 dark:hover:bg-orange-950/70 dark:active:bg-orange-950 dark:text-orange-300 dark:border-orange-800",
+      "bg-brand/10 hover:bg-brand/15 active:bg-brand/20 text-brand-fg border border-brand/30",
     danger:
-      "bg-[#E53935] hover:bg-red-700 active:bg-red-800 text-white shadow-sm border border-transparent",
+      "bg-status-error hover:brightness-90 active:brightness-75 text-white shadow-sm border border-transparent",
   };
 
   return (

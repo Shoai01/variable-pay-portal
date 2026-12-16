@@ -99,7 +99,7 @@ export function LoginForm({ onSuccess }) {
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="p-1 text-slate-400 hover:text-slate-600 focus:outline-none focus-ring rounded"
+            className="p-1 text-content-muted hover:text-content-primary focus:outline-none focus-ring rounded"
             tabIndex={-1}
           >
             {showPassword ? (

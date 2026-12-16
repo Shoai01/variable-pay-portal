@@ -139,7 +139,11 @@ describe("AppLayout Profile Menu & Navigation", () => {
       </AppLayout>,
     );
 
-    const profileBtn = screen.getByText("Mark Manager").closest("button");
+    // The name also appears in the sidebar profile card; the menu trigger is the one inside a button.
+    const profileBtn = screen
+      .getAllByText("Mark Manager")
+      .map((el) => el.closest("button"))
+      .find(Boolean);
     fireEvent.click(profileBtn);
 
     // Non-admin does not have User Management in their account profile menu

@@ -178,26 +178,26 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-panel/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="manager-import-title"
     >
-      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-surface-panel border border-line rounded-xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface-sunken/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/50 rounded-lg text-emerald-600 dark:text-emerald-400">
+            <div className="p-2 bg-status-success/10 border border-status-success/30 rounded-lg text-status-success-fg">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
               <h2
                 id="manager-import-title"
-                className="text-base font-semibold text-slate-900 dark:text-slate-100"
+                className="text-base font-semibold text-content-primary"
               >
                 Bulk Manager Provisioning
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-content-muted">
                 Upload manager roster, create credentials, and link assigned
                 employees
               </p>
@@ -206,7 +206,7 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
           <button
             type="button"
             onClick={handleClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 text-content-muted hover:text-content-primary rounded-lg hover:bg-surface-sunken transition-colors"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" />
@@ -224,9 +224,9 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
           {/* STAGE 1: Upload File */}
           {stage === "upload" && (
             <div className="space-y-5">
-              <div className="p-4 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-200 space-y-1.5">
+              <div className="p-4 rounded-lg bg-status-info/70 border border-status-info/30 text-xs text-status-info-fg space-y-1.5">
                 <div className="font-semibold flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <UserCheck className="w-4 h-4 text-status-info-fg" />
                   Development Credential Notice
                 </div>
                 <p>
@@ -244,8 +244,8 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                 onClick={() => fileInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
                   file
-                    ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20"
-                    : "border-slate-300 dark:border-slate-700 hover:border-slate-400 bg-slate-50/50 dark:bg-slate-800/20"
+                    ? "border-status-success bg-status-success/30"
+                    : "border-line-strong hover:border-content-muted bg-surface-sunken/50"
                 }`}
               >
                 <input
@@ -256,18 +256,18 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                   onChange={handleFileChange}
                 />
                 <div className="flex flex-col items-center justify-center gap-2.5">
-                  <div className="p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full shadow-sm text-slate-600 dark:text-slate-300">
+                  <div className="p-3 bg-surface-panel border border-line rounded-full shadow-sm text-content-secondary">
                     <Upload className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                    <span className="font-semibold text-content-primary text-sm">
                       Click to choose file
                     </span>{" "}
-                    <span className="text-slate-500 text-xs">
+                    <span className="text-content-muted text-xs">
                       or drag and drop
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-content-muted">
                     Supports Microsoft Excel (.xlsx) or CSV files up to 5MB
                   </p>
                 </div>
@@ -275,14 +275,14 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
 
               {/* Selected File Card */}
               {file && (
-                <div className="flex items-center justify-between p-3.5 bg-slate-100 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center justify-between p-3.5 bg-surface-sunken rounded-lg border border-line">
                   <div className="flex items-center gap-3">
-                    <FileSpreadsheet className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    <FileSpreadsheet className="w-5 h-5 text-status-success-fg" />
                     <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                      <p className="text-sm font-medium text-content-primary">
                         {file.name}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-content-muted">
                         {(file.size / 1024).toFixed(1)} KB
                       </p>
                     </div>
@@ -303,7 +303,7 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
 
               {/* Download Template helper */}
               <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-content-muted">
                   Need the expected column structure?
                 </span>
                 <Button
@@ -324,43 +324,43 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
             <div className="space-y-4">
               {/* Summary KPIs */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
-                  <div className="text-xs text-slate-500">Total Rows</div>
-                  <div className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                <div className="p-3 bg-surface-sunken border border-line rounded-lg">
+                  <div className="text-xs text-content-muted">Total Rows</div>
+                  <div className="text-lg font-bold text-content-primary">
                     {previewData.total_rows}
                   </div>
                 </div>
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg">
-                  <div className="text-xs text-emerald-600 dark:text-emerald-400">
+                <div className="p-3 bg-status-success/10 border border-status-success/30 rounded-lg">
+                  <div className="text-xs text-status-success-fg">
                     Valid Managers
                   </div>
-                  <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
+                  <div className="text-lg font-bold text-status-success-fg">
                     {previewData.valid_rows}
                   </div>
                 </div>
-                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg">
-                  <div className="text-xs text-rose-600 dark:text-rose-400">
+                <div className="p-3 bg-status-error/10 border border-status-error/30 rounded-lg">
+                  <div className="text-xs text-status-error-fg">
                     Errors Detected
                   </div>
-                  <div className="text-lg font-bold text-rose-700 dark:text-rose-300">
+                  <div className="text-lg font-bold text-status-error-fg">
                     {previewData.error_rows}
                   </div>
                 </div>
-                <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg">
-                  <div className="text-xs text-blue-600 dark:text-blue-400">
+                <div className="p-3 bg-status-info/10 border border-status-info/30 rounded-lg">
+                  <div className="text-xs text-status-info-fg">
                     New Accounts
                   </div>
-                  <div className="text-lg font-bold text-blue-700 dark:text-blue-300">
+                  <div className="text-lg font-bold text-status-info-fg">
                     {previewData.new_managers_count}
                   </div>
                 </div>
               </div>
 
               {/* Data Table */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div className="border border-line rounded-lg overflow-hidden">
                 <div className="max-h-64 overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+                    <thead className="sticky top-0 z-10 bg-surface-sunken">
                       <tr className={tableHeadRow}>
                         <th className={`${tableTh} w-12 text-center`}>Row</th>
                         <th className={`${tableTh}`}>Manager Name</th>
@@ -376,20 +376,20 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                           key={row.row_number}
                           className={
                             row.is_valid
-                              ? "hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                              : "bg-rose-50/30 dark:bg-rose-950/20"
+                              ? "hover:bg-surface-raised"
+                              : "bg-status-error/30"
                           }
                         >
-                          <td className="px-3 py-2 text-center text-slate-400 font-mono">
+                          <td className="px-3 py-2 text-center text-content-muted font-mono">
                             {row.row_number}
                           </td>
-                          <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 font-medium text-content-primary">
                             {row.full_name || "(Blank)"}
                           </td>
-                          <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-300">
+                          <td className="px-3 py-2 font-mono text-content-secondary">
                             {row.email || "(Blank)"}
                           </td>
-                          <td className="px-3 py-2 font-mono text-slate-500">
+                          <td className="px-3 py-2 font-mono text-content-muted">
                             {row.username || "Auto"}
                           </td>
                           <td className="px-3 py-2">
@@ -404,12 +404,12 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                           </td>
                           <td className="px-3 py-2">
                             {row.is_valid ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                              <span className="inline-flex items-center gap-1 text-status-success-fg font-medium">
                                 <CheckCircle2 className="w-3.5 h-3.5" /> Valid
                               </span>
                             ) : (
                               <span
-                                className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-medium"
+                                className="inline-flex items-center gap-1 text-status-error-fg font-medium"
                                 title={row.errors?.join("; ")}
                               >
                                 <AlertCircle className="w-3.5 h-3.5" />
@@ -435,12 +435,12 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
           {/* STAGE 3: Provisioned Credentials & Download */}
           {stage === "success" && commitResult && (
             <div className="space-y-4">
-              <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2">
-                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200 font-semibold text-sm">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <div className="p-4 rounded-lg bg-status-success/10 border border-status-success/30 space-y-2">
+                <div className="flex items-center gap-2 text-status-success-fg font-semibold text-sm">
+                  <CheckCircle2 className="w-5 h-5 text-status-success-fg" />
                   {commitResult.message}
                 </div>
-                <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                <p className="text-xs text-status-success-fg">
                   Credentials and one-time activation links have been issued
                   below. Download the workbook to distribute login details to
                   managers.
@@ -462,10 +462,10 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
               </div>
 
               {/* Quick View Credentials Table */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div className="border border-line rounded-lg overflow-hidden">
                 <div className="max-h-72 overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
+                    <thead className="sticky top-0 z-10 bg-surface-sunken">
                       <tr className={tableHeadRow}>
                         <th className={`${tableTh}`}>Manager</th>
                         <th className={`${tableTh}`}>Username</th>
@@ -480,19 +480,19 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                       {credentialRows.map((mgr) => (
                         <tr key={mgr.id} className={tableRow}>
                           <td className="px-3 py-2">
-                            <div className="font-medium text-slate-900 dark:text-slate-100">
+                            <div className="font-medium text-content-primary">
                               {mgr.full_name}
                             </div>
-                            <div className="text-[11px] font-mono text-slate-500">
+                            <div className="text-xs font-mono text-content-muted">
                               {mgr.email}
                             </div>
                           </td>
-                          <td className="px-3 py-2 font-mono font-medium text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 font-mono font-medium text-content-primary">
                             {mgr.username}
                           </td>
                           <td className="px-3 py-2">
                             <div className="flex items-center gap-1.5 font-mono">
-                              <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-[11px]">
+                              <span className="bg-surface-sunken px-2 py-0.5 rounded text-xs">
                                 {revealedPasswords[mgr.id]
                                   ? mgr.temporary_password
                                   : "••••••••••••"}
@@ -500,7 +500,7 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                               <button
                                 type="button"
                                 onClick={() => togglePasswordVisibility(mgr.id)}
-                                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                className="p-1 text-content-muted hover:text-content-primary"
                                 title={
                                   revealedPasswords[mgr.id] ? "Hide" : "Show"
                                 }
@@ -519,11 +519,11 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                                     `pw-${mgr.id}`,
                                   )
                                 }
-                                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                className="p-1 text-content-muted hover:text-content-primary"
                                 title="Copy password"
                               >
                                 {copiedKey === `pw-${mgr.id}` ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                  <Check className="w-3.5 h-3.5 text-status-success-fg" />
                                 ) : (
                                   <Copy className="w-3.5 h-3.5" />
                                 )}
@@ -532,7 +532,7 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                           </td>
                           <td className="px-3 py-2">
                             <div className="flex items-center gap-1.5">
-                              <span className="truncate max-w-[200px] text-blue-600 dark:text-blue-400 font-mono text-[11px]">
+                              <span className="truncate max-w-[200px] text-status-info-fg font-mono text-xs">
                                 {mgr.activation_link}
                               </span>
                               <button
@@ -543,11 +543,11 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
                                     `link-${mgr.id}`,
                                   )
                                 }
-                                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                className="p-1 text-content-muted hover:text-content-primary"
                                 title="Copy activation link"
                               >
                                 {copiedKey === `link-${mgr.id}` ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                  <Check className="w-3.5 h-3.5 text-status-success-fg" />
                                 ) : (
                                   <Copy className="w-3.5 h-3.5" />
                                 )}
@@ -583,7 +583,7 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-line bg-surface-sunken/50">
           {stage === "upload" && (
             <>
               <Button variant="outline" size="sm" onClick={handleClose}>
@@ -631,8 +631,8 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
 
           {stage === "success" && (
             <>
-              <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <div className="text-xs text-content-muted flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-status-success-fg" />
                 Accounts ready for operational grading
               </div>
               <Button variant="primary" size="sm" onClick={handleClose}>

@@ -19,8 +19,8 @@ import {
 import { Button } from "../components/ui/Button.jsx";
 import { Input } from "../components/ui/Input.jsx";
 import { Alert } from "../components/ui/Alert.jsx";
-import { BrandLogo } from "../components/ui/BrandLogo.jsx";
-import { authApi, apiFetch } from "../lib/api/index.js";
+import { AuthShell } from "../components/layout/AuthShell.jsx";
+import { authApi } from "../lib/api/index.js";
 
 export function ResetPasswordPage({ initialToken, onDone }) {
   const [token, setToken] = useState(initialToken || "");
@@ -36,23 +36,6 @@ export function ResetPasswordPage({ initialToken, onDone }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [isSuccess, setIsSuccess] = useState(false);
-
-  // Engine status
-  const [isEngineActive, setIsEngineActive] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-    apiFetch("/api/v1/health")
-      .then((res) => {
-        if (isMounted) setIsEngineActive(res?.status === "ok");
-      })
-      .catch(() => {
-        if (isMounted) setIsEngineActive(false);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     let activeToken = token;
@@ -130,61 +113,30 @@ export function ResetPasswordPage({ initialToken, onDone }) {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between px-4 sm:px-6 lg:px-8 py-8">
-      {/* Top Header */}
-      <header className="w-full max-w-md mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <BrandLogo
-            variant="full"
-            className="h-6 w-auto"
-            alt="AutomationEdge"
-          />
-          <div
-            className="h-4 w-px bg-slate-300 hidden sm:block"
-            aria-hidden="true"
-          />
-          <span className="font-semibold text-slate-800 tracking-tight text-xs hidden sm:inline">
-            Variable Pay Portal
-          </span>
-        </div>
-        <div
-          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-mono font-medium tracking-wider transition-colors ${
-            isEngineActive
-              ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-600"
-              : "border-rose-500/30 bg-rose-500/5 text-rose-600"
-          }`}
-          title={isEngineActive ? "Backend Engine Online" : "Backend Offline"}
-        >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              isEngineActive
-                ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
-                : "bg-rose-500"
-            }`}
-            aria-hidden="true"
-          />
-          <span>{isEngineActive ? "Engine Active" : "Backend Offline"}</span>
-        </div>
-      </header>
+  const footer = (
+    <p className="text-xs text-content-muted">
+      &copy; {new Date().getFullYear()} AutomationEdge. Variable Pay Portal.
+    </p>
+  );
 
+  return (
+    <AuthShell footer={footer}>
       {/* Main Card */}
-      <main className="w-full max-w-md mx-auto my-auto py-8">
-        <Card className="border-slate-200 shadow-sm">
+      <Card className="shadow-raised sm:p-8">
           <CardHeader className="text-center pb-2">
             <div className="mx-auto flex justify-center mb-3">
-              <div className="p-2.5 rounded-xl bg-slate-900 text-white shadow-sm flex items-center justify-center">
-                <KeyRound className="h-7 w-7 text-emerald-400" />
+              <div className="p-2.5 rounded-xl bg-surface-panel text-white shadow-sm flex items-center justify-center">
+                <KeyRound className="h-7 w-7 text-status-success-fg" />
               </div>
             </div>
-            <CardTitle className="text-xl font-semibold text-slate-900">
+            <CardTitle className="text-xl font-semibold text-content-primary">
               {isSuccess
                 ? "Password Updated"
                 : tokenDetails?.purpose === "activation"
                   ? "Activate Your Account"
                   : "Set New Password"}
             </CardTitle>
-            <CardDescription className="text-slate-600 text-xs">
+            <CardDescription className="text-content-secondary text-xs">
               {isSuccess
                 ? "Your credentials have been securely registered"
                 : "Create a secure password to access your portal account"}
@@ -194,8 +146,8 @@ export function ResetPasswordPage({ initialToken, onDone }) {
           <CardContent className="pt-3">
             {/* Loading / Verifying State */}
             {isVerifying && (
-              <div className="py-8 flex flex-col items-center justify-center gap-3 text-slate-500">
-                <RefreshCw className="w-6 h-6 animate-spin text-slate-400" />
+              <div className="py-8 flex flex-col items-center justify-center gap-3 text-content-muted">
+                <RefreshCw className="w-6 h-6 animate-spin text-content-muted" />
                 <p className="text-xs font-medium">
                   Verifying activation token...
                 </p>
@@ -208,7 +160,7 @@ export function ResetPasswordPage({ initialToken, onDone }) {
                 <Alert variant="danger" title="Activation Link Invalid">
                   {verifyError}
                 </Alert>
-                <p className="text-xs text-slate-500 text-center">
+                <p className="text-xs text-content-muted text-center">
                   This link may have expired or already been used. Please
                   contact your system administrator to receive a new activation
                   link.
@@ -226,24 +178,24 @@ export function ResetPasswordPage({ initialToken, onDone }) {
             {/* Success State */}
             {!isVerifying && isSuccess && (
               <div className="space-y-4 text-center">
-                <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 rounded-lg space-y-2">
-                  <div className="flex items-center justify-center gap-2 text-emerald-800 dark:text-emerald-200 font-semibold text-sm">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                <div className="p-4 bg-status-success/10 border border-status-success/30 rounded-lg space-y-2">
+                  <div className="flex items-center justify-center gap-2 text-status-success-fg font-semibold text-sm">
+                    <CheckCircle2 className="w-5 h-5 text-status-success-fg" />
                     Account Ready
                   </div>
-                  <p className="text-xs text-emerald-700">
+                  <p className="text-xs text-status-success-fg">
                     Your password has been successfully configured. You can now
                     sign in with your username and new password.
                   </p>
                 </div>
 
                 {tokenDetails?.username && (
-                  <div className="p-3 bg-slate-100 rounded-lg text-left text-xs font-mono text-slate-700 space-y-1">
+                  <div className="p-3 bg-surface-sunken rounded-lg text-left text-xs font-mono text-content-secondary space-y-1">
                     <div>
-                      <span className="text-slate-400 font-sans">
+                      <span className="text-content-muted font-sans">
                         Username:
                       </span>{" "}
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-content-primary">
                         {tokenDetails.username}
                       </span>
                     </div>
@@ -265,14 +217,14 @@ export function ResetPasswordPage({ initialToken, onDone }) {
             {!isVerifying && !verifyError && !isSuccess && tokenDetails && (
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* User Greeting Card */}
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1 text-slate-700">
-                  <div className="font-medium text-slate-900 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <div className="p-3 bg-surface-sunken border border-line rounded-lg text-xs space-y-1 text-content-secondary">
+                  <div className="font-medium text-content-primary flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-status-success-fg" />
                     {tokenDetails.full_name}
                   </div>
-                  <div className="font-mono text-slate-500">
+                  <div className="font-mono text-content-muted">
                     Username:{" "}
-                    <span className="text-slate-800 font-semibold">
+                    <span className="text-content-primary font-semibold">
                       {tokenDetails.username}
                     </span>
                   </div>
@@ -288,7 +240,7 @@ export function ResetPasswordPage({ initialToken, onDone }) {
                 <div>
                   <label
                     htmlFor="new-password"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-xs font-medium text-content-secondary mb-1"
                   >
                     New Password
                   </label>
@@ -305,7 +257,7 @@ export function ResetPasswordPage({ initialToken, onDone }) {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary p-1"
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
                       }
@@ -323,7 +275,7 @@ export function ResetPasswordPage({ initialToken, onDone }) {
                 <div>
                   <label
                     htmlFor="confirm-password"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-xs font-medium text-content-secondary mb-1"
                   >
                     Confirm New Password
                   </label>
@@ -342,7 +294,7 @@ export function ResetPasswordPage({ initialToken, onDone }) {
                       onClick={() =>
                         setShowConfirmPassword(!showConfirmPassword)
                       }
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary p-1"
                       aria-label={
                         showConfirmPassword ? "Hide password" : "Show password"
                       }
@@ -357,11 +309,11 @@ export function ResetPasswordPage({ initialToken, onDone }) {
                 </div>
 
                 {/* Password Criteria Checklist */}
-                <div className="space-y-1 pt-1 text-[11px] text-slate-500">
+                <div className="space-y-1 pt-1 text-xs text-content-muted">
                   <div
                     className={`flex items-center gap-1.5 ${
                       newPassword.length >= 8
-                        ? "text-emerald-600 font-medium"
+                        ? "text-status-success-fg font-medium"
                         : ""
                     }`}
                   >
@@ -371,7 +323,7 @@ export function ResetPasswordPage({ initialToken, onDone }) {
                   <div
                     className={`flex items-center gap-1.5 ${
                       confirmPassword && newPassword === confirmPassword
-                        ? "text-emerald-600 font-medium"
+                        ? "text-status-success-fg font-medium"
                         : ""
                     }`}
                   >
@@ -398,15 +350,7 @@ export function ResetPasswordPage({ initialToken, onDone }) {
               </form>
             )}
           </CardContent>
-        </Card>
-      </main>
-
-      {/* Footer */}
-      <footer className="w-full max-w-md mx-auto text-center text-xs text-slate-500">
-        <p>
-          &copy; {new Date().getFullYear()} AutomationEdge. Variable Pay Portal.
-        </p>
-      </footer>
-    </div>
+      </Card>
+    </AuthShell>
   );
 }
