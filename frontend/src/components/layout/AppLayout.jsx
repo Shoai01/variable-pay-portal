@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   LayoutDashboard,
   Users,
   Award,
   UserCheck,
   LogOut,
-  Sun,
-  Moon,
   Menu,
   X,
   PanelLeftClose,
@@ -19,6 +17,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "../ui/BrandLogo.jsx";
 import { UserAvatar } from "../ui/UserAvatar.jsx";
+import { ThemeToggle } from "../ui/ThemeToggle.jsx";
 import { useAuth } from "../../lib/auth/AuthContext.jsx";
 import { apiFetch } from "../../lib/api/client.js";
 import { formatDate } from "../../lib/formatters.js";
@@ -42,7 +41,6 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       return false;
     }
   });
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isBackendHealthy, setIsBackendHealthy] = useState(true);
@@ -79,6 +77,36 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     if (isNotificationOpen) markAllSeen();
   }, [isNotificationOpen, markAllSeen]);
 
+  // Close the bell and profile popovers on an outside click or Escape.
+  const notificationRef = useRef(null);
+  const userMenuRef = useRef(null);
+  useEffect(() => {
+    if (!isNotificationOpen && !isUserMenuOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (
+        isNotificationOpen &&
+        !notificationRef.current?.contains(event.target)
+      ) {
+        setIsNotificationOpen(false);
+      }
+      if (isUserMenuOpen && !userMenuRef.current?.contains(event.target)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsNotificationOpen(false);
+        setIsUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isNotificationOpen, isUserMenuOpen]);
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("vp_theme", theme);
@@ -96,18 +124,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
     });
   };
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
-
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-    try {
-      await logout();
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
+  const handleLogout = () => logout();
 
   const navItems = [
     {
@@ -180,7 +197,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
               isSidebarCollapsed ? "lg:justify-center lg:px-0" : ""
             }`}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-col justify-center gap-0.5 min-w-0">
               <BrandLogo
                 variant="full"
                 className={`h-6 w-auto ${isSidebarCollapsed ? "lg:hidden" : ""}`}
@@ -193,6 +210,21 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
                   alt="AutomationEdge"
                 />
               )}
+              <span
+                className={`flex items-center gap-1 text-[10px] leading-none font-semibold tracking-wide uppercase text-content-muted whitespace-nowrap ${
+                  isSidebarCollapsed ? "lg:hidden" : ""
+                }`}
+              >
+                {!isBackendHealthy && (
+                  <span
+                    role="img"
+                    className="w-1.5 h-1.5 rounded-full bg-status-error"
+                    title="Backend Disconnected"
+                    aria-label="Backend Disconnected"
+                  />
+                )}
+                Variable Pay Portal
+              </span>
             </div>
             <button
               type="button"
@@ -229,35 +261,6 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
               </button>
             </div>
           )}
-
-          <div
-            className={`px-5 py-2.5 border-b border-line/50 bg-surface-sunken/30 flex items-center gap-2 ${
-              isSidebarCollapsed ? "lg:justify-center lg:px-0" : ""
-            }`}
-          >
-            <div
-              className={`w-2 h-2 rounded-full transition-colors duration-300 ${
-                isBackendHealthy
-                  ? "bg-status-success shadow-[0_0_6px_rgba(16,185,129,0.5)]"
-                  : "bg-status-error shadow-[0_0_6px_rgba(244,63,94,0.5)]"
-              }`}
-              title={
-                isBackendHealthy
-                  ? "Engine Active (Backend Connected)"
-                  : "Backend Disconnected"
-              }
-              aria-label={
-                isBackendHealthy ? "Engine Active" : "Backend Disconnected"
-              }
-            />
-            <span
-              className={`text-xs font-semibold tracking-wide uppercase text-content-muted whitespace-nowrap ${
-                isSidebarCollapsed ? "lg:hidden" : ""
-              }`}
-            >
-              Variable Pay Portal
-            </span>
-          </div>
 
           {/* Navigation Links */}
           <nav className="p-3 space-y-1">
@@ -316,19 +319,13 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
           </nav>
         </div>
 
-        {/* Sidebar Footer with Logout & Compliance Links (Pinned, Non-scrolling) */}
+        {/* Sidebar Footer with Theme Switch & Compliance Links (Pinned, Non-scrolling) */}
         <div className="p-3 border-t border-line space-y-2 w-full min-w-0">
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            title="Logout"
-            aria-label="Logout"
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium whitespace-nowrap overflow-hidden text-content-secondary hover:text-status-error-fg hover:bg-status-error/10 transition-colors focus-ring"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>{isLoggingOut ? "Signing out..." : "Logout"}</span>
-          </button>
+          <ThemeToggle
+            theme={theme}
+            onChange={setTheme}
+            compact={isSidebarCollapsed}
+          />
 
           <div
             className={`pt-2 border-t border-line/50 flex items-center justify-center gap-2 text-xs text-content-muted whitespace-nowrap ${
@@ -357,7 +354,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
       {/* Main Viewport */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header Bar (Fixed / Non-scrolling at Top of Main Viewport) */}
-        <header className="min-h-16 py-2 shrink-0 border-b border-line bg-surface-panel/90 backdrop-blur px-4 sm:px-6 lg:px-8 flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-2 z-30">
+        <header className="min-h-16 py-2 lg:h-16 lg:py-0 shrink-0 border-b border-line bg-surface-panel/90 backdrop-blur px-4 sm:px-6 lg:px-8 flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-2 z-30">
           <div className="flex items-center gap-3 min-w-0 flex-1 lg:flex-none">
             <button
               type="button"
@@ -384,27 +381,13 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
           {/* The active screen's action buttons (refresh, import, selectors) */}
           <div
             ref={setActionsSlot}
-            className="order-last basis-full lg:order-none lg:basis-auto lg:flex-1 min-w-0 flex flex-wrap items-center lg:justify-end gap-2 lg:px-4 empty:hidden"
+            className="order-last basis-full lg:order-none lg:basis-auto lg:flex-1 min-w-0 flex flex-wrap lg:flex-nowrap items-center lg:justify-end gap-2 lg:px-4 empty:hidden"
           />
 
           {/* Top Right User Profile & Controls */}
           <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-            {/* Theme Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              className="p-2 rounded-md border border-line-strong bg-surface-input text-content-secondary hover:text-content-primary hover:border-brand focus-ring transition-colors"
-            >
-              {theme === "dark" ? (
-                <Sun className="w-4 h-4 text-status-warning-fg" />
-              ) : (
-                <Moon className="w-4 h-4 text-content-secondary" />
-              )}
-            </button>
-
             {/* Notification Bell Icon & Popover */}
-            <div className="relative">
+            <div className="relative" ref={notificationRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -497,10 +480,13 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
             </div>
 
             {/* User Avatar Circle & Dropdown Header */}
-            <div className="relative">
+            <div className="relative" ref={userMenuRef}>
               <button
                 type="button"
-                onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  setIsUserMenuOpen((prev) => !prev);
+                  setIsNotificationOpen(false);
+                }}
                 className="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-surface-sunken border border-transparent hover:border-line transition-colors focus-ring"
               >
                 <UserAvatar name={displayName} size="md" />

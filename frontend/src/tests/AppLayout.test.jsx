@@ -277,7 +277,30 @@ describe("AppLayout Profile Menu & Navigation", () => {
     });
   });
 
-  it("renders live backend engine status indicator when active", () => {
+  it("switches theme from the sidebar Light/Dark control, not the top bar", () => {
+    localStorage.setItem("vp_theme", "dark");
+    render(
+      <AppLayout activeTab="dashboard" onNavigate={vi.fn()}>
+        <div>Child Content</div>
+      </AppLayout>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /switch to/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^logout$/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Dark theme" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Light theme" }));
+
+    expect(screen.getByRole("radio", { name: "Light theme" })).toBeChecked();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(localStorage.getItem("vp_theme")).toBe("light");
+  });
+
+  it("shows the portal title under the logo with no status dot while healthy", () => {
     render(
       <AppLayout activeTab="dashboard" onNavigate={vi.fn()}>
         <div>Child Content</div>
@@ -285,7 +308,9 @@ describe("AppLayout Profile Menu & Navigation", () => {
     );
 
     expect(screen.getByText("Variable Pay Portal")).toBeInTheDocument();
-    expect(screen.queryByText("Online")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Engine Active")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Engine Active")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Backend Disconnected"),
+    ).not.toBeInTheDocument();
   });
 });

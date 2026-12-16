@@ -36,8 +36,11 @@ export function AuthProvider({ children }) {
     checkSession();
   }, [checkSession]);
 
+  // Deliberately does not touch the global isLoading flag: that flag swaps the
+  // whole app for a splash screen, which would unmount the login form and wipe
+  // the typed credentials and the error message on a failed attempt. The form
+  // tracks its own submitting state instead.
   const login = async (username, password) => {
-    setIsLoading(true);
     setError(null);
     try {
       const response = await authApi.login(username, password);
@@ -46,8 +49,6 @@ export function AuthProvider({ children }) {
     } catch (err) {
       setError(err.message || "Failed to sign in");
       throw err;
-    } finally {
-      setIsLoading(false);
     }
   };
 
