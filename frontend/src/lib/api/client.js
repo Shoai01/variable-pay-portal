@@ -23,11 +23,9 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL =
-  (typeof import.meta !== "undefined" &&
-    import.meta.env &&
-    import.meta.env.VITE_API_BASE_URL) ||
-  "";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL?.trim() || import.meta.env.BASE_URL
+).replace(/\/+$/, "");
 
 /**
  * Universal API fetch wrapper

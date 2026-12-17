@@ -1,6 +1,5 @@
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
-from urllib.parse import urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -98,7 +97,7 @@ def authorization(client, provider, name, invitation=None):
 def signed_in(client, callback):
     result = client.get(callback)
     assert result.status_code == 303
-    assert urlsplit(result.headers["location"]).query == ""
+    assert result.headers["location"] == "http://localhost:5173/variable-pay/"
     session = client.get(AUTH + "/session")
     assert session.status_code == 200
     return session.json()
@@ -239,6 +238,10 @@ def test_provider_readiness():
     settings.google_client_secret = oidc.SecretStr("test-secret")
     assert oidc.configured(settings, "google").callback == (
         "https://portal.example.test/api/v1/auth/sso/google/callback"
+    )
+    settings.frontend_base_url = "https://portal.example.test/variable-pay"
+    assert oidc.configured(settings, "google").callback == (
+        "https://portal.example.test/variable-pay/api/v1/auth/sso/google/callback"
     )
     settings.sso_local_mock = True
     settings.app_env = "production"

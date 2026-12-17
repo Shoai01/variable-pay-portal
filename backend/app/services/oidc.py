@@ -33,14 +33,18 @@ class Provider:
     callback: str
 
 
-def valid_origin(origin: str, local: bool) -> bool:
+def valid_origin(origin: str, local: bool, *, allow_base_path: bool = False) -> bool:
     try:
         url = urlsplit(origin)
         return bool(
             url.hostname
             and not url.username
             and not url.password
-            and not (url.path or url.query or url.fragment)
+            and not (url.query or url.fragment)
+            and (
+                not url.path
+                or (allow_base_path and re.fullmatch(r"(?:/[\w-]+)*/?", url.path, re.ASCII))
+            )
             and (
                 url.scheme == "https"
                 or (local and url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1"})
@@ -56,7 +60,9 @@ def configured(settings: Settings, name: ProviderName) -> Provider | None:
     if mock and not local:
         return None
     origin = settings.sso_callback_origin
-    if not valid_origin(origin, mock) or not valid_origin(settings.frontend_base_url, local):
+    if not valid_origin(origin, mock) or not valid_origin(
+        settings.frontend_base_url, local, allow_base_path=True
+    ):
         return None
     if mock and any(
         urlsplit(url).hostname not in {"localhost", "127.0.0.1"}
@@ -91,6 +97,9 @@ def configured(settings: Settings, name: ProviderName) -> Provider | None:
         client_id, secret = "local-portal", SecretStr("local-demo")
     if not (enabled and client_id.strip() and secret.get_secret_value().strip()):
         return None
+    frontend = urlsplit(settings.frontend_base_url)
+    frontend_origin = frontend._replace(path="").geturl()
+    callback_base = settings.frontend_base_url.rstrip("/") if frontend_origin == origin else origin
     return Provider(
         name,
         issuer,
@@ -100,7 +109,7 @@ def configured(settings: Settings, name: ProviderName) -> Provider | None:
         client_id,
         secret,
         restriction,
-        f"{origin}{settings.api_prefix}/auth/sso/{name}/callback",
+        f"{callback_base}{settings.api_prefix}/auth/sso/{name}/callback",
     )
 
 

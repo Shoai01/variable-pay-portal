@@ -2,6 +2,12 @@
 
 Snapshot taken on 2026-12-11. Start with [AGENTS.md](../AGENTS.md) and its required reading. Confirm the current branch and worktree before acting on this snapshot. Update the handoff after meaningful changes so the next session has current context.
 
+## Local portal routing
+
+On `main`, open `http://localhost:5173/variable-pay/`. Vite serves the portal there and forwards `/variable-pay/api/v1/...` to FastAPI on port `8000` under `/api/v1/...`. Set `FRONTEND_BASE_URL` to the portal URL, including `/variable-pay`, so generated links return to the portal. See the [frontend README](../frontend/README.md) for production routing.
+
+Verified on 2026-12-17 with the production build, 172 frontend tests, 248 backend tests, and dev and preview smoke tests for login, employee import preview, and template download against a disposable SQLite backend. The 19 PostgreSQL tests were skipped because test database credentials were unset.
+
 ## Manager grading release
 
 Step 5 adds Manager SSO. Its migration `b3c7d8e9f0a1` follows reminder revision `a2b6c7d8e9f0`, committed in `ea4328f`. Both SSO providers are disabled by default. The commit review passed 61 targeted backend tests, 19 PostgreSQL tests, 9 targeted frontend tests, and the production build. See [Manager SSO](MANAGER_SSO.md) for mock development, Admin invitations, and IT acceptance.

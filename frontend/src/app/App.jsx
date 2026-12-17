@@ -30,7 +30,7 @@ function AppContent() {
   const resetTokenFromUrl = searchParams?.get("token");
   const isResetPath =
     typeof window !== "undefined" &&
-    (window.location.pathname === "/reset-password" ||
+    (window.location.pathname === `${import.meta.env.BASE_URL}reset-password` ||
       Boolean(resetTokenFromUrl));
 
   if (isResetPath) {
@@ -39,7 +39,7 @@ function AppContent() {
         <ResetPasswordPage
           initialToken={resetTokenFromUrl}
           onDone={() => {
-            window.location.href = "/";
+            window.location.href = import.meta.env.BASE_URL;
           }}
         />
       </div>

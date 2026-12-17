@@ -94,6 +94,7 @@ def callback(
 ) -> RedirectResponse:
     browser = request.cookies.get(flow_cookie(settings))
     query = request.query_params
+    frontend_url = settings.frontend_base_url.rstrip("/") + "/"
     try:
         if (
             not browser
@@ -113,11 +114,11 @@ def callback(
             ip=request.client.host if request.client else None,
             ua=request.headers.get("user-agent"),
         )
-        response = RedirectResponse(settings.frontend_base_url + "/", status_code=303)
+        response = RedirectResponse(frontend_url, status_code=303)
         _set_cookie(response, token, settings)
     except ForbiddenError:
         db.rollback()
-        response = RedirectResponse(settings.frontend_base_url + "/?sso=failed", status_code=303)
+        response = RedirectResponse(frontend_url + "?sso=failed", status_code=303)
     response.delete_cookie(
         flow_cookie(settings),
         path="/",

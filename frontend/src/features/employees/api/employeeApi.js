@@ -1,4 +1,4 @@
-import { apiFetch, getCsrfToken } from "../../../lib/api/client.js";
+import { apiFetch } from "../../../lib/api/client.js";
 
 export const employeeApi = {
   /**
@@ -44,29 +44,10 @@ export const employeeApi = {
     const formData = new FormData();
     formData.append("file", file);
 
-    const headers = new Headers();
-    headers.set("Accept", "application/json");
-
-    const csrfToken = getCsrfToken();
-    if (csrfToken) {
-      headers.set("X-CSRF-Token", csrfToken);
-    }
-
-    const response = await fetch("/api/v1/imports/preview", {
+    return apiFetch("/api/v1/imports/preview", {
       method: "POST",
       body: formData,
-      headers,
-      credentials: "include",
     });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(
-        data?.detail || data?.message || "Failed to parse import file.",
-      );
-    }
-
-    return data;
   },
 
   /**

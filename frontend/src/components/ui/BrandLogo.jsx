@@ -13,12 +13,12 @@ export function BrandLogo({
 }) {
   const isIcon = variant === "icon";
   const src = isIcon
-    ? "/automation-edge-icon.png"
-    : "/automation-edge-logo.png";
+    ? "automation-edge-icon.png"
+    : "automation-edge-logo.png";
 
   return (
     <img
-      src={src}
+      src={`${import.meta.env.BASE_URL}${src}`}
       alt={alt}
       loading="eager"
       className={cn(

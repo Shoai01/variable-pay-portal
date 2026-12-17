@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_from_email: str = "noreply@variablepay.example.com"
     smtp_tls: bool = True
-    frontend_base_url: str = "http://localhost:5173"
+    frontend_base_url: str = "http://localhost:5173/variable-pay"
     # Frontend and API on different sites (e.g. Cloudflare Pages + ngrok): the session cookie
     # must be SameSite=None; Secure to be sent on cross-site fetches.
     cookie_cross_site: bool = False

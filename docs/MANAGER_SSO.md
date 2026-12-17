@@ -7,7 +7,7 @@ Password login remains available to all existing roles during this phase. Each S
 1. Register a confidential web application in Google Workspace and a single-tenant web application in Microsoft Entra ID. Register the exact HTTPS callback for each enabled provider, using the external API origin. For the default API prefix the paths are:
    - Google: `/api/v1/auth/sso/google/callback`
    - Microsoft: `/api/v1/auth/sso/microsoft/callback`
-2. Set `SSO_CALLBACK_ORIGIN` to the public API origin and `FRONTEND_BASE_URL` to the portal origin, both without a path or trailing slash. Configure the portal origin in `ALLOWED_ORIGINS` when origins differ. For different sites, use the existing `COOKIE_CROSS_SITE=true` setting. Prefer a same-site deployment so browser third-party cookie policies allow session requests.
+2. Set `SSO_CALLBACK_ORIGIN` to the public API origin without a path or trailing slash. Set `FRONTEND_BASE_URL` to the portal URL, including its base path. For a same-origin deployment under `/variable-pay`, prepend `/variable-pay` to the registered callback paths above. Configure the portal origin in `ALLOWED_ORIGINS` when origins differ. For different sites, use the existing `COOKIE_CROSS_SITE=true` setting. Prefer a same-site deployment so browser third-party cookie policies allow session requests.
 3. For Google, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_WORKSPACE_DOMAIN` and `GOOGLE_SSO_ENABLED=true`. The signed hosted-domain claim must equal the approved Workspace domain. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 4. For Microsoft, set `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` (directory GUID) and `MICROSOFT_SSO_ENABLED=true`. The API uses tenant-specific v2 endpoints and validates the signed tenant ID. [Microsoft ID token claims](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference)
 5. Use the staging or production environment with HTTPS, backend secret storage and `SSO_LOCAL_MOCK=false`. Exclude callback query strings, request bodies, cookies and token responses from proxy logs and tracing. Permit outbound HTTPS to the configured providers' token and public signing-key endpoints. Install backend requirements, deploy the frontend, and apply Alembic through SSO revision `b3c7d8e9f0a1` before enabling a provider. This revision follows reminder revision `a2b6c7d8e9f0`.
@@ -28,15 +28,15 @@ The browser starts an exchange with a JSON `POST /api/v1/auth/sso/{provider}/sta
 
 ## Exercise both providers locally
 
-Use a disposable database and bind the local frontend and API to loopback. Start the API at `http://localhost:8000` and frontend at `http://localhost:5173`. Use the same host spelling for the browser and API. Install the backend requirements and run the simulator in a separate terminal from `backend/` with `python -m app.tests.mock_oidc`. It binds to 127.0.0.1:8765 and generates an ephemeral signing key.
+Use a disposable database and bind the local frontend and API to loopback. Start the API at `http://localhost:8000` and open `http://localhost:5173/variable-pay/`. Use the same host spelling for the browser and API. Install the backend requirements and run the simulator in a separate terminal from `backend/` with `python -m app.tests.mock_oidc`. It binds to 127.0.0.1:8765 and generates an ephemeral signing key.
 
 Set the following backend environment values, then restart the API:
 
 ```dotenv
 APP_ENV=development
 SSO_LOCAL_MOCK=true
-SSO_CALLBACK_ORIGIN=http://localhost:8000
-FRONTEND_BASE_URL=http://localhost:5173
+SSO_CALLBACK_ORIGIN=http://localhost:5173
+FRONTEND_BASE_URL=http://localhost:5173/variable-pay
 ALLOWED_ORIGINS=http://localhost:5173
 GOOGLE_SSO_ENABLED=true
 GOOGLE_WORKSPACE_DOMAIN=example.test
