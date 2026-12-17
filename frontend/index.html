@@ -8,13 +8,14 @@
     <meta name="description" content="Variable Pay Portal - Internal Compensation Management" />
     <title>Variable Pay Portal</title>
     <script>
-      // Apply the saved theme before first paint so there is no light flash.
+      // Restore an explicit Dark choice before the first paint.
       try {
-        document.documentElement.setAttribute(
-          "data-theme",
-          localStorage.getItem("vp_theme") || "dark",
-        );
-      } catch (e) {}
+        if (localStorage.getItem("vp_theme_preference") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch {
+        // The page defaults to Light if storage is unavailable.
+      }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

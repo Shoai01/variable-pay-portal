@@ -277,13 +277,20 @@ describe("AppLayout Profile Menu & Navigation", () => {
     });
   });
 
-  it("switches theme from the sidebar Light/Dark control, not the top bar", () => {
-    localStorage.setItem("vp_theme", "dark");
-    render(
-      <AppLayout activeTab="dashboard" onNavigate={vi.fn()}>
-        <div>Child Content</div>
-      </AppLayout>,
-    );
+  it.each([
+    ["no theme saved", null],
+    ["a legacy Dark value", "dark"],
+  ])("defaults to Light with %s", (_, legacyTheme) => {
+    if (legacyTheme) localStorage.setItem("vp_theme", legacyTheme);
+    render(<AppLayout />);
+
+    expect(screen.getByRole("radio", { name: "Light theme" })).toBeChecked();
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    expect(localStorage.getItem("vp_theme_preference")).toBeNull();
+  });
+
+  it("switches theme from the sidebar and restores the selected theme", () => {
+    const { unmount } = render(<AppLayout />);
 
     expect(
       screen.queryByRole("button", { name: /switch to/i }),
@@ -291,13 +298,20 @@ describe("AppLayout Profile Menu & Navigation", () => {
     expect(
       screen.queryByRole("button", { name: /^logout$/i }),
     ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Dark theme" }));
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    expect(localStorage.getItem("vp_theme_preference")).toBe("dark");
+    unmount();
+
+    render(<AppLayout />);
     expect(screen.getByRole("radio", { name: "Dark theme" })).toBeChecked();
 
     fireEvent.click(screen.getByRole("radio", { name: "Light theme" }));
 
     expect(screen.getByRole("radio", { name: "Light theme" })).toBeChecked();
-    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(localStorage.getItem("vp_theme")).toBe("light");
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    expect(localStorage.getItem("vp_theme_preference")).toBe("light");
   });
 
   it("shows the portal title under the logo with no status dot while healthy", () => {

@@ -29,9 +29,15 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
   const { user, logout } = useAuth();
   const { alerts } = useNotifications();
   const { unseenCount, markAllSeen } = useSeenAlerts(alerts, user?.id);
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("vp_theme") || "dark",
-  );
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("vp_theme_preference") === "dark"
+        ? "dark"
+        : "light";
+    } catch {
+      return "light";
+    }
+  });
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   // Desktop only: hides the side panel so the content can use the full width.
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
@@ -109,8 +115,17 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("vp_theme", theme);
   }, [theme]);
+
+  const changeTheme = (nextTheme) => {
+    setTheme(nextTheme);
+    try {
+      // The old key also held the automatic default, so save only explicit choices.
+      localStorage.setItem("vp_theme_preference", nextTheme);
+    } catch {
+      // The theme still changes for the current page.
+    }
+  };
 
   const toggleSidebar = () => {
     setIsSidebarCollapsed((prev) => {
@@ -323,7 +338,7 @@ export function AppLayout({ children, activeTab = "dashboard", onNavigate }) {
         <div className="p-3 border-t border-line space-y-2 w-full min-w-0">
           <ThemeToggle
             theme={theme}
-            onChange={setTheme}
+            onChange={changeTheme}
             compact={isSidebarCollapsed}
           />
 

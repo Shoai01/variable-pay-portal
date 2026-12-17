@@ -15,7 +15,7 @@ An internal compensation workflow tool: precise, calm, trustworthy and operation
 
 ## Visual principles
 - Neutral surfaces, dark navy primary (`#0A1628`), vibrant electric orange accent (`#F26522`).
-- Dual-theme support: Dark mode is the primary default, with clean slate-white light mode.
+- Light mode is the default. The sidebar theme control saves explicit choices in the current browser.
 - Semantic colors used sparingly: green success, amber warning, red error/blocked, sky blue info, purple accent.
 - Spacing scale: 4/8/12/16/24/32.
 - Consistent typography and one maintained icon library.
@@ -30,7 +30,7 @@ An internal compensation workflow tool: precise, calm, trustworthy and operation
 - Deep Orange (Active/Pressed): `#E8581A`
 - Orange Tint: `rgba(242, 101, 34, 0.15)`
 
-### Dark Mode (Default)
+### Dark Mode
 - App Background: Deep Midnight Navy (`#0A1628`)
 - Panel / Card Background: Midnight Navy Mid (`#112240` / `rgba(17, 34, 64, 0.72)`)
 - Primary Text: Crisp Soft White (`#E8EDF5`)
@@ -39,7 +39,7 @@ An internal compensation workflow tool: precise, calm, trustworthy and operation
 - Border / Dividers: Translucent border (`rgba(255, 255, 255, 0.08)`)
 - Input Field Background: Semi-transparent dark tint (`rgba(255, 255, 255, 0.03)`)
 
-### Light Mode
+### Light Mode (Default)
 - App Background: Soft Slate Grey (`#F8FAFC`)
 - Panel / Card Background: Pure White (`#FFFFFF` / `rgba(255, 255, 255, 0.85)`)
 - Primary Text: Dark Charcoal Slate (`#0A1628`)
