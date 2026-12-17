@@ -17,6 +17,7 @@ import {
 import { Button } from "../../../components/ui/Button.jsx";
 import { Alert } from "../../../components/ui/Alert.jsx";
 import { Badge } from "../../../components/ui/Badge.jsx";
+import { ModalLayer } from "../../../components/ui/Modal.jsx";
 import { Pagination } from "../../../components/data-table/Pagination.jsx";
 import { useClientPagination } from "../../../lib/hooks/useClientPagination.js";
 import { userApi } from "../api/userApi.js";
@@ -177,11 +178,9 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-panel/70 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="manager-import-title"
+    <ModalLayer
+      className="flex items-center justify-center p-4"
+      labelledBy="manager-import-title"
     >
       <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-surface-panel border border-line rounded-xl shadow-2xl overflow-hidden">
         {/* Header */}
@@ -642,6 +641,6 @@ export function ManagerImportModal({ isOpen, onClose, onImportSuccess }) {
           )}
         </div>
       </div>
-    </div>
+    </ModalLayer>
   );
 }

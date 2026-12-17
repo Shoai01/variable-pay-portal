@@ -1,6 +1,32 @@
 import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils.js";
+
+export function ModalLayer({
+  children,
+  className,
+  labelledBy,
+  onBackdropClick,
+}) {
+  // Attach the overlay above the page header and mobile navigation.
+  return createPortal(
+    <div
+      className={cn("fixed inset-0 z-[55]", className)}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+    >
+      <div
+        className="fixed inset-0 bg-[rgb(var(--overlay))] backdrop-blur-[2px] animate-fade-in"
+        onClick={onBackdropClick}
+        aria-hidden="true"
+      />
+      {children}
+    </div>,
+    document.body,
+  );
+}
 
 /**
  * Accessible Modal dialog primitive.
@@ -39,25 +65,17 @@ export function Modal({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? "modal-title" : undefined}
+    <ModalLayer
+      className="overflow-y-auto"
+      labelledBy={title ? "modal-title" : undefined}
+      onBackdropClick={onClose}
     >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-[rgb(var(--overlay))] backdrop-blur-[2px] animate-fade-in"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
       {/* Modal Dialog Positioning */}
-      <div className="flex min-h-full items-center justify-center p-4 sm:p-6 text-center">
+      <div className="pointer-events-none flex min-h-full items-center justify-center p-4 sm:p-6 text-center">
         <div
           ref={modalRef}
           className={cn(
-            "relative w-full rounded-xl bg-surface-panel border border-line text-left shadow-pop sm:my-8 animate-scale-in",
+            "pointer-events-auto relative w-full rounded-xl bg-surface-panel border border-line text-left shadow-pop sm:my-8 animate-scale-in",
             maxWidth,
             className,
           )}
@@ -98,6 +116,6 @@ export function Modal({
           <div className="px-6 py-5">{children}</div>
         </div>
       </div>
-    </div>
+    </ModalLayer>
   );
 }

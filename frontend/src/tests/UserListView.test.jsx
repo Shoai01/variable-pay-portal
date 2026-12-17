@@ -78,8 +78,25 @@ describe("UserListView Component", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /add user/i }));
 
-    expect(screen.getByText("Create User Account")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Create User Account" });
+    expect(dialog.parentElement).toBe(document.body);
     expect(screen.getByLabelText(/role assignment/i)).toBeInTheDocument();
+  });
+
+  it("opens Manager Import outside the page layout", async () => {
+    userApi.getUsers.mockResolvedValueOnce(mockUsersResponse);
+    render(<UserListView />);
+    await screen.findByText("admin_user");
+
+    fireEvent.click(screen.getByRole("button", { name: "Import Managers" }));
+
+    const dialog = screen.getByRole("dialog", {
+      name: "Bulk Manager Provisioning",
+    });
+    expect(dialog.parentElement).toBe(document.body);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+    expect(dialog).not.toBeInTheDocument();
   });
 
   it("opens edit user modal when 'Edit' is clicked on a user row", async () => {
